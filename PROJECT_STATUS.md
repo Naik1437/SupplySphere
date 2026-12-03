@@ -27,6 +27,7 @@ A hung planning service doubled the user-visible wait through the retry (now one
 
 - **Verify SupplySphere passed on commit `7d8b164`** (run 47164139222): static checks, schema drift, gitleaks, npm audit, pip-audit, Compose configuration for three environments, a Docker build of every service, 210 API, unit and UI tests (87.09% statements, 90.25% lines), 19 pytest, 3 Playwright journeys, 69 Newman assertions and Trivy on the API and web images. **CodeQL passed** for JavaScript/TypeScript and Python.
 - **The first hosted runs failed, for real reasons, and were fixed.** pip-audit found 16 vulnerabilities in starlette and pytest (upgraded fastapi, uvicorn and pytest); the pinned Trivy action tag no longer existed; Trivy then found 6 Debian and 56 Node.js findings in the API image, because newman and its dependencies stayed in the runtime image and the npm CLI in the base image carried its own (fixed in the Dockerfile, both images now scan clean).
+- **Governance applied after that run:** tag `v1.0.0` on `b71c600`, a protected-tag ruleset and a protected-`main` ruleset (pull request with code-owner review, linear history, no force push, two required checks, no bypass actors), read back with the API. Rejection of a direct push or tag deletion was not exercised.
 - **Not exercised:** the release workflow (it needs a host, `DEPLOY_*` secrets and Environments). Dependabot opened 13 update pull requests on first push; none was merged or evaluated.
 
 ## Assessment gates
@@ -34,10 +35,10 @@ A hung planning service doubled the user-visible wait through the retry (now one
 | Atomic status | Count |
 |---|---:|
 | Verified locally | 404 |
-| Verified on GitHub | 5 |
-| Partial | 31 |
+| Verified on GitHub | 6 |
+| Partial | 33 |
 | Implemented | 0 |
-| Blocked | 20 |
+| Blocked | 17 |
 | Pending | 17 |
 | Total | 477 |
 
@@ -45,11 +46,11 @@ Earlier round: 355 verified, 59 partial, 4 implemented. [Assessment matrix](ASSE
 
 ## Remaining blockers (exact)
 
-All 20 blocked and 17 pending rows need an authorization, a host or a person. Of the 31 partial rows, 14 wait on the same things, 16 are the published-history rows below and 1 is A11.011.
+All 17 blocked and 17 pending rows need an authorization, a host or a person. Of the 33 partial rows, 14 wait on the same things, 16 are the published-history rows below, 2 are A10.001 and A10.006 and 1 is A11.011.
 
 | Blocker | Rows | What is needed |
 |---|---|---|
-| **GitHub governance** (6 blocked rows) | A10.001-004, A10.006, A11.006 | The branch and tag rulesets exist in `.github/rulesets` and are applied by the follow-up change described in [hosted-ci.txt](evidence/hosted-ci.txt) once it is recorded. Reviewed inventory and ledger changes (A10.003-004) and approval-based releases (A11.006) need an **independent second GitHub account** added to `CODEOWNERS` and as a collaborator, and GitHub Environments with a required reviewer. No approval is claimed. |
+| **GitHub review and releases** (3 blocked rows) | A10.003, A10.004, A11.006 | An **independent second GitHub account**, added to `CODEOWNERS` and as a collaborator, to approve a pull request touching inventory and ledger code; and a host with GitHub Environments that require that reviewer for releases. No approval is claimed. The rulesets are active and have no bypass, so **every further change to `main` already needs that second reviewer**, including the pull request that carries this governance evidence. A10.001 (one owner for every path) and A10.006 (tag `v1.0.0` exists and is protected, no release has run) are partial. |
 | **Published history** (16 partial rows) | A10.007; the commit row of every assessment (A01.030 to A15.035) | The history is public with 14 commits, but the first holds most of the original platform and published history is not rewritten. Whether it counts as meaningful is for the evaluator to judge. A11.011 stays partial because the CD workflow has not run. |
 | **Hosted deployment** (13 blocked rows) | A14.001-010, 015, 016; A11.005 | An authorized zero-cost host with a real DNS name, publicly trusted HTTPS, off-box backups, monitoring and the `DEPLOY_*` secrets and Environments. The production and staging overlays are validated locally and production was run here; neither has run on a host. |
 | **Shipping provider** (1 blocked row) | A08.002 | An authorized EasyPost test API key (`EZTK…`) and test tracker. A search of the shell environment, the user environment, `.env` and the repository's GitHub secrets found none, and the key is not something that can be created without the account owner. The adapter is verified only against a fault-injected stub. |

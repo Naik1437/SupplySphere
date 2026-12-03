@@ -29,6 +29,15 @@ COPY api ./api
 COPY app ./app
 COPY prisma ./prisma
 COPY test ./test
+# Repository files that the governance, CI and deployment-script tests inspect.
+COPY .github ./.github
+COPY ops ./ops
+COPY scripts ./scripts
+COPY Dockerfile compose.yaml compose.production.yaml compose.staging.yaml compose.test.yaml ./
+# Windows checkouts may carry CRLF; the scripts run on Linux (repository policy is LF via .gitattributes).
+RUN find ops scripts -name '*.sh' -exec sed -i 's/\o15$//' {} +
+# tmpfs in the runtime services is noexec, so tests that build executable stubs use the home directory.
+ENV EXEC_TMP=/home/node
 ENV BIND_HOST=0.0.0.0
 USER node
 CMD ["npm", "test"]

@@ -50,6 +50,7 @@ jobs:
           docker compose config --quiet
           APP_DOMAIN=prod.example.test docker compose -f compose.yaml -f compose.production.yaml config --quiet
           APP_DOMAIN=staging.example.test docker compose -f compose.yaml -f compose.production.yaml -f compose.staging.yaml config --quiet
+          node scripts/check-compose.mjs
   verify:
     name: Build, migrate, test and scan images
     runs-on: ubuntu-latest

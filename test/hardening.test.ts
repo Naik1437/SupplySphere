@@ -157,6 +157,28 @@ describe('integration failures stay safe and distinguishable', () => {
     expect(res.body.error.code).toBe('SERVICE_ERROR');
   });
 });
+describe('logs never carry credentials or business payloads', () => {
+  it('keeps passwords, tokens, signatures and request bodies out of every log line', async () => {
+    const lines: string[] = [];
+    const capture = (...args: unknown[]) => { lines.push(args.map(String).join(' ')); };
+    vi.spyOn(console, 'log').mockImplementation(capture);
+    vi.spyOn(console, 'error').mockImplementation(capture);
+    const secretPassword = 'Sup3r-Secret-Password-' + randomUUID();
+    const marker = 'CONFIDENTIAL-NOTE-' + randomUUID();
+    await signIn('finance', address(), secretPassword);
+    await post('procurement', '/suppliers', { id: 'bad id!', name: marker, leadDays: 1 });
+    await post('quality', '/batches/none/hold', { reason: marker });
+    await root.post(api + '/webhooks/supplier').type('json').set('x-supplier-id', 'NORTHSTAR').set('x-supplier-timestamp', String(Math.floor(Date.now() / 1000))).set('x-supplier-signature', 'f'.repeat(64)).send(JSON.stringify({ note: marker }));
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed key=' + marker));
+    await get('procurement', '/integrations/supplier-mock/NORTHSTAR');
+    const text = lines.join(String.fromCharCode(10));
+    expect(lines.length).toBeGreaterThan(3);
+    for (const secret of [secretPassword, marker, tokens.procurement, 'f'.repeat(64), process.env.JWT_SECRET, process.env.SERVICE_TOKEN, process.env.SUPPLIER_WEBHOOK_SECRET]) {
+      if (secret) expect(text).not.toContain(secret);
+    }
+    for (const line of lines.filter(l => l.startsWith('{'))) expect(Object.keys(JSON.parse(line)).every(k => ['requestId', 'method', 'route', 'status', 'elapsedMs', 'event', 'provider', 'attempt', 'code', 'type', 'store'].includes(k)), line).toBe(true);
+  });
+});
 describe('response hardening', () => {
   it('sends no-store and nosniff on API responses and a scoped policy on Swagger', async () => {
     const res = await root.get(api + '/health');
@@ -204,13 +226,17 @@ describe('database access patterns', () => {
     await new Promise(resolve => setTimeout(resolve, 30));
     return { count: queryStats.count - before, rows: res.body.data.length as number };
   }
-  it.each(lists)('%s %s issues the same number of statements for 1 row or a full page (no N+1)', async (name, path) => {
+  it.each(lists)('%s %s uses a small constant number of statements however many rows it returns (no N+1)', async (name, path) => {
+    // Warm both request shapes first so one-time engine work is not counted against either.
     await statements(name, path + '?limit=1');
+    await statements(name, path + '?limit=100');
     const one = await statements(name, path + '?limit=1');
     const many = await statements(name, path + '?limit=100');
-    expect(many.count).toBe(one.count);
-    // Equal counts are the N+1 proof; the ceiling only catches a relation being added carelessly.
+    // Relations are loaded once per relation, and only when a row in the page references one, so the counts may differ by a
+    // relation or two between pages, but they never grow with the number of rows: an N+1 pattern would issue at least one per row.
     expect(many.count).toBeLessThanOrEqual(12);
+    expect(Math.abs(many.count - one.count)).toBeLessThanOrEqual(3);
+    if (many.rows >= 20) expect(many.count).toBeLessThan(many.rows / 2);
   });
   it('bounds a page at 100 rows and rejects larger requests', async () => {
     expect((await get('warehouse', '/inventory?limit=101')).status).toBe(422);

@@ -11,6 +11,7 @@ Step 'Type check' { npm.cmd run check }
 Step 'Lint' { npm.cmd run lint }
 Step 'Python lint' { python -m ruff check services --config services/ruff.toml }
 Step 'Compose configuration' { docker compose config --quiet }
+Step 'Compose boundaries' { node scripts/check-compose.mjs }
 Step 'Isolated stack' { docker compose up -d --build --wait }
 Step 'Schema matches migrations' { bash ops/schema-drift.sh }
 Step 'Synthetic seed' { docker compose --profile demo run --rm seed }

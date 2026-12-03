@@ -57,8 +57,38 @@ describe.skipIf(!bash.length)('deployment scripts', () => {
     expect(script.indexOf('pg_dump')).toBeLessThan(script.indexOf('run --rm --no-deps migrate'));
     expect(script.indexOf('"${compose[@]}" build')).toBeLessThan(script.indexOf('pg_dump'));
   });
+  it('the forced SSH command runs only the release command with a full hash and a known environment', () => {
+    const run = (command: string) => spawnSync('bash', ['ops/deploy-ssh.sh'], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', SSH_ORIGINAL_COMMAND: command } as unknown as NodeJS.ProcessEnv });
+    for (const bad of ['', 'ls', 'rm -rf /', '/opt/supplysphere/bin/deploy abc staging', '/opt/supplysphere/bin/deploy ' + sha + ' qa',
+      '/opt/supplysphere/bin/deploy ' + sha + ' staging; id', '/opt/supplysphere/bin/deploy ' + sha + ' staging extra', 'bash -c id']) {
+      const result = run(bad);
+      expect(result.status, bad).toBe(126);
+      expect(result.stderr).toContain('Refused');
+    }
+    // A valid command is handed to the release script, which is absent here: anything other than the refusal status proves it was accepted.
+    expect(run('/opt/supplysphere/bin/deploy ' + sha + ' production').status).not.toBe(126);
+  });
+  it.each([[[]], [['staging']], [['qa', 'host.example.test', 'ssh-ed25519 AAAA']], [['staging', '10.0.0.1', 'ssh-ed25519 AAAA']],
+    [['staging', 'host.example.test', 'ssh-rsa AAAA']], [['staging', 'host.example.test', 'ssh-ed25519 AAAA\nssh-ed25519 BBBB']]])('the bootstrap script rejects arguments %j before changing the host', args => {
+    const result = spawnSync('bash', ['ops/bootstrap-host.sh', ...args], { encoding: 'utf8', env: { PATH: '/nonexistent:/usr/bin:/bin' } as unknown as NodeJS.ProcessEnv });
+    expect(result.status).toBe(64);
+    expect(result.stderr).not.toContain('apt-get');
+  });
+  it('the bootstrap script restricts the deploy key, generates secrets on the host and never seeds demo accounts', () => {
+    const script = readFileSync('ops/bootstrap-host.sh', 'utf8');
+    expect(script).toContain('command="%s/bin/deploy-ssh",restrict');
+    expect(script).toContain('openssl rand -hex 24');
+    expect(script).not.toMatch(/DEMO_PASSWORD=|--profile demo/);
+    expect(script).toContain("printf 'ENABLE_DOCS=false\\n'");
+    expect(script).toContain("printf 'ENABLE_DOCS=true\\n'");
+  });
+  it('the off-box backup encrypts before upload and refuses a loose settings file', () => {
+    const script = readFileSync('ops/backup-offbox.sh', 'utf8');
+    expect(script.indexOf('--symmetric')).toBeLessThan(script.indexOf('rclone copyto'));
+    expect(script).toContain('must be mode 600');
+  });
   it('all operational shell scripts parse', () => {
-    for (const file of ['ops/deploy-ci.sh', 'ops/deploy-host.sh', 'ops/backup-restore.sh', 'ops/init-db.sh', 'ops/schema-drift.sh', 'ops/shutdown-drill.sh', 'ops/query-plans.sh']) {
+    for (const file of ['ops/deploy-ci.sh', 'ops/deploy-host.sh', 'ops/backup-restore.sh', 'ops/init-db.sh', 'ops/schema-drift.sh', 'ops/shutdown-drill.sh', 'ops/query-plans.sh', 'ops/bootstrap-host.sh', 'ops/deploy-ssh.sh', 'ops/backup-offbox.sh']) {
       expect(spawnSync('bash', ['-n', file], { encoding: 'utf8' }).status, file).toBe(0);
     }
   });

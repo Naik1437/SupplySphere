@@ -67,5 +67,10 @@ async function seed(tx: Prisma.TransactionClient) {
   ] as const) await tx.purchaseOrder.upsert({ where: { id }, create: { id,supplierId,warehouseId:'PUN-RAW',departmentId:'OPS',status,dueAt:new Date(now+4*day),lines:{create:{itemId,quantity,unitCostPaise}} }, update: {} });
   for (const [id,quantity] of [['WO-DEMO-18',18],['WO-DEMO-11',11]] as const) await tx.workOrder.upsert({ where: { id }, create: { id,quantity,bomId:'PUMP-BOM-2',warehouseId:'PUN-RAW',departmentId:'OPS' }, update: {} });
 }
+let code = 0;
 try { await db.$transaction(seed, { timeout: 30000 }); console.log('Synthetic SupplySphere data seeded'); }
+catch (error) { console.error(JSON.stringify({ event: 'seed_failed', type: (error as Error).name })); code = 1; }
 finally { await db.$disconnect(); }
+// A CLI script must end when its work ends. In a fresh production-like stack tsx kept the process alive after the seed
+// had finished and the database connection was closed (no sockets open), so exit explicitly.
+process.exit(code);

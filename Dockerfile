@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS dependencies
+FROM node:25-bookworm-slim AS dependencies
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json .npmrc ./
@@ -12,7 +12,7 @@ FROM dependencies AS runtime-modules
 RUN npm uninstall next react react-dom lucide-react @tanstack/react-query --no-audit --no-fund && npm prune --omit=dev --no-audit --no-fund && npx prisma generate
 
 # Lean production image for the API, worker, migrations and demo seed. Tests are not copied in.
-FROM node:22-bookworm-slim AS api
+FROM node:25-bookworm-slim AS api
 WORKDIR /app
 ENV NODE_ENV=production BIND_HOST=0.0.0.0
 # The package manager CLI is not needed at runtime (commands call node and tsx directly) and carries its own vulnerable dependencies.
@@ -50,7 +50,7 @@ COPY tsconfig.json next.config.ts postcss.config.mjs ./
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-FROM node:22-bookworm-slim AS web
+FROM node:25-bookworm-slim AS web
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \n && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack

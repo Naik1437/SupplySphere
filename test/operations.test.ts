@@ -35,9 +35,10 @@ describe.sequential('Project 15 PostgreSQL acceptance', () => {
     expect((await root.get(api+'/purchase-orders')).status).toBe(401);
     expect((await signIn('finance','not-the-password')).status).toBe(401);
     expect((await from('warehouse-alt','/inventory')).body.data.every((x:{bin:{warehouseId:string}}) => x.bin.warehouseId==='SUR-RAW')).toBe(true);
-    const scoped = await from('warehouse','/inventory');
-    expect(scoped.body.data.some((x:{id:string}) => x.id==='LOT-AL-001-PUN-RAW')).toBe(true);
-    expect(scoped.body.data.some((x:{id:string}) => x.id==='LOT-AL-001-PUN-AUX')).toBe(false);
+    // Look lots up by id: the newest-first list no longer reaches an old seeded lot once test stock accumulates.
+    expect((await from('warehouse','/integrations/scan?format=barcode&code=LOT-AL-001-PUN-RAW')).status).toBe(200);
+    expect((await from('warehouse','/integrations/scan?format=barcode&code=LOT-AL-001-PUN-AUX')).status).toBe(404);
+    expect((await from('warehouse','/inventory')).body.data.some((x:{bin:{warehouseId:string}}) => x.bin.warehouseId!=='PUN-RAW')).toBe(false);
     expect((await from('finance-alt','/purchase-orders')).body.data).toEqual([]);
     expect((await post('quality','/suppliers',{id:'INVALID',name:'Unauthorized',leadDays:4})).status).toBe(403);
     expect((await post('procurement','/purchase-orders',{supplierId:'SOUTHSTEEL',warehouseId:'SUR-RAW',dueAt:dueAt(),lines:[{itemId:metal,quantity:6,unitCostPaise:1}]})).status).toBe(404);

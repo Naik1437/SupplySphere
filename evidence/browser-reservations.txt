@@ -1,0 +1,16 @@
+Browser journey with reservations on the planning dashboard | source 2615527 plus the reservations change in the commit that adds this file | 2026-12-03T22:47:45+0530
+Command: npm.cmd run test:browser
+
+
+> supplysphere@1.0.0 test:browser
+> playwright test
+
+
+Running 3 tests using 1 worker
+
+  ✓  1 test\browser\workflows.spec.ts:30:1 › auth errors, keyboard, and mobile operations dashboard (1.8s)
+  ✓  2 test\browser\workflows.spec.ts:62:1 › six role UI journeys from purchase order through released dispatch (7.2s)
+  ✓  3 test\browser\workflows.spec.ts:171:1 › supplier integration workspace and keyboard scanner resolve both formats (2.1s)
+
+  3 passed (13.8s)
+exit=0

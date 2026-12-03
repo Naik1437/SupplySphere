@@ -2,11 +2,11 @@
 
 Source: Project 15 v1.0. The complete 12-page text under the private reference directory was read in original page order. The independent atomic tracking total remains 477. Scores use the official 30/25/15/15/15 rubric, and only the evaluator can award marks.
 
-Implementation source for the evidence: `6086a5bd4ac8` (runtime code) and `a5a455d4e783` (seed exit and production-overlay run); see [evidence/README.md](evidence/README.md). Local results: 403/477 atomic rows verified locally. 15 partial, 0 implemented, 42 blocked and 17 pending. No assessment is fully verified across all required environments.
+Implementation source for the evidence: `6086a5bd4ac8` (runtime code) and `a5a455d4e783` (seed exit and production-overlay run); see [evidence/README.md](evidence/README.md). Local results: 404/477 atomic rows verified locally. 14 partial, 0 implemented, 42 blocked and 17 pending. No assessment is fully verified across all required environments.
 
 | ID | Assessment | Pages | Verified locally | Other rows | GitHub CI | Hosted/provider | Local evidence and gap |
 |---|---|---|---:|---:|---|---|---|
-| A01 | Manufacturing frontend | 3–4 | 30 | 3 | Unverified | — | Role dashboards with actual-quantity issue, scrap, need-by planning, reporting window and key rotation; component, workflow and Edge tests. [browser-ui-regression.txt](evidence/browser-ui-regression.txt), [postgres-final.txt](evidence/postgres-final.txt) |
+| A01 | Manufacturing frontend | 3–4 | 31 | 2 | Unverified | — | Role dashboards with material reservations on the planning page, actual-quantity issue, scrap, need-by planning, reporting window and key rotation; component, workflow and Edge tests. [browser-ui-regression.txt](evidence/browser-ui-regression.txt), [postgres-final.txt](evidence/postgres-final.txt), [ui-reservations-test.txt](evidence/ui-reservations-test.txt), [browser-reservations.txt](evidence/browser-reservations.txt) |
 | A02 | Manufacturing backend APIs | 4 | 33 | 2 | Unverified | — | REST workflow, pagination, per-user limits and typed errors. [postgres-final.txt](evidence/postgres-final.txt), [postman.txt](evidence/postman.txt) |
 | A03 | Supply chain database | 4–5 | 36 | 2 | Unverified | — | Constraints, append-only history, locking, reconciliation, measured query plans, no N+1. [postgres-final.txt](evidence/postgres-final.txt), [query-plans.txt](evidence/query-plans.txt), [schema-drift.txt](evidence/schema-drift.txt) |
 | A04 | Industrial authorization | 5 | 29 | 2 | Unverified | — | Roles, scopes, lockout, rate limits, rotation and replay revocation, per-supplier webhook secrets. [postgres-final.txt](evidence/postgres-final.txt) |
@@ -31,7 +31,7 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [x] **A01.001** Procurement dashboard with supplier and PO creation/approval actions · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.002** Supplier dashboard with own orders and acknowledgment · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.003** Warehouse dashboard with receiving, bins, ledger and material issue · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A01.004** Production planning dashboard with MRP, reservations and capacity · p3–4 §6 01 objective · LOCAL · **PARTIAL**. The planner dashboard shows MRP, suggested orders, capacity and utilization (evidence/browser-ui-regression.txt, test/ui.workspaces.test.tsx). Reservations are actioned in the separate Work orders view, not on the planning page.
+- [x] **A01.004** Production planning dashboard with MRP, reservations and capacity · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**. The planning page shows MRP, suggested orders and capacity, and a Material reservations panel that lists each draft, reserved and released work order with its required material and held lots. The planner reserves material or cancels a reserved order to return it (evidence/ui-reservations-test.txt, evidence/browser-reservations.txt).
 - [x] **A01.005** Work order dashboard with release, consumption and output receipt · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.006** Quality inspection dashboard with batch disposition and hold/release · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.007** Dispatch dashboard with readiness and shipment action · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**.

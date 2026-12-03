@@ -101,8 +101,13 @@ test('six role UI journeys from purchase order through released dispatch',async(
   const workResponse=planner.waitForResponse(r=>r.url().endsWith('/api/v1/work-orders') && r.request().method()==='POST');
   await confirm(planner,'Create work order');
   const workRef=(await (await workResponse).json()).data.id as string;
-  await row(planner,workRef).getByRole('button',{name:'Reserve',exact:true}).click();
+  await planner.getByRole('button',{name:'Production planning',exact:true}).click();
+  await expect(row(planner,workRef)).toContainText('Not reserved');
+  await row(planner,workRef).getByRole('button',{name:'Reserve material',exact:true}).click();
   await confirm(planner,'Reserve material');
+  await expect(row(planner,workRef)).toContainText(/Held on \d+ lots?/);
+  await screenshot(planner,'planning-reservations');
+  await planner.getByRole('button',{name:'Work orders',exact:true}).click();
   await row(planner,workRef).getByRole('button',{name:'Release',exact:true}).click();
   await confirm(planner,'Release work order');
   await warehouse.getByRole('button',{name:'Work orders',exact:true}).click();

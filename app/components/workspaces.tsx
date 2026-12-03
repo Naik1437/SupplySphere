@@ -199,11 +199,27 @@ export function Planning(workspace: Workspace) {
     <Panel title="Material requirements" extra={<Workflow size={18}/>}>
       <QueryView query={boms}><div className="panel-body"><ActionForm action={planAction} request={request}/></div></QueryView>
     </Panel>
+    <Paginated<Work> workspace={workspace} path="/work-orders" title="Material reservations" statuses={['DRAFT','RESERVED','RELEASED']} columns={[
+      {title:'Work order',cell:w=>identifier(w.id)},{title:'Product',cell:w=>w.bom.item.name+' · v'+w.bom.version},{title:'Quantity',cell:w=>number(w.quantity)},
+      {title:'Material required',cell:w=>w.bom.lines.map(l=><div key={l.item.id} className="line-item">{l.item.name} · {number(l.basePerUnit*w.quantity)} {l.item.baseUnit}</div>)},
+      {title:'Reservation',cell:reservationSummary},{title:'Status',cell:w=><State value={w.status}/>},
+      {title:'Actions',cell:w=><div className="row-actions">
+        {w.status==='DRAFT'?actionButton('Reserve material',()=>open(config('Reserve material','/work-orders/'+w.id+'/reserve'))):null}
+        {w.status==='RESERVED'?actionButton('Cancel and return material',()=>open(config('Cancel work order','/work-orders/'+w.id+'/cancel'))):null}
+      </div>}
+    ]}/>
     <Paginated<Bom> workspace={workspace} path="/boms" title="Bills of materials" actions={primary('New BOM revision',newBom)} columns={[
       {title:'Product',cell:b=>b.item.name},{title:'Version',cell:b=>'v'+b.version},{title:'Line cycle',cell:b=>b.minutesPerUnit+' min / unit'},
       {title:'Components',cell:b=>b.lines.map(l=><div key={l.item.id} className="line-item">{l.item.name} · {l.quantity} {l.unit} ({number(l.basePerUnit)} {l.item.baseUnit})</div>)}
     ]}/>
   </>;
+}
+function reservationSummary(w:Work) {
+  const rows=w.reservations??[];
+  const held=rows.filter(r=>r.status==='HELD');
+  if (held.length) return 'Held on '+held.length+(held.length===1?' lot':' lots');
+  if (rows.some(r=>r.status==='CONSUMED')) return 'Issued to production';
+  return w.status==='DRAFT'?'Not reserved':'None held';
 }
 export function PlanResult({result}: {result:Plan}) {
   const orders=result.materials.filter(m=>m.suggestedOrder);

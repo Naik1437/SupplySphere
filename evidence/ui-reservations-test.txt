@@ -1,0 +1,30 @@
+Targeted UI test, planner reservations on the planning dashboard | source 2615527 plus the reservations change in the commit that adds this file | 2026-12-03T22:47:23+0530
+Command: npx vitest run test/ui.workspaces.test.tsx
+
+
+ RUN  v4.1.12 C:/Users/rahul/SupplySphere
+
+ ✓ test/ui.workspaces.test.tsx > sign-in > validates before calling the API and shows server lockouts 153ms
+ ✓ test/ui.workspaces.test.tsx > sign-in > opens only the workspaces for the role and signs out 83ms
+ ✓ test/ui.workspaces.test.tsx > warehouse > receives a purchase line into a bin with an idempotency key 177ms
+ ✓ test/ui.workspaces.test.tsx > warehouse > issues materials with an editable actual quantity per component and blocks more than reserved 218ms
+ ✓ test/ui.workspaces.test.tsx > warehouse > shows a server conflict with its request id and keeps the dialog open 195ms
+ ✓ test/ui.workspaces.test.tsx > planner > plans with a need-by day and lists suggested orders from the result 158ms
+ ✓ test/ui.workspaces.test.tsx > planner > reserves material from the planning dashboard and returns it by canceling a reserved order 163ms
+ ✓ test/ui.workspaces.test.tsx > planner > rejects an out-of-range need-by day before calling the API 155ms
+ ✓ test/ui.workspaces.test.tsx > planner > receives output with scrap, requiring a reason and the planned total 154ms
+ ✓ test/ui.workspaces.test.tsx > planner > shows downtime already logged against a work order 106ms
+ ✓ test/ui.workspaces.test.tsx > procurement > rejects a past receipt date and malformed lines with specific messages, then submits a valid order 173ms
+ ✓ test/ui.workspaces.test.tsx > procurement > rejects spreadsheet-formula supplier names 98ms
+ ✓ test/ui.workspaces.test.tsx > procurement > shows a rotated webhook secret once, without an idempotency key 140ms
+ ✓ test/ui.workspaces.test.tsx > finance > shows the reporting window and loads the executive overview 118ms
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  22:47:28
+   Duration  5.07s (transform 198ms, setup 0ms, import 828ms, tests 2.09s, environment 1.28s)
+
+exit=0
+
+Command: npx tsc --noEmit; npx eslint app test
+typecheck and lint clean

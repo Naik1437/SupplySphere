@@ -137,6 +137,32 @@ describe('planner', () => {
     expect(posts('/planning')[0].headers.get('idempotency-key')).toBeNull();
     expect(screen.getByText('3 days late')).toBeTruthy();
   });
+  it('reserves material from the planning dashboard and returns it by canceling a reserved order', async () => {
+    overrides['/work-orders'] = () => reply([
+      { id: 'wo-draft', bom, quantity: 5, warehouseId: 'PUN-RAW', status: 'DRAFT', downtimeMin: 0, reservations: [] },
+      { id: 'wo-held', bom, quantity: 10, warehouseId: 'PUN-RAW', status: 'RESERVED', downtimeMin: 0, reservations: [
+        { lotId: 'lot-1', quantity: 5000, consumed: 0, status: 'HELD' }, { lotId: 'lot-2', quantity: 3000, consumed: 0, status: 'HELD' }] }
+    ]);
+    await signIn('PLANNER');
+    await screen.findByRole('heading', { name: 'Production planning' });
+    const panel = within((await screen.findByRole('heading', { name: 'Material reservations' })).closest('section') as HTMLElement);
+    const draft = within((await panel.findByText('Not reserved')).closest('tr') as HTMLElement);
+    expect(draft.getByText('Aluminium billet · 4,000 g')).toBeTruthy();
+    const held = within(panel.getByText('Held on 2 lots').closest('tr') as HTMLElement);
+    expect(held.getByText('Aluminium billet · 8,000 g')).toBeTruthy();
+    expect(held.queryByRole('button', { name: 'Reserve material' })).toBeNull();
+    expect(draft.queryByRole('button', { name: 'Cancel and return material' })).toBeNull();
+
+    fireEvent.click(draft.getByRole('button', { name: 'Reserve material' }));
+    fireEvent.click(dialog().getByRole('button', { name: 'Reserve material' }));
+    await waitFor(() => expect(posts('/work-orders/wo-draft/reserve')).toHaveLength(1));
+    expect(posts('/work-orders/wo-draft/reserve')[0].headers.get('idempotency-key')).toMatch(/^[0-9a-f-]{36}$/);
+    await screen.findByText('Reserve material completed.');
+
+    fireEvent.click(held.getByRole('button', { name: 'Cancel and return material' }));
+    fireEvent.click(dialog().getByRole('button', { name: 'Cancel work order' }));
+    await waitFor(() => expect(posts('/work-orders/wo-held/cancel')).toHaveLength(1));
+  });
   it('rejects an out-of-range need-by day before calling the API', async () => {
     await signIn('PLANNER');
     fireEvent.change(await screen.findByLabelText('BOM revision'), { target: { value: 'bom-1' } });

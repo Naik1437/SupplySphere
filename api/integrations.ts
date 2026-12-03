@@ -102,7 +102,7 @@ export async function supplierWebhook(raw: Buffer, supplierHeader?: string, time
   });
 }
 
-export type ProviderOptions = { attempts?: number; timeoutMs?: number; baseDelayMs?: number; maxBytes?: number; method?: 'GET' | 'POST'; body?: string };
+export type ProviderOptions = { attempts?: number; timeoutMs?: number; budgetMs?: number; baseDelayMs?: number; maxBytes?: number; method?: 'GET' | 'POST'; body?: string };
 type Attempt = { value: unknown } | { transient: Problem; wait?: number };
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 function retryAfterMs(header: string | null, cap: number) {
@@ -136,13 +136,20 @@ async function attemptOnce(provider: string, url: string, headers: Record<string
  */
 export async function callProvider(provider: string, url: string, headers: Record<string, string>, options: ProviderOptions = {}) {
   const { attempts = 2, timeoutMs = 2500, baseDelayMs = 150, maxBytes = 65536, method = 'GET', body } = options;
+  // One overall deadline: a hung dependency must not make a retry double the time a user waits.
+  const budgetMs = options.budgetMs ?? attempts * timeoutMs;
+  const started = Date.now();
   let failure = new Problem(502, 'INTEGRATION_UNAVAILABLE', provider + ' could not be reached.');
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    const result = await attemptOnce(provider, url, headers, { timeoutMs, maxBytes, method, body });
+    const remaining = budgetMs - (Date.now() - started);
+    if (attempt > 1 && remaining < 100) break;
+    const result = await attemptOnce(provider, url, headers, { timeoutMs: Math.max(50, Math.min(timeoutMs, remaining)), maxBytes, method, body });
     if ('value' in result) return result.value;
     failure = result.transient;
     console.error(JSON.stringify({ event: 'integration_attempt_failed', provider, attempt, code: failure.code }));
-    if (attempt < attempts) await sleep(result.wait ?? baseDelayMs * 2 ** (attempt - 1) + Math.floor(Math.random() * baseDelayMs));
+    const pause = result.wait ?? baseDelayMs * 2 ** (attempt - 1) + Math.floor(Math.random() * baseDelayMs);
+    if (attempt < attempts && budgetMs - (Date.now() - started) > pause + 100) await sleep(pause);
+    else if (attempt < attempts) break;
   }
   throw failure;
 }

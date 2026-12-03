@@ -13,7 +13,7 @@ async function service(name: 'planning'|'analytics', endpoint: string, payload: 
   try {
     return await callProvider(name + ' service', (url ?? (name === 'planning' ? 'http://localhost:8116' : 'http://localhost:8117')) + '/v1/' + endpoint, {
       'content-type': 'application/json', 'x-service-token': process.env.SERVICE_TOKEN ?? '', 'x-request-id': requestId
-    }, { method: 'POST', body: JSON.stringify(payload), timeoutMs: 3500, attempts: 2 });
+    }, { method: 'POST', body: JSON.stringify(payload), timeoutMs: 3500, attempts: 2, budgetMs: 4000 });
   } catch (error) {
     if (error instanceof Problem && ['INTEGRATION_BAD_RESPONSE', 'INTEGRATION_REJECTED', 'INTEGRATION_AUTH_FAILED'].includes(error.code)) throw new Problem(502, 'SERVICE_ERROR', name + ' returned an invalid response.');
     throw new Problem(503, 'UPSTREAM_UNAVAILABLE', name + ' service is temporarily unavailable.');

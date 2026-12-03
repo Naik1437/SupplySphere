@@ -102,6 +102,18 @@ describe('provider calls', () => {
     await expect(callProvider('P', 'http://x.test/a', {}, { baseDelayMs: 1, timeoutMs: 40, attempts: 2 })).rejects.toMatchObject({ code: 'INTEGRATION_TIMEOUT' });
     expect(Date.now() - started).toBeLessThan(1500);
   });
+  it('keeps the total wait inside the overall budget even when every attempt hangs', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal!.reason))));
+    const started = Date.now();
+    await expect(callProvider('P', 'http://x.test/a', {}, { baseDelayMs: 1, timeoutMs: 120, attempts: 3, budgetMs: 200 })).rejects.toMatchObject({ code: 'INTEGRATION_TIMEOUT' });
+    expect(Date.now() - started).toBeLessThan(450);
+    expect(spy.mock.calls.length).toBeLessThanOrEqual(2);
+  });
+  it('still retries a fast failure inside the budget', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(json({}, 503)).mockResolvedValueOnce(json({ ok: 3 }));
+    expect(await callProvider('P', 'http://x.test/a', {}, { baseDelayMs: 1, timeoutMs: 120, attempts: 3, budgetMs: 400 })).toEqual({ ok: 3 });
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
   it('rejects unreadable and oversized bodies without leaking them', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementationOnce(async () => new Response('<html>secret</html>'));
     await expect(callProvider('P', 'http://x.test/a', {}, fast)).rejects.toMatchObject({ code: 'INTEGRATION_BAD_RESPONSE', message: expect.not.stringContaining('secret') });

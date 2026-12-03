@@ -8,13 +8,15 @@ RUN --mount=type=cache,id=supplysphere-npm,target=/root/.npm npm ci --prefer-off
 # API runtime dependencies only: no test runner or browser tooling, and none of the frontend packages
 # (they are bundled into the web image at build time). The repository package.json is not modified.
 FROM dependencies AS runtime-modules
-RUN npm prune --omit=dev --no-audit --no-fund  && npm uninstall next react react-dom lucide-react @tanstack/react-query --no-audit --no-fund  && npx prisma generate
+# Uninstall first: npm reinstalls the full tree, so prune afterwards or the dev dependencies (newman and its tree) stay in the image.
+RUN npm uninstall next react react-dom lucide-react @tanstack/react-query --no-audit --no-fund && npm prune --omit=dev --no-audit --no-fund && npx prisma generate
 
 # Lean production image for the API, worker, migrations and demo seed. Tests are not copied in.
 FROM node:22-bookworm-slim AS api
 WORKDIR /app
 ENV NODE_ENV=production BIND_HOST=0.0.0.0
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+# The package manager CLI is not needed at runtime (commands call node and tsx directly) and carries its own vulnerable dependencies.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/* \n && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 COPY --from=runtime-modules --chown=root:root /app/node_modules ./node_modules
 COPY --chown=root:root package.json tsconfig.json ./
 COPY --chown=root:root api ./api
@@ -51,6 +53,7 @@ RUN npm run build
 FROM node:22-bookworm-slim AS web
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \n && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 COPY --from=web-builder --chown=root:root /app/.next/standalone ./
 COPY --from=web-builder --chown=root:root /app/.next/static ./.next/static
 USER node

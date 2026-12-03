@@ -1,0 +1,13 @@
+{
+    auto_https off
+    admin off
+}
+:{$PORT:10000} {
+    @api path /api/v1/*
+    handle @api {
+        reverse_proxy 127.0.0.1:4115
+    }
+    handle {
+        reverse_proxy 127.0.0.1:3000
+    }
+}

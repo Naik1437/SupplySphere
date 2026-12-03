@@ -11,7 +11,7 @@ import * as procurement from './procurement';
 import * as production from './production';
 import * as integrations from './integrations';
 import * as reports from './reporting';
-import { consume } from './limits';
+import { consume, redisReady } from './limits';
 import { responses as responseContracts } from './contracts';
 
 type Context = { req: Request; res: Response; actor: Actor; requestId: string; page: z.infer<typeof page> };
@@ -56,7 +56,7 @@ function describe(method: string, route: string, summary: string, schema?: z.Zod
   const path = route.replace(/:([\w]+)/g, '{$1}');
   const responses = Object.fromEntries([
     [200, 'Success'], [400, 'Malformed request'], [401, 'Authentication required'], [403, 'Forbidden'], [404, 'Resource not found in scope'],
-    [409, 'State, stock or idempotency conflict'], [422, 'Validation failed'], [429, 'Too many requests'], [502, 'Integration failure'], [503, 'Dependency unavailable']
+    [409, 'State, stock or idempotency conflict'], [413, 'Payload too large'], [422, 'Validation failed'], [429, 'Too many requests'], [502, 'Integration failure'], [503, 'Dependency unavailable'], [504, 'Upstream timeout']
   ].map(([code, description]) => [code, { description, content: { 'application/json': { schema: code === 200
     ? { type: 'object', required: ['data','meta'], properties: { data: dataSchema, meta: { type: 'object', required: ['requestId'], properties: { requestId: { type: 'string' }, ...(list ? { limit: { type: 'integer' }, offset: { type: 'integer' }, returned: { type: 'integer' } } : {}) } } } }
     : { type: 'object', required: ['error'], properties: { error: { type: 'object', required: ['code','message','requestId'], properties: { code: { type: 'string' }, message: { type: 'string' }, requestId: { type: 'string' }, details: { type: 'array', items: { type: 'object' } } } } } }
@@ -67,8 +67,8 @@ function describe(method: string, route: string, summary: string, schema?: z.Zod
   parameters.push(...extraParameters);
   (openapi.paths[path] ??= {})[method] = { summary, security: publicRoute ? [] : [{ bearer: [] }], responses, parameters, ...(schema ? { requestBody: { required: true, content: { 'application/json': { schema: z.toJSONSchema(schema, { unrepresentable: 'any' }) } } } } : {}) };
 }
-function get(route: string, summary: string, run: Handler, list = false) {
-  describe('get', route, summary, undefined, false, list);
+function get(route: string, summary: string, run: Handler, list = false, parameters: object[] = []) {
+  describe('get', route, summary, undefined, false, list, false, parameters);
   app.get(api + route, async (req, res) => {
     const actor = await authenticate(req);
     const pagination = page.parse(list ? req.query : {});
@@ -92,15 +92,30 @@ const newest = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
 const status = (p: Context['page']) => p.status ? { status: p.status } : {};
 
 describe('get', '/health', 'Liveness probe', undefined, false, false, true);
-describe('get', '/ready', 'Readiness probe that checks PostgreSQL', undefined, false, false, true);
+describe('get', '/ready', 'Readiness probe for PostgreSQL, Redis and calculation services', undefined, false, false, true);
 app.get(api + '/health', (_req, res) => answer(res, { ok: true, service: 'api' }));
 app.get(api + '/ready', async (_req, res) => {
-  try { await db.$queryRaw`SELECT 1`; } catch { throw new Problem(503, 'DATABASE_UNAVAILABLE', 'Database is not ready.'); }
+  const services = [
+    process.env.PLANNING_URL ?? 'http://localhost:8116',
+    process.env.ANALYTICS_URL ?? 'http://localhost:8117'
+  ];
+  const [database, redis, ...calculations] = await Promise.all([
+    db.$queryRaw`SELECT 1`.then(() => true, () => false),
+    redisReady(),
+    ...services.map(url => fetch(url + '/health', { signal: AbortSignal.timeout(1200) })
+      .then(response => { void response.body?.cancel().catch(() => undefined); return response.ok; }, () => false))
+  ]);
+  requireThat(database, 503, 'DATABASE_UNAVAILABLE', 'Database is not ready.');
+  requireThat(redis && calculations.every(Boolean), 503, 'DEPENDENCIES_UNAVAILABLE', 'One or more services are not ready.');
   answer(res, { ok: true, database: 'ready' });
 });
-app.get('/internal/metrics', (req, res) => {
+app.get('/internal/metrics', async (req, res) => {
   requireThat(integrations.verifyCredential(process.env.SERVICE_TOKEN, req.get('x-service-token')), 401, 'AUTH_REQUIRED', 'Internal service credential required.');
-  res.type('text/plain').send(Object.entries(counts).map(([code, total]) => 'supplysphere_requests_total{status="' + code + '"} ' + total).join('\n') + '\n');
+  const jobs = await db.outbox.groupBy({ by:['status'], _count:true });
+  const jobMetrics = ['PENDING', 'RETRY', 'FAILED', 'DONE'].map(status =>
+    'supplysphere_outbox_jobs{status="' + status + '"} ' + (jobs.find(row => row.status === status)?._count ?? 0));
+  const requests = Object.entries(counts).map(([code, total]) => 'supplysphere_requests_total{status="' + code + '"} ' + total);
+  res.type('text/plain').send([...requests,...jobMetrics].join('\n') + '\n');
 });
 app.get('/internal/supplier-mock/:id', async (req, res) => {
   requireThat(integrations.verifyCredential(process.env.SERVICE_TOKEN, req.get('x-service-token')), 401, 'AUTH_REQUIRED', 'Internal service credential required.');
@@ -130,6 +145,11 @@ get('/catalog', 'Get scoped warehouses, bins and item units', async ({ actor }) 
   const items = actor.role === 'SUPPLIER' ? [] : await db.item.findMany({ include: { conversions: true }, orderBy: { id: 'asc' }, take: 100 });
   return { warehouses, items, plantId: actor.plantId, departmentId: actor.departmentId };
 });
+get('/items', 'List item codes and units', ({ actor, page: p }) => {
+  allow(actor, 'PROCUREMENT', 'WAREHOUSE', 'PLANNER', 'QUALITY', 'FINANCE');
+  const kind = z.enum(['RAW', 'FINISHED']).optional().parse(p.status);
+  return db.item.findMany({ where: { kind }, ...readPage(p), include: { conversions: true }, orderBy: { id: 'asc' } });
+}, true);
 get('/suppliers', 'List scoped suppliers', ({ actor, page: p }) => {
   allow(actor, 'PROCUREMENT','FINANCE','SUPPLIER','WAREHOUSE');
   return db.supplier.findMany({ where: { plantId: actor.plantId, ...(actor.role === 'SUPPLIER' ? { id: actor.supplierId ?? '' } : {}) }, ...readPage(p), orderBy: { id: 'asc' } });
@@ -184,11 +204,21 @@ get('/batches', 'List batches with quality and dispatch state', ({ actor, page: 
 }, true);
 get('/batches/:id/trace', 'Trace batch to work order, input lots, receipts, inspection, and dispatch', async ({ req, actor }) => {
   allow(actor, 'PLANNER','WAREHOUSE','FINANCE','QUALITY');
-  return found(await db.batch.findFirst({ where: { id: id.parse(req.params.id), order: workScope(actor) }, include: {
-    inspections: { orderBy: { sequence: 'desc' } }, shipment: true, lot: true,
-    order: { include: { bom: true, reservations: { where: { status: 'CONSUMED' }, include: { lot: { include: { receipt: { include: { order: { select: { id: true, supplierId: true } } } } } } } } } }
+  const {offset,limit} = page.omit({status:true}).parse(req.query);
+  const take = limit + 1;
+  const batch = found(await db.batch.findFirst({ where: { id: id.parse(req.params.id), order: workScope(actor) }, include: {
+    inspections: { skip:offset,take,orderBy: { sequence:'desc' } }, shipment: true, lot: true,
+    order: { include: { bom: true, reservations: { where: { status:'CONSUMED' }, skip:offset,take,orderBy:{lotId:'asc'},
+      include: { lot: { include: { receipt: { include: { order: { select: { id:true,supplierId:true } } } } } } } } } }
   } }));
-});
+  return { ...batch, inspections:batch.inspections.slice(0,limit),
+    order:{ ...batch.order, reservations:batch.order.reservations.slice(0,limit) },
+    tracePage:{offset,limit,hasMore:batch.inspections.length>limit || batch.order.reservations.length>limit}
+  };
+}, false, [
+  {in:'query',name:'offset',schema:{type:'integer',minimum:0,maximum:100000,default:0}},
+  {in:'query',name:'limit',schema:{type:'integer',minimum:1,maximum:100,default:40}}
+]);
 post('/batches/:id/inspections', 'Record a passing or failed inspection', production.inspectionInput, (tx, actor, input, id) => production.inspect(tx, actor, id, input));
 for (const action of ['hold','release'] as const) post('/batches/:id/' + action, action + ' batch quality disposition', production.noteInput, (tx, actor, input, id) => production.disposition(tx, actor, id, action, input.reason));
 post('/batches/:id/dispatch', 'Dispatch a quality-released batch', production.dispatchInput, (tx, actor, input, id) => production.dispatch(tx, actor, id, input.destination));

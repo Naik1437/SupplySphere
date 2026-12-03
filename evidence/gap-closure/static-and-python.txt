@@ -1,0 +1,22 @@
+Local checks on uncommitted remediation based on bbccf17
+TypeScript
+Exit code 0
+ESLint
+Exit code 0
+Migration sequence
+Migrations OK: 7 ordered, unique
+Exit code 0
+Python HTTPX and benchmarks
+..planning: 2000 calculations in 0.0227s
+...........planning: 200 plans of 50 materials in 0.0601s
+.....analytics: 20 passes over 10,000 work orders in 0.0468s
+..
+============================== warnings summary ===============================
+..\AppData\Local\Programs\Python\Python311\Lib\site-packages\starlette\testclient.py:37
+  <workstation-user>\AppData\Local\Programs\Python\Python311\Lib\site-packages\starlette\testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+20 passed, 1 warning in 1.47s
+Exit code 0
+OpenAPI and Postman match the generators.

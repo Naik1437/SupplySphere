@@ -86,8 +86,8 @@ describe('action forms', () => {
 describe('planning result', () => {
   const plan: Plan = {
     materials: [
-      { itemId: 'AL-001', gross: 100, available: 20, incoming: 30, shortage: 50, reorderPoint: 90, belowReorderPoint: true, coverDays: 4, firstCoveredDay: null, suggestedOrder: { quantity: 80, orderByDay: 0, lateByDays: 5 } },
-      { itemId: 'BR-021', gross: 4, available: 40, incoming: 0, shortage: 0, reorderPoint: 10, belowReorderPoint: false, coverDays: null, firstCoveredDay: 0, suggestedOrder: null }
+      { itemId: 'AL-001', gross: 100, available: 20, incoming: 30, shortage: 50, needByShortage: 50, reorderPoint: 90, belowReorderPoint: true, coverDays: 4, firstCoveredDay: null, suggestedOrder: { quantity: 80, orderByDay: 0, lateByDays: 5 } },
+      { itemId: 'BR-021', gross: 4, available: 40, incoming: 0, shortage: 0, needByShortage: 0, reorderPoint: 10, belowReorderPoint: false, coverDays: null, firstCoveredDay: 0, suggestedOrder: null }
     ],
     nextPeriodForecast: 30, forecast: { method: 'moving-average-3', value: 30, trendValue: 41.5, periodsUsed: 3, backtestMapePercent: 12.5 },
     requiredMinutes: 480, availableMinutes: 360, capacityShortfallMinutes: 120, capacityUtilizationPercent: 133.3, maxUnitsInCapacity: 18, needByDay: 0, assumptions: ['One line.']
@@ -103,7 +103,7 @@ describe('planning result', () => {
   });
   it('says when nothing needs to be bought', () => {
     render(<PlanResult result={{ ...plan, materials: [plan.materials[1]] }}/>);
-    expect(screen.getByText('No purchases are needed for this plan.')).toBeTruthy();
+    expect(screen.getByText('No additional purchases are needed within the planning horizon.')).toBeTruthy();
   });
 });
 describe('executive dashboard', () => {
@@ -111,7 +111,7 @@ describe('executive dashboard', () => {
   const catalog: Catalog = { plantId: 'PUNE', departmentId: 'OPS', items: [], warehouses: [] };
   const analytics = (truncated: boolean): Analytics => ({
     supplierPerformance: [{ supplierId: 'NORTHSTAR', receivedUnits: 10, onTimePercent: 60, acceptedPercent: 100, receipts: 2, averageDelayDays: 1.5 }],
-    inventoryAging: { '0–30': 5, '31–60': 0, '61–90': 0, '91+': 2 },
+    inventoryAging: [{ unit:'g', buckets:{ '0–30': 5, '31–60': 0, '61–90': 0, '91+': 2 } }],
     productionYield: { planned: 10, output: 8, yieldPercent: 80, scrap: 2, scrapPercent: 20 },
     fulfillment: { orders: 4, shipped: 1, open: 3, fulfillmentPercent: 25 },
     downtime: { downtimeMinutes: 45, affectedOrders: 2, byReason: [{ reason: 'tool change', minutes: 45, events: 2 }] },

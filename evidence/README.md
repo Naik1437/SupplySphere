@@ -1,5 +1,7 @@
 # Verification evidence
 
+The [gap-closure verification](gap-closure/README.md) contains the current local runs. The table below retains earlier captures and their original source revisions.
+
 Every file below is output captured from the local SupplySphere project on synthetic data. Runtime code and tests were captured at commit `6086a5bd4ac8`, and the seed fix and production-overlay run at `a5a455d4e783` (the only change between them is `prisma/seed.ts`). The working tree was clean at capture; each file's header names its commit and time. Times use the workstation clock (UTC+05:30). Files overwritten from the first round of evidence are in Git history.
 
 | Check | Command | Result | Evidence |
@@ -33,7 +35,7 @@ Screenshots: [executive mobile](screenshots/executive-mobile.png), [planning des
 
 ## What this evidence does not show
 
-- No GitHub repository exists (`Naik1437/SupplySphere` returned 404 and no origin is configured), so no workflow in `.github/` has run, no branch ruleset is applied, and no independent review has happened.
+- The [main CI run](https://github.com/Naik1437/SupplySphere/actions/runs/47165834116) and [PR #18 CI run](https://github.com/Naik1437/SupplySphere/actions/runs/47172347026) are prior GitHub verification. Active main and tag rulesets were read back. Independent code-owner review and hosted release evidence remain outstanding.
 - No hosted environment, public DNS, publicly trusted certificate or external monitor exists. The production overlay was run on this machine with a local CA; the staging overlay was only validated by `docker compose config` and the boundary check, not started.
 - No authorized EasyPost test key or tracker was available, so the shipping provider was never contacted. The adapter's failure handling is verified against a stub, not the provider.
 - The unrelated early diagnostics (`browser-tests.txt`, `docker-build*.txt`, `postgres-tests*.txt` and similar) are earlier failed attempts kept for transparency; the files above are their successful reruns.

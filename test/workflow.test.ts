@@ -2,8 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { app } from '../api/app';
-import { db } from '../api/core';
-import { contract } from './support';
+import { db, queryStats } from '../api/core';
+import { passwordHash } from '../api/auth';
+import { contract, fixtureClient } from './support';
+
+const fixtures = fixtureClient();
 
 const root = request(app);
 const api = '/api/v1';
@@ -37,10 +40,10 @@ beforeAll(async () => {
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     tokens[role] = res.body.data.accessToken;
   }
-  await db.item.create({ data: { id: raw, name: 'Workflow raw material', baseUnit: 'ea', kind: 'RAW', safetyStock: 0, conversions: { create: { unit: 'ea', multiplier: 1 } } } });
-  await db.item.create({ data: { id: finished, name: 'Workflow product', baseUnit: 'ea', kind: 'FINISHED', safetyStock: 0, conversions: { create: { unit: 'ea', multiplier: 1 } } } });
+  await fixtures.item.create({ data: { id: raw, name: 'Workflow raw material', baseUnit: 'ea', kind: 'RAW', safetyStock: 0, conversions: { create: { unit: 'ea', multiplier: 1 } } } });
+  await fixtures.item.create({ data: { id: finished, name: 'Workflow product', baseUnit: 'ea', kind: 'FINISHED', safetyStock: 0, conversions: { create: { unit: 'ea', multiplier: 1 } } } });
 });
-afterAll(async () => { await db.$disconnect(); });
+afterAll(async () => { await Promise.all([db.$disconnect(),fixtures.$disconnect()]); });
 
 describe.sequential('typed contracts across the production chain', () => {
   it('procures and receives raw material', async () => {
@@ -49,7 +52,7 @@ describe.sequential('typed contracts across the production chain', () => {
     const id = created.body.data.id as string;
     contract('post /purchase-orders/:id/approve', await post('finance', '/purchase-orders/' + id + '/approve'));
     contract('post /purchase-orders/:id/acknowledge', await post('supplier', '/purchase-orders/' + id + '/acknowledge'));
-    const receipt = await post('warehouse', '/receipts', { orderId: id, lineId: created.body.data.lines[0].id, binId: 'RAW-A1', quantity: 1000 });
+    const receipt = await post('warehouse', '/receipts', { orderId: id, lineId: created.body.data.lines[0].id, binId: 'RAW-A1', quantity: 1000, deliveryReference: 'WF-INITIAL' });
     contract('post /receipts', receipt);
     lotId = receipt.body.data.lot.id;
   });
@@ -61,10 +64,49 @@ describe.sequential('typed contracts across the production chain', () => {
     contract('post /planning', plan);
     const row = plan.body.data.materials[0];
     expect(row).toMatchObject({ itemId: raw, gross: 1500, available: 1000, shortage: 500, firstCoveredDay: null });
-    expect(row.suggestedOrder).toEqual({ quantity: 500, orderByDay: 1, lateByDays: 0 });
+    const leadDays = (await db.supplier.aggregate({ where:{plantId:'PUNE',active:true}, _max:{leadDays:true} }))._max.leadDays ?? 7;
+    expect(row.suggestedOrder).toEqual({ quantity: 500, orderByDay: Math.max(0,1-leadDays), lateByDays: Math.max(0,leadDays-1) });
     expect(plan.body.data).toMatchObject({ requiredMinutes: 3000, capacityShortfallMinutes: 1000, maxUnitsInCapacity: 200 });
     expect(plan.body.data.forecast.method).toBe('moving-average-3');
     expect((await post('planner', '/planning', { bomId, warehouseId: 'PUN-RAW', units: 1, availableMinutes: 1, needByDay: 31 })).status).toBe(422);
+  });
+  it('aggregates 201 inbound lines by due day and uses a lead-time fallback without open orders', async () => {
+    const plan = {bomId,warehouseId:'PUN-RAW',units:250,availableMinutes:300,needByDay:0};
+    const before = await post('planner','/planning',plan).expect(200);
+    expect(before.body.data.materials[0].incoming).toBe(0);
+    expect(before.body.data.materials[0].suggestedOrder.lateByDays).toBeGreaterThan(0);
+    const orderIds = Array.from({length:201}, (_, i) => 'WF-INBOUND-'+suffix+'-'+i);
+    await db.purchaseOrder.createMany({data:orderIds.map(id=>({id,warehouseId:'PUN-RAW',departmentId:'OPS',supplierId:'NORTHSTAR',dueAt:new Date(tomorrow()),status:'APPROVED'}))});
+    await db.purchaseLine.createMany({data:orderIds.map(orderId=>({orderId,itemId:raw,quantity:3,unitCostPaise:1}))});
+    const response = await post('planner','/planning',plan).expect(200);
+    expect(response.body.data.materials[0]).toMatchObject({incoming:603,needByShortage:250,shortage:0,firstCoveredDay:1});
+  });
+  it('pages through more than 100 scoped supplier and item choices and rejects a past due date', async () => {
+    const prefix = 'ZZ-CAT-' + suffix + '-';
+    const ids = Array.from({length:101}, (_, index) => prefix + String(index).padStart(3,'0'));
+    const plantId = 'CAT-PLANT-'+suffix;
+    const departmentId = 'CAT-DEPT-'+suffix;
+    const email = 'catalog-'+suffix.toLowerCase()+'@demo.supplysphere.test';
+    const password = process.env.DEMO_PASSWORD!;
+    await fixtures.plant.create({data:{id:plantId,name:'Synthetic catalog plant',departments:{ create:{id:departmentId,name:'Synthetic procurement'} }}});
+    await fixtures.user.create({data:{email,name:'Synthetic purchaser',role:'PROCUREMENT',plantId,departmentId,
+      warehouseIds:[],passwordHash:passwordHash(password)}});
+    await db.supplier.createMany({data:ids.map(id=>({id,name:id,leadDays:7,plantId}))});
+    await fixtures.item.createMany({data:ids.map(id=>({id,name:id,kind:'FINISHED',baseUnit:'ea',safetyStock:0}))});
+    const auth = await root.post(api+'/auth/login').send({email,password}).expect(200);
+    const read = (path:string) => root.get(api+path).set('authorization','Bearer '+auth.body.data.accessToken);
+    for (const path of ['/suppliers','/items']) {
+      const first = await read(path+'?limit=100').expect(200);
+      const second = await read(path+'?limit=100&offset=100').expect(200);
+      expect(first.body.data).toHaveLength(100);
+      expect(second.body.data.some((row:{id:string})=>row.id===ids[100])).toBe(true);
+      expect(second.body.meta.offset).toBe(100);
+    }
+    await get('supplier','/items').expect(403);
+    const past = await post('procurement','/purchase-orders',{supplierId:ids[100],warehouseId:'PUN-RAW',
+      dueAt:'2020-01-01T00:00:00.000Z',lines:[{itemId:raw,quantity:1,unitCostPaise:1}]});
+    expect(past.status).toBe(422);
+    expect(past.body.error.code).toBe('PAST_DUE_DATE');
   });
   it('issues less than reserved and returns the difference to free stock with a variance audit', async () => {
     work = await toReleased(10);
@@ -105,6 +147,10 @@ describe.sequential('typed contracts across the production chain', () => {
     const id = await toReleased(2);
     contract('post /work-orders/:id/consume', await post('warehouse', '/work-orders/' + id + '/consume', { actuals: [{ itemId: raw, quantity: 0 }] }));
     expect(await db.reservation.findUniqueOrThrow({ where: { orderId_lotId: { orderId: id, lotId } } })).toMatchObject({ consumed: 0, status: 'CANCELED' });
+    const zeroIssue = await post('planner', '/work-orders/' + id + '/output', { binId:'FG-B1', quantity:1 });
+    expect(zeroIssue.status).toBe(409);
+    expect(zeroIssue.body.error.code).toBe('INSUFFICIENT_ISSUE');
+    expect(await db.batch.count({ where:{orderId:id} })).toBe(0);
     const other = await newOrder(3);
     await post('planner', '/work-orders/' + other + '/reserve').expect(200);
     const held = (await lot()).reserved;
@@ -112,6 +158,68 @@ describe.sequential('typed contracts across the production chain', () => {
     expect((await lot()).reserved).toBe(held - 15);
     expect((await post('planner', '/work-orders/' + other + '/cancel')).status).toBe(409);
     expect((await db.ledger.findMany({ where: { lotId } })).reduce((s, m) => s + m.reservedDelta, 0)).toBe((await lot()).reserved);
+  });
+  it('cancels a zero-issue order with a timestamp and rejects cancellation after physical issue', async () => {
+    const empty = await toReleased(1);
+    await post('warehouse','/work-orders/'+empty+'/consume',{actuals:[{itemId:raw,quantity:0}]}).expect(200);
+    const canceled = await post('planner','/work-orders/'+empty+'/cancel').expect(200);
+    expect(canceled.body.data).toMatchObject({status:'CANCELED',canceledAt:expect.any(String)});
+    expect(await db.reservation.count({where:{orderId:empty,status:'HELD'}})).toBe(0);
+    await post('planner','/work-orders/'+work+'/cancel').expect(409);
+  });
+  it('gates legacy batch release and dispatch on recorded issue and preserves the finished lot', async () => {
+    const historical = await fixtures.$transaction(async tx => {
+      const order = await tx.workOrder.create({data:{bomId,warehouseId:'PUN-RAW',departmentId:'OPS',
+        quantity:1,status:'COMPLETE'}});
+      const batch = await tx.batch.create({data:{orderId:order.id,quantity:1}});
+      const stock = await tx.lot.create({data:{itemId:finished,binId:'FG-B1',onHand:0,batchId:batch.id}});
+      await tx.ledger.create({data:{lotId:stock.id,type:'OUTPUT',quantityDelta:1,reservedDelta:0,ref:batch.id,actorId:'fixture'}});
+      return {batch,stock};
+    });
+    const route = '/batches/'+historical.batch.id;
+    await post('quality',route+'/inspections',{result:'PASS',notes:'Synthetic legacy inspection'}).expect(200);
+    const release = await post('quality',route+'/release',{reason:'Synthetic review'}).expect(409);
+    expect(release.body.error.code).toBe('INSUFFICIENT_ISSUE');
+    await fixtures.batch.update({where:{id:historical.batch.id},data:{status:'RELEASED'}});
+    const dispatch = await post('warehouse',route+'/dispatch',{destination:'Synthetic destination'}).expect(409);
+    expect(dispatch.body.error.code).toBe('INSUFFICIENT_ISSUE');
+    expect(await db.shipment.count({where:{batchId:historical.batch.id}})).toBe(0);
+    expect((await db.lot.findUniqueOrThrow({where:{id:historical.stock.id}})).onHand).toBe(1);
+  });
+  it('uses bounded SQL statements for a 43-lot issue and pages full receipt lineage', async () => {
+    const material = 'MULTI-'+suffix;
+    const lotIds = Array.from({length:43},(_,i)=>'MULTI-LOT-'+suffix+'-'+String(i).padStart(2,'0'));
+    await fixtures.$transaction(async tx=>{
+      await tx.item.create({data:{id:material,name:'Multi-lot fixture',kind:'RAW',baseUnit:'ea',safetyStock:0,
+        conversions:{create:{unit:'ea',multiplier:1}}}});
+      const po = await tx.purchaseOrder.create({data:{supplierId:'NORTHSTAR',warehouseId:'PUN-RAW',departmentId:'OPS',
+        status:'RECEIVED',dueAt:new Date(tomorrow()),lines:{create:{itemId:material,quantity:43,received:43,unitCostPaise:1}}},include:{lines:true}});
+      await tx.receipt.createMany({data:lotIds.map(id=>({id:'REC-'+id,orderId:po.id,lineId:po.lines[0].id,quantity:1,
+        deliveryReference:id,receivedBinId:'RAW-A1'}))});
+      await tx.lot.createMany({data:lotIds.map(id=>({id,itemId:material,binId:'RAW-A1',onHand:0,receiptId:'REC-'+id}))});
+      await tx.ledger.createMany({data:lotIds.map(id=>({lotId:id,type:'RECEIPT',quantityDelta:1,reservedDelta:0,actorId:'fixture',ref:'REC-'+id}))});
+    });
+    const bom = await post('planner','/boms',{itemId:finished,version:9,minutesPerUnit:1,lines:[{itemId:material,unit:'ea',quantity:1}]}).expect(200);
+    const made = await post('planner','/work-orders',{bomId:bom.body.data.id,warehouseId:'PUN-RAW',quantity:43}).expect(200);
+    const route = '/work-orders/'+made.body.data.id;
+    let before = queryStats.count;
+    await post('planner',route+'/reserve').expect(200);
+    const reserveQueries = queryStats.count-before;
+    expect(reserveQueries).toBeLessThan(25);
+    await post('planner',route+'/release').expect(200);
+    before = queryStats.count;
+    await post('warehouse',route+'/consume').expect(200);
+    const issueQueries = queryStats.count-before;
+    expect(issueQueries).toBeLessThan(25);
+    const output = await post('planner',route+'/output',{binId:'FG-B1',quantity:43}).expect(200);
+    const trace = '/batches/'+output.body.data.id+'/trace';
+    const pageOne = await get('quality',trace).expect(200);
+    const pageTwo = await get('quality',trace+'?offset=40').expect(200);
+    expect(pageOne.body.data.tracePage).toEqual({offset:0,limit:40,hasMore:true});
+    expect(pageTwo.body.data.tracePage).toEqual({offset:40,limit:40,hasMore:false});
+    const lineage = [...pageOne.body.data.order.reservations,...pageTwo.body.data.order.reservations];
+    expect(lineage.map(row=>row.lot.receipt.id)).toEqual(lotIds.map(id=>'REC-'+id));
+    console.log('43-lot regression:',reserveQueries,'reserve SQL statements,',issueQueries,'issue SQL statements, and 40 + 3 trace rows.');
   });
   it('records itemised downtime and scrap with reasons', async () => {
     contract('post /work-orders/:id/downtime', await post('planner', '/work-orders/' + work + '/downtime', { minutes: 20, reason: 'Tool change' }));
@@ -123,11 +231,52 @@ describe.sequential('typed contracts across the production chain', () => {
     const over = await post('planner', '/work-orders/' + work + '/output', { ...bin, quantity: 9, scrap: 2, scrapReason: 'Tool wear' });
     expect(over.status).toBe(409);
     expect(over.body.error.code).toBe('OVER_OUTPUT');
+    const insufficient = await post('planner', '/work-orders/' + work + '/output', { ...bin, quantity:10 });
+    expect(insufficient.status).toBe(409);
+    expect(insufficient.body.error.code).toBe('INSUFFICIENT_ISSUE');
     const output = await post('planner', '/work-orders/' + work + '/output', { ...bin, quantity: 8, scrap: 2, scrapReason: 'Tool wear' });
     contract('post /work-orders/:id/output', output);
     expect(output.body.data).toMatchObject({ quantity: 8, scrap: 2, scrapReason: 'Tool wear', status: 'HOLD' });
     batch = output.body.data.id;
-    await expect(db.$executeRaw`UPDATE "Downtime" SET "minutes" = 1 WHERE "orderId" = ${work}`).rejects.toThrow(/append only/);
+    await expect(fixtures.$executeRaw`UPDATE "Downtime" SET "minutes" = 1 WHERE "orderId" = ${work}`).rejects.toThrow(/append only/);
+  });
+  it('calculates historical stock from ledger entries as of the cutoff, grouped by base unit', async () => {
+    const itemId = 'WF-HISTORY-'+suffix;
+    const lotId = 'WF-LOT-'+suffix;
+    const unit = 'unit-'+suffix;
+    await fixtures.item.create({data:{id:itemId,name:'Synthetic historical lot',kind:'RAW',baseUnit:unit,safetyStock:0}});
+    await fixtures.$transaction(async tx => {
+      const createdAt = new Date('2000-01-01T00:00:00Z');
+      const order = await tx.purchaseOrder.create({ data:{supplierId:'NORTHSTAR',warehouseId:'PUN-RAW',departmentId:'OPS',
+        status:'RECEIVED',dueAt:createdAt,createdAt,lines:{create:{itemId,quantity:10,received:10,unitCostPaise:1}}},include:{lines:true}});
+      const receipt = await tx.receipt.create({data:{orderId:order.id,lineId:order.lines[0].id,quantity:10,receivedAt:createdAt,
+        deliveryReference:'HISTORICAL-FIXTURE',receivedBinId:'RAW-A1'}});
+      await tx.lot.create({data:{id:lotId,itemId,binId:'RAW-A1',receiptId:receipt.id,onHand:0,createdAt}});
+      await tx.ledger.createMany({data:[
+        {lotId,actorId:'test',ref:lotId,type:'RECEIPT',quantityDelta:10,reservedDelta:0,createdAt:new Date('2000-01-01T00:00:00Z')},
+        {lotId,actorId:'test',ref:lotId,type:'ADJUSTMENT',quantityDelta:-4,reservedDelta:0,createdAt:new Date('2000-01-03T00:00:00Z')}
+      ]});
+    });
+    const historical = await get('finance','/analytics?to=2000-01-02T00:00:00.000Z').expect(200);
+    expect(historical.body.data.inventoryAging).toContainEqual({unit,buckets:{'0–30':10,'31–60':0,'61–90':0,'91+':0}});
+    const later = await get('finance','/analytics?to=2000-01-04T00:00:00.000Z').expect(200);
+    expect(later.body.data.inventoryAging).toContainEqual({unit,buckets:{'0–30':6,'31–60':0,'61–90':0,'91+':0}});
+  });
+  it('uses cancellation cutoff and event dates for historical fulfillment and downtime', async () => {
+    const history = await fixtures.workOrder.create({data:{bomId,warehouseId:'PUN-RAW',departmentId:'OPS',
+      quantity:1,status:'CANCELED',createdAt:new Date('2003-01-01T00:00:00Z'),canceledAt:new Date('2003-04-01T00:00:00Z'),downtimeMin:23}});
+    await fixtures.downtime.createMany({data:[
+      {orderId:history.id,actorId:'fixture',createdAt:new Date('2003-02-01T00:00:00Z'),minutes:7,reason:'Historical stop'},
+      {orderId:history.id,actorId:'fixture',createdAt:new Date('2003-03-01T00:00:00Z'),minutes:11,reason:'Historical stop'}
+    ]});
+    const before = await get('finance','/analytics?from=2003-01-01T00:00:00Z&to=2003-03-31T00:00:00Z').expect(200);
+    expect(before.body.data.fulfillment).toMatchObject({orders:1,shipped:0,open:1});
+    const after = await get('finance','/analytics?from=2003-01-01T00:00:00Z&to=2003-04-01T00:00:00Z').expect(200);
+    expect(after.body.data.fulfillment.orders).toBe(0);
+    const window = await get('finance','/analytics?from=2003-02-01T00:00:00Z&to=2003-02-28T00:00:00Z').expect(200);
+    expect(window.body.data.downtime).toEqual({downtimeMinutes:7,affectedOrders:1,byReason:[{reason:'historical stop',minutes:7,events:1}]});
+    const all = await get('finance','/analytics').expect(200);
+    expect(all.body.data.downtime.byReason).toContainEqual({reason:'recorded before itemised downtime',minutes:5,events:1});
   });
   it('windows analytics, reports scrap and downtime reasons, and flags nothing as truncated', async () => {
     const all = await get('finance', '/analytics');
@@ -139,7 +288,7 @@ describe.sequential('typed contracts across the production chain', () => {
     contract('get /analytics', future);
     expect(future.body.data.fulfillment.orders).toBe(0);
     expect(future.body.data.downtime.byReason).toEqual([]);
-    const past = await get('finance', '/analytics?to=2001-01-01T00:00:00.000Z');
+    const past = await get('finance', '/analytics?to=1999-01-01T00:00:00.000Z');
     expect(past.body.data.supplierPerformance).toEqual([]);
     expect(past.body.data.productionYield).toMatchObject({ planned: 0, output: 0, yieldPercent: null });
     expect((await get('finance', '/analytics?from=2026-12-02T00:00:00.000Z&to=2026-12-01T00:00:00.000Z')).status).toBe(422);
@@ -155,7 +304,7 @@ describe.sequential('typed contracts across the production chain', () => {
     expect((await post('quality', '/batches/' + batch + '/release', { reason: 'Too early' })).status).toBe(409);
     await post('quality', '/batches/' + batch + '/inspections', { result: 'PASS', notes: 'Audit complete' }).expect(200);
     contract('post /batches/:id/release', await post('quality', '/batches/' + batch + '/release', { reason: 'Final inspection passed' }));
-    await expect(db.$executeRaw`UPDATE "Inspection" SET "result" = 'PASS' WHERE "batchId" = ${batch}`).rejects.toThrow(/append only/);
+    await expect(fixtures.$executeRaw`UPDATE "Inspection" SET "result" = 'PASS' WHERE "batchId" = ${batch}`).rejects.toThrow(/append only/);
     contract('post /batches/:id/dispatch', await post('warehouse', '/batches/' + batch + '/dispatch', { destination: 'Synthetic customer' }));
     const trace = await get('quality', '/batches/' + batch + '/trace');
     contract('get /batches/:id/trace', trace);
@@ -172,7 +321,7 @@ describe.sequential('typed contracts across the production chain', () => {
     contract('post /inventory/adjustments', await post('warehouse', '/inventory/adjustments', { lotId, quantityDelta: 1, reason: 'Cycle count' }));
     contract('get /integrations/scan', await get('warehouse', '/integrations/scan?format=barcode&code=' + lotId));
     const reads: [Role, string, string][] = [
-      ['warehouse', '/catalog', 'get /catalog'], ['procurement', '/suppliers', 'get /suppliers'], ['finance', '/purchase-orders', 'get /purchase-orders'],
+      ['warehouse', '/catalog', 'get /catalog'], ['planner', '/items','get /items'], ['procurement', '/suppliers', 'get /suppliers'], ['finance', '/purchase-orders', 'get /purchase-orders'],
       ['warehouse', '/receipts', 'get /receipts'], ['warehouse', '/inventory', 'get /inventory'], ['warehouse', '/ledger', 'get /ledger'],
       ['planner', '/boms', 'get /boms'], ['planner', '/work-orders', 'get /work-orders'], ['quality', '/batches', 'get /batches'], ['finance', '/jobs', 'get /jobs']
     ];

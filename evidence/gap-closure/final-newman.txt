@@ -1,0 +1,188 @@
+newman
+
+SupplySphere manufacturing API
+
+→ Login as procurement
+  POST http://127.0.0.1:18125/api/v1/auth/login [200 OK, 1.62kB, 92ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Supplier catalog
+  GET http://127.0.0.1:18125/api/v1/suppliers [200 OK, 1.37kB, 14ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Rotate supplier webhook key
+  POST http://127.0.0.1:18125/api/v1/suppliers/NORTHSTAR/webhook-key/rotate [200 OK, 1.11kB, 21ms]
+  √  HTTP 200
+  √  correlation identifier
+  √  secret is shown once
+
+→ Create a purchase order
+  POST http://127.0.0.1:18125/api/v1/purchase-orders [200 OK, 1.37kB, 30ms]
+
+→ Login as finance
+  POST http://127.0.0.1:18125/api/v1/auth/login [200 OK, 1.61kB, 59ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Approve purchase order
+  POST http://127.0.0.1:18125/api/v1/purchase-orders/e347093e-bcce-4a94-aa15-af9a96320ead/approve [200 OK, 1.2kB, 25ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as supplier
+  POST http://127.0.0.1:18125/api/v1/auth/login [200 OK, 1.62kB, 47ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Acknowledge purchase order
+  POST http://127.0.0.1:18125/api/v1/purchase-orders/e347093e-bcce-4a94-aa15-af9a96320ead/acknowledge [200 OK, 1.21kB, 29ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as warehouse
+  POST http://127.0.0.1:18125/api/v1/auth/login [200 OK, 1.61kB, 60ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Receive purchase line
+  POST http://127.0.0.1:18125/api/v1/receipts [200 OK, 1.49kB, 37ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Inventory
+  GET http://127.0.0.1:18125/api/v1/inventory [200 OK, 3.03kB, 14ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Ledger
+  GET http://127.0.0.1:18125/api/v1/ledger [200 OK, 4.41kB, 13ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as planner
+  POST http://127.0.0.1:18125/api/v1/auth/login [200 OK, 1.61kB, 47ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ BOM revisions
+  GET http://127.0.0.1:18125/api/v1/boms [200 OK, 2.27kB, 11ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Run scoped MRP
+  POST http://127.0.0.1:18125/api/v1/planning [200 OK, 2.47kB, 33ms]
+  √  HTTP 200
+  √  correlation identifier
+  √  typed planning result
+
+→ Create work order
+  POST http://127.0.0.1:18125/api/v1/work-orders [200 OK, 1.21kB, 31ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Reserve raw material
+  POST http://127.0.0.1:18125/api/v1/work-orders/1aff9f2b-6bd2-4368-9f13-b9afcd3a65a3/reserve [200 OK, 1.21kB, 39ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Release work order
+  POST http://127.0.0.1:18125/api/v1/work-orders/1aff9f2b-6bd2-4368-9f13-b9afcd3a65a3/release [200 OK, 1.21kB, 27ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as warehouse
+  POST http://127.0.0.1:18125/api/v1/auth/login [200 OK, 1.61kB, 53ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Issue raw material with actual quantities
+  POST http://127.0.0.1:18125/api/v1/work-orders/1aff9f2b-6bd2-4368-9f13-b9afcd3a65a3/consume [200 OK, 1.21kB, 36ms]
+  √  HTTP 200
+  √  correlation identifier
+  √  work order consumed
+
+→ Login as planner
+  POST http://127.0.0.1:18125/api/v1/auth/login [200 OK, 1.61kB, 53ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Log downtime with a reason
+  POST http://127.0.0.1:18125/api/v1/work-orders/1aff9f2b-6bd2-4368-9f13-b9afcd3a65a3/downtime [200 OK, 1.21kB, 31ms]
+  √  HTTP 200
+  √  correlation identifier
+  √  downtime recorded
+
+→ Receive finished batch
+  POST http://127.0.0.1:18125/api/v1/work-orders/1aff9f2b-6bd2-4368-9f13-b9afcd3a65a3/output [200 OK, 1.42kB, 36ms]
+  √  HTTP 200
+  √  correlation identifier
+  √  new output starts on hold
+
+→ Login as quality
+  POST http://127.0.0.1:18125/api/v1/auth/login [200 OK, 1.61kB, 51ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Inspect batch
+  POST http://127.0.0.1:18125/api/v1/batches/53cf3780-3c32-4055-aa55-ce7accaa643e/inspections [200 OK, 1.24kB, 20ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Release batch
+  POST http://127.0.0.1:18125/api/v1/batches/53cf3780-3c32-4055-aa55-ce7accaa643e/release [200 OK, 1.2kB, 28ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as warehouse
+  POST http://127.0.0.1:18125/api/v1/auth/login [200 OK, 1.61kB, 54ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Dispatch batch
+  POST http://127.0.0.1:18125/api/v1/batches/53cf3780-3c32-4055-aa55-ce7accaa643e/dispatch [200 OK, 1.16kB, 36ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Trace finished batch
+  GET http://127.0.0.1:18125/api/v1/batches/53cf3780-3c32-4055-aa55-ce7accaa643e/trace [200 OK, 3.73kB, 19ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as finance
+  POST http://127.0.0.1:18125/api/v1/auth/login [200 OK, 1.61kB, 51ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Operations analytics
+  GET http://127.0.0.1:18125/api/v1/analytics [200 OK, 1.82kB, 31ms]
+  √  HTTP 200
+  √  correlation identifier
+  √  analytics scope
+
+→ Operations analytics for a window
+  GET http://127.0.0.1:18125/api/v1/analytics?from=2020-01-01T00%3A00%3A00.000Z [200 OK, 1.85kB, 23ms]
+  √  HTTP 200
+  √  correlation identifier
+  √  window echoed
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                32 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                32 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                14 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                69 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 3.2s                                       │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 23.28kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 35ms [min: 11ms, max: 92ms, s.d.: 17ms] │
+└────────────────────────────────────────────────────────────────┘

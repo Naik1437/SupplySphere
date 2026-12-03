@@ -54,9 +54,9 @@ def test_supplier_performance_and_inventory_age():
             {"supplierId":"S1","receivedAt":now.isoformat(),"dueAt":(now-timedelta(days=1)).isoformat(),"quantity":4,"accepted":False}]
     assert c.post("/v1/supplier-performance", json={"rows":rows}, headers=headers).json() == [
         {"supplierId":"S1","receivedUnits":10,"onTimePercent":60,"acceptedPercent":60,"receipts":2,"averageDelayDays":0.5}]
-    lots = [{"createdAt":(now-timedelta(days=age)).isoformat(),"onHand":qty} for age,qty in [(30,2),(31,3),(62,5),(91,6)]]
+    lots = [{"createdAt":(now-timedelta(days=age)).isoformat(),"unit":"ea","onHand":qty} for age,qty in [(30,2),(31,3),(62,5),(91,6)]]
     data = c.post("/v1/inventory-aging", json={"asOf":now.isoformat(),"rows":lots}, headers=headers)
-    assert data.json() == {"0–30":2,"31–60":3,"61–90":5,"91+":6}
+    assert data.json() == [{"unit":"ea","buckets":{"0–30":2,"31–60":3,"61–90":5,"91+":6}}]
 
 def test_yield_fulfillment_downtime():
     c = TestClient(analytics.app)
@@ -165,8 +165,8 @@ def test_scrap_and_downtime_reasons():
 def test_analytics_validation_and_limits():
     c = TestClient(analytics.app)
     assert c.post("/v1/fulfillment", json={"rows": [], "unexpected": 1}, headers=headers).status_code == 422
-    assert c.post("/v1/inventory-aging", json={"asOf": now.isoformat(), "rows": [{"createdAt": now.isoformat(), "onHand": -1}]}, headers=headers).status_code == 422
-    assert c.post("/v1/inventory-aging", json={"asOf": now.isoformat(), "rows": []}, headers=headers).json() == {"0–30":0,"31–60":0,"61–90":0,"91+":0}
+    assert c.post("/v1/inventory-aging", json={"asOf": now.isoformat(), "rows": [{"createdAt": now.isoformat(), "unit":"ea","onHand": -1}]}, headers=headers).status_code == 422
+    assert c.post("/v1/inventory-aging", json={"asOf": now.isoformat(), "rows": []}, headers=headers).json() == []
     too_many = {"rows": [{"quantity":1,"output":None,"dispatched":False,"downtimeMin":0}] * 10001}
     assert c.post("/v1/fulfillment", json=too_many, headers=headers).status_code == 422
     for path in ("/v1/supplier-performance", "/v1/inventory-aging", "/v1/production-yield", "/v1/fulfillment", "/v1/downtime"):
@@ -174,8 +174,8 @@ def test_analytics_validation_and_limits():
 
 def test_future_dated_lots_do_not_age_negatively():
     c = TestClient(analytics.app)
-    lots = [{"createdAt": (now + timedelta(days=5)).isoformat(), "onHand": 4}]
-    assert c.post("/v1/inventory-aging", json={"asOf": now.isoformat(), "rows": lots}, headers=headers).json()["0–30"] == 4
+    lots = [{"createdAt": (now + timedelta(days=5)).isoformat(), "unit":"ea","onHand": 4}]
+    assert c.post("/v1/inventory-aging", json={"asOf": now.isoformat(), "rows": lots}, headers=headers).json()[0]["buckets"]["0–30"] == 4
 
 def test_analytics_benchmark():
     c = analytics
@@ -187,3 +187,20 @@ def test_analytics_benchmark():
     elapsed = perf_counter() - start
     print(f"analytics: 20 passes over 10,000 work orders in {elapsed:.4f}s")
     assert elapsed < 5 and c.production(data)["scrap"] == 10000
+
+
+def test_need_by_shortage_with_late_receipt_and_grouped_aging():
+    material = planning.Material(itemId="raw", perUnit=3, available=37,
+                                 schedule=[planning.Receipt(day=1, quantity=40)])
+    plan = planning.Plan(units=24, needByDay=0, availableMinutes=480, minutesPerUnit=5,
+                         demandHistory=[], materials=[material])
+    result = planning.calculate(plan)
+    assert result["shortages"][0]["needByShortage"] == 35
+    assert result["materials"][0]["shortage"] == 0
+    assert result["materials"][0]["firstCoveredDay"] == 1
+
+    rows = [{"createdAt":now.isoformat(),"unit":"g","onHand":1000},
+            {"createdAt":now.isoformat(),"unit":"ea","onHand":3}]
+    answer = TestClient(analytics.app).post("/v1/inventory-aging", json={"asOf":now.isoformat(),"rows":rows}, headers=headers)
+    assert answer.status_code == 200
+    assert [(row["unit"],row["buckets"]["0–30"]) for row in answer.json()] == [("ea",3),("g",1000)]

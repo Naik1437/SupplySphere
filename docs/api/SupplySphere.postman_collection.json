@@ -429,7 +429,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"orderId\": \"{{purchaseId}}\",\n  \"lineId\": \"{{lineId}}\",\n  \"binId\": \"RAW-A1\",\n  \"quantity\": 7\n}",
+          "raw": "{\n  \"orderId\": \"{{purchaseId}}\",\n  \"lineId\": \"{{lineId}}\",\n  \"binId\": \"RAW-A1\",\n  \"quantity\": 7,\n  \"deliveryReference\": \"POSTMAN-PACKING-NOTE\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -959,7 +959,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"binId\": \"FG-B1\",\n  \"quantity\": 2,\n  \"scrap\": 0\n}",
+          "raw": "{\n  \"binId\": \"FG-B1\",\n  \"quantity\": 1,\n  \"scrap\": 1,\n  \"scrapReason\": \"Synthetic variance\"\n}",
           "options": {
             "raw": {
               "language": "json"

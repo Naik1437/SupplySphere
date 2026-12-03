@@ -53,7 +53,7 @@ describe('release workflow', () => {
     const script = commands(release.jobs['verified-commit']);
     expect(script).toContain('^v[0-9]+\\.[0-9]+\\.[0-9]+$');
     expect(script).toContain('merge-base --is-ancestor');
-    expect(script).toContain('--workflow verify.yml');
+    expect(script).toContain('--workflow verify.yml --branch main --event push');
     expect(script).toContain('--status success');
     expect(release.on).toHaveProperty('workflow_dispatch');
   });

@@ -120,6 +120,21 @@ describe('provider calls', () => {
     vi.spyOn(globalThis, 'fetch').mockImplementationOnce(async () => json({ pad: 'x'.repeat(200) }));
     await expect(callProvider('P', 'http://x.test/a', {}, { ...fast, maxBytes: 50 })).rejects.toMatchObject({ code: 'INTEGRATION_BAD_RESPONSE' });
   });
+  it('cancels an oversized response before consuming the remaining stream', async () => {
+    let sent = 0;
+    const cancel = vi.fn();
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (++sent > 20) controller.close();
+        else controller.enqueue(new Uint8Array(16));
+      },
+      cancel
+    });
+    vi.spyOn(globalThis,'fetch').mockResolvedValue(new Response(body));
+    await expect(callProvider('P','http://x.test/a',{}, { ...fast, maxBytes:20 })).rejects.toMatchObject({code:'INTEGRATION_BAD_RESPONSE'});
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(sent).toBeLessThan(20);
+  });
   it('never puts credentials or URLs in the error text', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed https://api.example.test/?key=SECRET'));
     const error = (await callProvider('P', 'http://x.test/a', { authorization: 'Bearer SECRET' }, fast).catch(e => e)) as Error;

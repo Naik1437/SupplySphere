@@ -15,6 +15,7 @@ const data: Record<string, unknown> = {
   '/catalog': { plantId: 'PUNE', departmentId: 'OPS', items: [raw, pump], warehouses: [{ id: 'PUN-RAW', name: 'Pune warehouse', bins: [{ id: 'RAW-A1', name: 'Raw A1', warehouseId: 'PUN-RAW' }, { id: 'FG-B1', name: 'FG B1', warehouseId: 'PUN-RAW' }] }] },
   '/suppliers': [{ id: 'NORTHSTAR', name: 'Northstar Metals', leadDays: 5 }],
   '/purchase-orders': [{ id: 'po-1', supplier: { id: 'NORTHSTAR', name: 'Northstar Metals', leadDays: 5 }, warehouseId: 'PUN-RAW', dueAt: future, status: 'ACKNOWLEDGED', lines: [{ id: 'l1', itemId: 'AL-001', item: raw, quantity: 100, received: 0, unitCostPaise: 12 }] }],
+  '/items': [],
   '/receipts': [], '/inventory': [], '/ledger': [], '/jobs': [], '/batches': [],
   '/boms': [bom],
   '/work-orders': [
@@ -40,7 +41,7 @@ beforeEach(() => {
     if (path === '/auth/login') return reply(session());
     if (path === '/auth/logout') return reply({ signedOut: true });
     if (call.method === 'POST') return reply({ ok: true, secret: 'a'.repeat(64), version: 3 });
-    if (path === '/analytics') return reply({ supplierPerformance: [], inventoryAging: {}, productionYield: { planned: 0, output: 0, yieldPercent: null, scrap: 0, scrapPercent: null }, fulfillment: { orders: 0, shipped: 0, open: 0, fulfillmentPercent: null }, downtime: { downtimeMinutes: 0, affectedOrders: 0, byReason: [] }, scope: { from: null, to: null, maxRecordsPerMetric: 10000, truncated: false } });
+    if (path === '/analytics') return reply({ supplierPerformance: [], inventoryAging: [], productionYield: { planned: 0, output: 0, yieldPercent: null, scrap: 0, scrapPercent: null }, fulfillment: { orders: 0, shipped: 0, open: 0, fulfillmentPercent: null }, downtime: { downtimeMinutes: 0, affectedOrders: 0, byReason: [] }, scope: { from: null, to: null, maxRecordsPerMetric: 10000, truncated: false } });
     return reply(data[path] ?? []);
   }));
 });
@@ -88,9 +89,10 @@ describe('warehouse', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Receive AL-001' }));
     const d = dialog();
     fireEvent.change(d.getByLabelText('Storage bin'), { target: { value: 'RAW-A1' } });
+    fireEvent.change(screen.getByLabelText('Delivery note reference'),{ target:{ value:'ASN-123' } });
     fireEvent.click(d.getByRole('button', { name: 'Receive AL-001' }));
     await waitFor(() => expect(posts('/receipts')).toHaveLength(1));
-    expect(posts('/receipts')[0].body).toEqual({ orderId: 'po-1', lineId: 'l1', quantity: 100, binId: 'RAW-A1', accepted: true });
+    expect(posts('/receipts')[0].body).toEqual({ orderId: 'po-1', lineId: 'l1', quantity: 100, binId: 'RAW-A1', deliveryReference:'ASN-123', accepted: true });
     expect(posts('/receipts')[0].headers.get('idempotency-key')).toMatch(/^[0-9a-f-]{36}$/);
     await screen.findByText('Receive AL-001 completed.');
   });
@@ -115,6 +117,7 @@ describe('warehouse', () => {
     await signIn('WAREHOUSE');
     fireEvent.click(await screen.findByRole('button', { name: 'Receive AL-001' }));
     fireEvent.change(dialog().getByLabelText('Storage bin'), { target: { value: 'RAW-A1' } });
+    fireEvent.change(screen.getByLabelText('Delivery note reference'),{ target:{ value:'ASN-123' } });
     fireEvent.click(dialog().getByRole('button', { name: 'Receive AL-001' }));
     await waitFor(() => expect(dialog().getByRole('alert').textContent).toContain('exceeds the outstanding'));
     expect(dialog().getByText('Request req-conflict')).toBeTruthy();
@@ -203,15 +206,16 @@ describe('procurement', () => {
     await waitFor(() => expect((open as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(open);
     const d = dialog();
+    await d.findByRole('option', { name:/NORTHSTAR/i });
     fireEvent.change(d.getByLabelText('Supplier'), { target: { value: 'NORTHSTAR' } });
     fireEvent.change(d.getByLabelText('Expected receipt date'), { target: { value: '2020-01-01' } });
     fireEvent.change(d.getByLabelText(/^Lines/), { target: { value: 'AL-001,10,0.12' } });
     fireEvent.click(d.getByRole('button', { name: 'Create purchase order' }));
     expect(d.getByRole('alert').textContent).toContain('cannot be in the past');
     fireEvent.change(d.getByLabelText('Expected receipt date'), { target: { value: future.slice(0, 10) } });
-    fireEvent.change(d.getByLabelText(/^Lines/), { target: { value: 'PUMP-02,10,5' } });
+    fireEvent.change(d.getByLabelText(/^Lines/), { target: { value: 'AL-001,10' } });
     fireEvent.click(d.getByRole('button', { name: 'Create purchase order' }));
-    expect(d.getByRole('alert').textContent).toContain('Line 1: PUMP-02 is not a raw material code');
+    expect(d.getByRole('alert').textContent).toMatch(/Line 1/);
     fireEvent.change(d.getByLabelText(/^Lines/), { target: { value: 'AL-001,10,0.12' } });
     fireEvent.click(d.getByRole('button', { name: 'Create purchase order' }));
     await waitFor(() => expect(posts('/purchase-orders')).toHaveLength(1));

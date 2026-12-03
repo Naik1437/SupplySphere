@@ -15,7 +15,7 @@ export function ErrorText({ error }: { error: unknown }) {
 }
 export function QueryView({ query, children }: { query: { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown }; children: ReactNode }) {
   if (query.isPending) return <p className="placeholder" role="status"><LoaderCircle className="animate-spin" size={18}/> Loading records…</p>;
-  if (query.isError) return <><ErrorText error={query.error}/><button className="button" onClick={() => query.refetch()}>Retry</button></>;
+  if (query.isError) return <><ErrorText error={query.error}/><button type="button" className="button" onClick={() => query.refetch()}>Retry</button></>;
   return children;
 }
 export function State({ value }: {value:string}) {
@@ -46,7 +46,7 @@ export function Pager({ page, count }: {page:ReturnType<typeof usePage>;count:nu
     <button className="button icon" aria-label="Next page" disabled={count < page.limit} onClick={() => page.setOffset(page.offset + page.limit)}><ArrowRight size={16}/></button>
   </div>;
 }
-export type Field = { name: string; label: string; type?: 'number'|'date'|'password'|'email'|'textarea'; options?: { id:string; label:string }[]; initial?: string|number; placeholder?: string; min?: number; step?: string; required?: boolean };
+export type Field = { name: string; label: string; type?: 'number'|'date'|'password'|'email'|'textarea'; options?: { id:string; label:string }[]; lookup?: string; initial?: string|number; placeholder?: string; min?: number; step?: string; required?: boolean };
 export interface ActionConfig {
   title: string; path: string; fields?: Field[];
   payload?: (data: Record<string,string>) => unknown;
@@ -54,6 +54,26 @@ export interface ActionConfig {
 }
 export { positive, value } from './forms';
 export function fields(schema: z.ZodType, form: Record<string,string>) { return schema.parse(form); }
+function LookupField({ field, request }: {field: Field & {lookup:string};request:Requester}) {
+  const [offset, setOffset] = useState(0);
+  const [selected, setSelected] = useState<{id:string;name:string}>();
+  const limit = 20;
+  const endpoint = field.lookup + (field.lookup.includes('?') ? '&' : '?') + 'limit=' + limit + '&offset=' + offset;
+  const query = useQuery({ queryKey:['ops','lookup',endpoint], queryFn:({signal}) => request<{id:string;name:string}[]>(endpoint,{signal}) });
+  const items = query.data ?? [];
+  const options = selected && !items.some(item => item.id === selected.id) ? [selected, ...items] : items;
+  return <div>
+    <label>{field.label}<select required name={field.name} value={selected?.id ?? ''} onChange={e => setSelected(options.find(item => item.id === e.target.value))}>
+      <option value="" disabled>Select {field.label.toLowerCase()}</option>
+      {options.map(item => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
+    </select></label>
+    <QueryView query={query}><div className="pager">
+      <button type="button" className="button icon" aria-label={'Previous ' + field.label + ' options'} disabled={offset === 0} onClick={() => setOffset(offset - limit)}><ArrowLeft size={16}/></button>
+      <span>{items.length ? (offset + 1) + '–' + (offset + items.length) : 'No options on this page'}</span>
+      <button type="button" className="button icon" aria-label={'Next ' + field.label + ' options'} disabled={items.length < limit} onClick={() => setOffset(offset + limit)}><ArrowRight size={16}/></button>
+    </div></QueryView>
+  </div>;
+}
 export function ActionForm({ action, request, done, cancel }: {action:ActionConfig;request:Requester;done?:()=>void;cancel?:()=>void}) {
   const client = useQueryClient();
   const [validation, setValidation] = useState<string>();
@@ -76,7 +96,7 @@ export function ActionForm({ action, request, done, cancel }: {action:ActionConf
     }
   }
   return <form className="form" onSubmit={send}>
-    {action.fields?.map(field => <label key={field.name}>{field.label}
+    {action.fields?.map(field => field.lookup ? <LookupField key={field.name} field={{ ...field, lookup:field.lookup }} request={request}/> : <label key={field.name}>{field.label}
       {field.options ? <select required name={field.name} defaultValue={field.initial ?? ''}><option value="" disabled>Select {field.label.toLowerCase()}</option>{field.options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}</select>
         : field.type === 'textarea' ? <textarea name={field.name} rows={4} required={field.required !== false} defaultValue={field.initial} placeholder={field.placeholder}/>
         : <input required={field.required !== false} type={field.type ?? 'text'} name={field.name} defaultValue={field.initial} placeholder={field.placeholder} min={field.min} step={field.step} autoComplete={field.type === 'password' ? 'current-password' : undefined}/>}

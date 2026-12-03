@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -53,9 +53,38 @@ describe.skipIf(!bash.length)('deployment scripts', () => {
   });
   it('keeps staging and production apart on the host', () => {
     const script = readFileSync('ops/deploy-host.sh', 'utf8');
-    for (const needle of ['"$root/$target.env"', 'supplysphere-$target', '"$env_root.release.lock"', 'compose.staging.yaml', 'pg_dump']) expect(script, needle).toContain(needle);
+    for (const needle of ['"$root/$target.env"', 'supplysphere-$target', '"$env_root/release.lock"', 'compose.staging.yaml', 'pg_dump', '$env_root/current', '$env_root/current-sha']) expect(script, needle).toContain(needle);
     expect(script.indexOf('pg_dump')).toBeLessThan(script.indexOf('run --rm --no-deps migrate'));
     expect(script.indexOf('"${compose[@]}" build')).toBeLessThan(script.indexOf('pg_dump'));
+  });
+  it('runs a staged release under the writable environment directory and preserves the pointer on migration failure', () => {
+    const dir = mkdtempSync(join(process.env.EXEC_TMP ?? tmpdir(), 'release-'));
+    const root = join(dir, 'host');
+    const bin = join(dir, 'bin');
+    mkdirSync(join(root,'staging'), {recursive:true});
+    mkdirSync(bin);
+    writeFileSync(join(root,'staging.env'),'');
+    const script = join(dir,'deploy');
+    writeFileSync(script,readFileSync('ops/deploy-host.sh','utf8').replace('root=/opt/supplysphere','root="'+root+'"'));
+    const docker = join(bin,'docker');
+    writeFileSync(docker, '#!/bin/sh\ncase "$*" in *pg_dump*) echo synthetic-dump;; *"run --rm --no-deps migrate"*) test "${MIGRATION_FAIL:-0}" = 0 || exit 42;; esac\n');
+    chmodSync(docker,0o755);
+    const archive = spawnSync('tar',['-cf','-','-T','/dev/null']).stdout;
+    const deploy = (commit:string, fail:string) => spawnSync('bash',[script,commit,'staging'],{
+      input:archive,encoding:'utf8',env:{...process.env,PATH:bin+':'+process.env.PATH,MIGRATION_FAIL:fail}
+    });
+    chmodSync(root,0o555);
+    try {
+      const good = deploy(sha,'0');
+      expect(good.status,good.stderr).toBe(0);
+      expect(readlinkSync(join(root,'staging','current'))).toBe(join(root,'staging','releases',sha));
+      const failure = deploy('b'.repeat(40),'1');
+      expect(failure.status).toBe(42);
+      expect(readFileSync(join(root,'staging','current-sha'),'utf8').trim()).toBe(sha);
+      expect(existsSync(join(root,'current-sha'))).toBe(false);
+    } finally {
+      chmodSync(root,0o755);
+    }
   });
   it('the forced SSH command runs only the release command with a full hash and a known environment', () => {
     const run = (command: string) => spawnSync('bash', ['ops/deploy-ssh.sh'], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', SSH_ORIGINAL_COMMAND: command } as unknown as NodeJS.ProcessEnv });

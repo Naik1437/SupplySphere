@@ -114,14 +114,33 @@ async function attemptOnce(provider: string, url: string, headers: Record<string
   let text = '';
   try {
     response = await fetch(url, { method: o.method, headers, body: o.body, signal: AbortSignal.timeout(o.timeoutMs), redirect: 'error' });
-    if (response.ok) text = await response.text();
+    if (response.ok && response.body) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let bytes = 0;
+      try {
+        while (true) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          bytes += chunk.value.byteLength;
+          if (bytes > o.maxBytes) {
+            await reader.cancel().catch(() => undefined);
+            throw new Problem(502, 'INTEGRATION_BAD_RESPONSE', provider + ' returned an oversized response.');
+          }
+          text += decoder.decode(chunk.value, { stream: true });
+        }
+        text += decoder.decode();
+      } finally {
+        reader.releaseLock();
+      }
+    }
     else await response.body?.cancel();
   } catch (error) {
+    if (error instanceof Problem) throw error;
     const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
     return { transient: timedOut ? new Problem(504, 'INTEGRATION_TIMEOUT', provider + ' did not answer in time.') : new Problem(502, 'INTEGRATION_UNAVAILABLE', provider + ' could not be reached.') };
   }
   if (response.ok) {
-    requireThat(text.length <= o.maxBytes, 502, 'INTEGRATION_BAD_RESPONSE', provider + ' returned an oversized response.');
     try { return { value: JSON.parse(text) as unknown }; } catch { throw new Problem(502, 'INTEGRATION_BAD_RESPONSE', provider + ' returned an unreadable response.'); }
   }
   if (response.status === 404) throw new Problem(404, 'INTEGRATION_NOT_FOUND', provider + ' does not know this record.');

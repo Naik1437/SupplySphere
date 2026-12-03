@@ -8,17 +8,10 @@ Where a control is missing, it is listed under limitations rather than implied.
 
 ## 1. Stock mismatch
 
-| | |
-|---|---|
-| Symptom | A lot's balance shows 21 while its movements add up to 20. |
-| Detection | `GET /api/v1/inventory/reconciliation` (request `1b8ac21b-c00c-4a83-828a-f99d71e6d209`) returned `{onHand: 21, ledgerQuantity: 20}`; the test logged `Stock mismatch found through reconciliation: stored 21, ledger 20`. |
-| Diagnosis | Compare `Lot.onHand/reserved` with the signed sums of `Ledger.quantityDelta/reservedDelta`. The drill injects a balance-only update, the class of fault where a balance changes without a movement (a manual SQL edit or a code path that skips `movement()`). |
-| Root cause | Balance and ledger are separate rows. Only application code (`movement()` and `adjust()` in `api/production.ts` and `api/procurement.ts`) keeps them together, so a path that updates one without the other creates a gap. |
-| Containment | Stop issue and adjustment on the affected lot. Do not edit the ledger: the database refuses it. |
-| Recovery | Revert the injected change (request `82e431db-e39d-4b04-bc4d-f6affabc2a0e` shows an empty reconciliation). In operations, reconcile against a physical count and post an audited `POST /inventory/adjustments` with a reason. |
-| Regression test | `test/incidents.test.ts` "stock mismatch"; `test/workflow.test.ts` asserts reconciliation is empty after partial issue, zero issue and cancel. |
-| Prevention | Every stock write goes through one guarded update that also appends the ledger row in the same transaction. The ledger is append-only by trigger. `lot_balance_valid` enforces `onHand >= reserved >= 0`. Reconciliation is exposed to warehouse and finance. |
-| Limitation | PostgreSQL does not itself force a balance edit to come with a ledger row (the application role may update `Lot`). A deferred constraint trigger would close that. |
+- **Symptom.** Stock on hand or reserved stock disagrees with the immutable movement totals.
+- **Detection.** Scope `GET /api/v1/inventory/reconciliation` to the affected warehouse. Compare both deltas against the lot and use request IDs and audit history to identify the approved operation.
+- **Prevention.** New lots start at zero. PostgreSQL posts ledger inserts into their lot balances transactionally. The runtime login cannot update balance columns directly. The migration checks historic totals before enabling posting.
+- **Rehearsal.** The stock mismatch test uses the actual runtime database login, verifies the attempted balance-only update is denied, posts and reverses a legitimate cycle count, then confirms zero mismatch. For an existing mismatch, reconcile the source and use the approved recovery procedure before migrating.
 
 ## 2. Failed work order (material shortage)
 

@@ -17,7 +17,7 @@ settings="$root/$target.backup"
 source "$settings"
 : "${BACKUP_PASSPHRASE:?}" "${RCLONE_REMOTE:?}"
 command -v rclone >/dev/null || { echo 'Install rclone and configure the remote first.' >&2; exit 69; }
-dir=$(readlink -f "$root/current")
+dir=$(readlink -f "$root/$target/current")
 files=(-f compose.yaml -f compose.production.yaml)
 [[ $target = staging ]] && files+=(-f compose.staging.yaml)
 stamp=$(date -u +%Y%m%dT%H%M%SZ)

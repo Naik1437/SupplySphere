@@ -31,7 +31,7 @@ jobs:
           git show-ref --verify "refs/tags/$RELEASE_TAG"
           sha=$(git rev-parse HEAD)
           git merge-base --is-ancestor "$sha" origin/main
-          result=$(gh run list --workflow verify.yml --commit "$sha" --status success --json conclusion --jq 'length')
+          result=$(gh run list --workflow verify.yml --branch main --event push --commit "$sha" --status success --json conclusion --jq 'length')
           test "$result" -gt 0
           echo "commit=$sha" >> "$GITHUB_OUTPUT"
   staging:

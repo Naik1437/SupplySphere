@@ -38,30 +38,32 @@ function Paginated<T>({ workspace, path, title, actions, statuses, columns }: {w
 export function Purchasing(workspace: Workspace) {
   const { session, request, catalog, open } = workspace;
   const role = session.user.role;
-  const suppliers = useData<Supplier[]>(request, session, '/suppliers?limit=100', role === 'PROCUREMENT' || role === 'SUPPLIER');
+  const supplierPage = usePage('/suppliers');
+  const suppliers = useData<Supplier[]>(request, session, supplierPage.endpoint, role === 'PROCUREMENT' || role === 'SUPPLIER');
   const newSupplier = (s?:Supplier) => open(config(s ? 'Update supplier' : 'Create supplier','/suppliers',[
     {name:'id',label:'Supplier code',initial:s?.id,placeholder:'SUP-104'},
     {name:'name',label:'Supplier name',initial:s?.name},numField('leadDays','Lead time in days',s?.leadDays,0)
   ], v => fields(z.object({ id:z.string().regex(/^[A-Z0-9-]{1,60}$/,'Use capital letters, digits and hyphens only.'), name:value.refine(n=>!/^[=+@-]/.test(n)&&!/[\r\n|]/.test(n),'Avoid a leading = + @ - and the characters | or line breaks.').max(160), leadDays:z.coerce.number().int().min(0).max(365) }),v)));
   const newPurchase = () => open(config('Create purchase order','/purchase-orders',[
-    {name:'supplierId',label:'Supplier',options:choices(suppliers.data ?? [])}, warehouseField(catalog),
+    {name:'supplierId',label:'Supplier',lookup:'/suppliers'}, warehouseField(catalog),
     {name:'dueAt',label:'Expected receipt date',type:'date',initial:today()},
     {name:'lines',label:'Lines: item code, base quantity, unit price in ₹',type:'textarea',placeholder:'AL-001,10000,0.12\nBR-021,20,120'}
   ], v => ({
     ...fields(z.object({ supplierId:value,warehouseId:value }),v) as object,
     dueAt: dueDate(v.dueAt),
-    lines: parsePurchaseLines(v.lines, catalog.items.filter(i => i.kind === 'RAW').map(i => i.id))
+    lines: parsePurchaseLines(v.lines)
   })));
   function receiptFields(order: Order, line: Order['lines'][number]) {
     const title = 'Receive ' + line.itemId;
     return config(title, '/receipts', [
+      {name:'deliveryReference',label:'Delivery note reference',placeholder:'ASN-1042'},
       binField(catalog,order.warehouseId), numField('quantity','Quantity in ' + line.item.baseUnit,line.quantity-line.received),
       {name:'accepted',label:'Condition',initial:'yes',options:[{id:'yes',label:'Accepted'},{id:'no',label:'Rejected'}]}
-    ], v => ({orderId:order.id,lineId:line.id,quantity:positive.parse(v.quantity),binId:value.parse(v.binId),accepted:v.accepted==='yes'}));
+    ], v => ({orderId:order.id,lineId:line.id,quantity:positive.parse(v.quantity),binId:value.parse(v.binId),deliveryReference:value.toUpperCase().regex(/^[A-Z0-9][A-Z0-9._/-]{0,79}$/, 'Enter a delivery note reference using letters, digits, . _ / or -.').parse(v.deliveryReference),accepted:v.accepted==='yes'}));
   }
   return <>
     <Paginated<Order> workspace={workspace} path="/purchase-orders" title={role === 'SUPPLIER' ? 'Your orders' : 'Purchase orders'}
-      statuses={['DRAFT','APPROVED','ACKNOWLEDGED','PARTIAL','RECEIVED']} actions={role === 'PROCUREMENT' ? primary('New purchase order',newPurchase,!(suppliers.data?.length)) : undefined}
+      statuses={['DRAFT','APPROVED','ACKNOWLEDGED','PARTIAL','RECEIVED']} actions={role === 'PROCUREMENT' ? primary('New purchase order',newPurchase) : undefined}
       columns={[
         { title:'Order',cell:r=>identifier(r.id) },{ title:'Supplier',cell:r=>r.supplier.name },
         {title:'Delivery due',cell:r=><>{date(r.dueAt)}{+new Date(r.dueAt)<Date.now() && r.status!=='RECEIVED' ? <small className="late">Overdue</small> : null}</>},
@@ -78,7 +80,7 @@ export function Purchasing(workspace: Workspace) {
       <QueryView query={suppliers}><Table rows={suppliers.data ?? []} columns={[
         {title:'Supplier',cell:s=>s.name},{title:'Code',cell:s=>identifier(s.id)},{title:'Lead time',cell:s=>s.leadDays+' days'},
         {title:'Actions',cell:s=>role==='PROCUREMENT'? <div className="row-actions">{actionButton('Edit',()=>newSupplier(s))}{actionButton('Rotate webhook key',()=>open(rotateKey(s)))}<OneLookup request={request} path={'/integrations/supplier-mock/'+encodeURIComponent(s.id)} label="Check mock lead time"/></div> : null}
-      ]}/></QueryView>
+      ]}/><Pager page={supplierPage} count={suppliers.data?.length ?? 0}/></QueryView>
     </Panel> : null}
     {role === 'PROCUREMENT' ? <SupplierExchange workspace={workspace}/> : null}
   </>;
@@ -88,18 +90,22 @@ const rotateKey = (s: Supplier): ActionConfig => ({
   render: data => { const key = data as { version: number; secret: string };
     return <div role="status" className="notice"><p>New signing secret for {s.name} (version {key.version}). Copy it now and share it only over a secure channel. The previous secret stops working immediately.</p><pre className="raw" aria-label="New webhook secret">{key.secret}</pre></div>; }
 });
-function OneLookup({ request,path,label }: {request:Requester;path:string;label:string}) {
+function OneLookup({ request,path,label,paged }: {request:Requester;path:string;label:string;paged?:boolean}) {
   const [output,setOutput] = useState<unknown>();
   const [error,setError] = useState<unknown>();
   const [busy,setBusy] = useState(false);
-  async function lookup() {
+  async function lookup(offset = 0) {
     setBusy(true);
     setError(undefined);
     setOutput(undefined);
-    try { setOutput(await request(path)); } catch (err) { setError(err); } finally { setBusy(false); }
+    try { setOutput(await request(paged ? path + '?offset=' + offset : path)); } catch (err) { setError(err); } finally { setBusy(false); }
   }
-  return <div><button className="button small" disabled={busy} onClick={lookup}>{busy?'Checking…':label}</button>
-    {error ? <ErrorText error={error}/> : null}{output ? <details open><summary>Response</summary><pre className="raw">{JSON.stringify(output,null,2)}</pre></details>:null}</div>;
+  const tracePage = (output as {tracePage?:{offset:number;limit:number;hasMore:boolean}}|undefined)?.tracePage;
+  return <div><button className="button small" disabled={busy} onClick={()=>void lookup()}>{busy?'Checking…':label}</button>
+    {error ? <ErrorText error={error}/> : null}{output ? <details open><summary>Response</summary><pre className="raw">{JSON.stringify(output,null,2)}</pre>{tracePage?<div className="pager">
+      <button className="button small" disabled={!tracePage.offset} onClick={()=>void lookup(tracePage.offset-tracePage.limit)}>Previous trace page</button>
+      <button className="button small" disabled={!tracePage.hasMore} onClick={()=>void lookup(tracePage.offset+tracePage.limit)}>Next trace page</button>
+    </div>:null}</details>:null}</div>;
 }
 function SupplierExchange({workspace}: {workspace:Workspace}) {
   const { request,open }=workspace;
@@ -185,7 +191,7 @@ export function Planning(workspace: Workspace) {
   const { catalog, request, session, open } = workspace;
   const boms=useData<Bom[]>(request,session,'/boms?limit=100');
   const newBom=()=>open(config('Create BOM revision','/boms',[
-    {name:'itemId',label:'Finished item',options:choices(catalog.items.filter(i=>i.kind==='FINISHED'))},numField('version','Revision'),numField('minutesPerUnit','Minutes per unit'),
+    {name:'itemId',label:'Finished item',lookup:'/items?status=FINISHED'},numField('version','Revision'),numField('minutesPerUnit','Minutes per unit'),
     {name:'lines',label:'Components: item code, quantity, unit',type:'textarea',placeholder:'AL-001,0.8,kg\nBR-021,2,ea'}
   ], v=>({
     itemId:value.parse(v.itemId),version:positive.parse(v.version),minutesPerUnit:positive.parse(v.minutesPerUnit),
@@ -229,7 +235,7 @@ export function PlanResult({result}: {result:Plan}) {
     <Metric label="Capacity shortfall" value={number(result.capacityShortfallMinutes)+' min'} icon={<Activity size={17}/>}/>
   </div><Table rows={result.materials} columns={[
     {title:'Material',cell:r=>r.itemId},{title:'Gross',cell:r=>number(r.gross)},{title:'Available',cell:r=>number(r.available)},
-    {title:'Incoming',cell:r=>number(r.incoming)},{title:'Shortage',cell:r=>number(r.shortage)},
+    {title:'Incoming',cell:r=>number(r.incoming)},{title:'Short by need date',cell:r=>number(r.needByShortage)},
     {title:'Covered by day',cell:r=>r.firstCoveredDay===null?'Not within 30 days':'Day '+r.firstCoveredDay},
     {title:'Reorder point',cell:r=>number(r.reorderPoint)+(r.belowReorderPoint?' · below':'')}
   ]}/>
@@ -237,7 +243,8 @@ export function PlanResult({result}: {result:Plan}) {
     {title:'Material',cell:r=>r.itemId},{title:'Order quantity',cell:r=>number(r.suggestedOrder!.quantity)},
     {title:'Order by',cell:r=>'Day '+r.suggestedOrder!.orderByDay},
     {title:'Timing',cell:r=>r.suggestedOrder!.lateByDays?<span className="late">{r.suggestedOrder!.lateByDays} days late</span>:'On time'}
-  ]}/></>:<p className="panel-note">No purchases are needed for this plan.</p>}
+  ]}/></>:<p className="panel-note">No additional purchases are needed within the planning horizon.</p>}
+  {result.materials.some(m=>m.needByShortage > m.shortage) ? <p className="notice">Scheduled receipts arrive after the need date. Expedite inbound or revise the production date.</p> : null}
   <p className="panel-note">Forecast trend {result.forecast.trendValue===null?'unavailable':number(result.forecast.trendValue)}{result.forecast.backtestMapePercent===null?'':' · backtest error '+number(result.forecast.backtestMapePercent)+'%'}</p>
   <details><summary>Planning assumptions</summary><ul>{result.assumptions.map(a=><li key={a}>{a}</li>)}</ul></details></div>;
 }
@@ -253,7 +260,8 @@ export function WorkOrders(workspace: Workspace) {
     return <div className="row-actions">
       {planner && w.status==='DRAFT'?actionButton('Reserve',()=>open(config('Reserve material',route+'reserve'))):null}
       {planner && w.status==='RESERVED'?actionButton('Release',()=>open(config('Release work order',route+'release'))):null}
-      {planner && ['DRAFT','RESERVED','RELEASED'].includes(w.status)?actionButton('Cancel order',()=>open(config('Cancel work order',route+'cancel'))):null}
+      {planner && (['DRAFT','RESERVED','RELEASED'].includes(w.status) ||
+        (w.status==='CONSUMED' && w.reservations?.every(row=>row.consumed===0)))?actionButton('Cancel order',()=>open(config('Cancel work order',route+'cancel'))):null}
       {!planner && w.status==='RELEASED' ?actionButton('Issue materials',()=>{
         const components=w.bom.lines.map(l=>({itemId:l.item.id,reserved:l.basePerUnit*w.quantity,name:l.item.name,unit:l.item.baseUnit}));
         open(config('Issue materials',route+'consume',components.map(c=>numField('actual:'+c.itemId,'Actual '+c.name+' used ('+number(c.reserved)+' '+c.unit+' reserved)',c.reserved,0)),v=>issuePayload(v,components)));
@@ -293,7 +301,7 @@ export function Batches({workspace,mode}: {workspace:Workspace;mode:'quality'|'d
           {!quality && canDispatch && b.status==='RELEASED'?actionButton('Dispatch',()=>open(config('Dispatch batch',path+'dispatch',[
             {name:'destination',label:'Destination or customer reference'}
           ],v=>({destination:value.parse(v.destination)})))):null}
-          <OneLookup request={request} path={path+'trace'} label="Trace batch"/>
+          <OneLookup request={request} path={path+'trace'} label="Trace batch" paged/>
         </div>;
       }}
     ]}/>
@@ -329,7 +337,7 @@ export function Executive(workspace: Workspace) {
     {data.scope.truncated?<p role="alert" className="error">Results were limited to the newest {number(data.scope.maxRecordsPerMetric)} records per metric. Narrow the reporting window for exact totals.</p>:null}
     <div className="stats">
       <Metric label="Production yield" value={percent(data.productionYield.yieldPercent)+(data.productionYield.scrap?' · '+number(data.productionYield.scrap)+' scrap':'')} icon={<Factory size={18}/>}/>
-      <Metric label="Order fulfillment" value={percent(data.fulfillment.fulfillmentPercent)+' · '+number(data.fulfillment.open)+' open'} icon={<Truck size={18}/>}/>
+      <Metric label="Production orders dispatched" value={percent(data.fulfillment.fulfillmentPercent)+' · '+number(data.fulfillment.open)+' open'} icon={<Truck size={18}/>}/>
       <Metric label="Recorded downtime" value={number(data.downtime.downtimeMinutes)+' min'} icon={<Clock3 size={18}/>}/>
       <Metric label="Suppliers measured" value={number(data.supplierPerformance.length)} icon={<Activity size={18}/>}/>
     </div><div className="paired">
@@ -337,9 +345,11 @@ export function Executive(workspace: Workspace) {
         {title:'Supplier',cell:r=>r.supplierId},{title:'Received',cell:r=>number(r.receivedUnits)},
         {title:'On time',cell:r=>percent(r.onTimePercent)},{title:'Avg delay',cell:r=>number(r.averageDelayDays)+' d'},{title:'Accepted',cell:r=>percent(r.acceptedPercent)}
       ]}/></Panel>
-      <Panel title="Inventory aging" extra={<Boxes size={18}/>}><div className="aging">{Object.entries(data.inventoryAging).map(([bucket,units])=><div className="aging-row" key={bucket}>
-        <span>{bucket} days</span><progress max={Math.max(1,...Object.values(data.inventoryAging))} value={units}/><strong>{number(units)}</strong>
-      </div>)}</div><p className="panel-note">Quantities use item base units.</p></Panel>
+      <Panel title="Inventory aging" extra={<Boxes size={18}/>}>{data.inventoryAging.length ? data.inventoryAging.map(({unit,buckets})=><div className="aging" key={unit}>
+        {Object.entries(buckets).map(([bucket,units])=><div className="aging-row" key={bucket}>
+          <span>{bucket} days</span><progress aria-label={bucket+' days in '+unit} max={Math.max(1,...Object.values(buckets))} value={units}/><strong>{number(units)} {unit}</strong>
+        </div>)}
+      </div>):<p className="placeholder">No stock at the reporting date.</p>}</Panel>
     </div>
     <Panel title="Downtime by reason"><Table rows={data.downtime.byReason.map(r=>({...r,id:r.reason}))} empty="No itemised downtime in this window" columns={[
       {title:'Reason',cell:r=>r.reason},{title:'Minutes',cell:r=>number(r.minutes)},{title:'Events',cell:r=>number(r.events)}

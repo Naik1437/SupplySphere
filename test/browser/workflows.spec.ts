@@ -24,8 +24,9 @@ async function confirm(page:Page,button:string) {
   await expect(page.getByRole('dialog')).toBeHidden();
 }
 async function screenshot(page:Page,name:string) {
-  await mkdir('evidence/screenshots',{recursive:true});
-  await page.screenshot({path:'evidence/screenshots/'+name+'.png',fullPage:true});
+  const directory=process.env.BROWSER_EVIDENCE_DIR ?? 'evidence/screenshots';
+  await mkdir(directory,{recursive:true});
+  await page.screenshot({path:directory+'/'+name+'.png',fullPage:true});
 }
 test('auth errors, keyboard, and mobile operations dashboard',async({page})=>{
   await page.setViewportSize({width:390,height:844});
@@ -59,6 +60,35 @@ test('auth errors, keyboard, and mobile operations dashboard',async({page})=>{
   await page.getByRole('button',{name:'Sign out'}).click();
   await expect(page.getByRole('heading',{name:'Sign in'})).toBeVisible();
 });
+test('all eight workspaces fit mobile and open through keyboard navigation', async ({ browser,baseURL }) => {
+  const views = {
+    procurement: [['Procurement','Procurement']],
+    supplier: [['Supplier portal','Supplier portal']],
+    warehouse: [['Warehouse','Warehouse'],['Work orders','Work orders'],['Dispatch','Dispatch']],
+    planner: [['Production planning','Production planning'],['Work orders','Work orders']],
+    quality: [['Quality inspection','Quality inspection']],
+    finance: [['Executive','Operations overview']]
+  } as const;
+  for (const role of roles) {
+    const context = await browser.newContext({baseURL,viewport:{width:390,height:844}});
+    const page = await context.newPage();
+    try {
+      await login(page,role);
+      for (const [label,heading] of views[role]) {
+        const navigation = page.getByRole('navigation',{name:'Workspaces'}).getByRole('button',{name:label,exact:true});
+        await navigation.focus();
+        await expect(navigation).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.getByRole('heading',{name:heading,level:1})).toBeVisible();
+        await expect(navigation).toHaveAttribute('aria-current','page');
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
+
 test('six role UI journeys from purchase order through released dispatch',async({browser,baseURL})=>{
   const [procurement,supplier,warehouse,planner,quality,finance]=await Promise.all(roles.map(role=>account(browser,role,baseURL!)));
   const unexpected:string[]=[];
@@ -88,6 +118,7 @@ test('six role UI journeys from purchase order through released dispatch',async(
   await warehouse.getByRole('button',{name:'Refresh',exact:true}).click();
   await row(warehouse,ref).getByRole('button',{name:'Receive BR-021',exact:true}).click();
   await warehouse.getByRole('dialog').getByRole('combobox',{name:'Storage bin',exact:true}).selectOption('RAW-A1');
+  await warehouse.getByRole('dialog').getByLabel('Delivery note reference').fill('BROWSER-'+ref);
   await confirm(warehouse,'Receive BR-021');
   await expect(row(warehouse,ref).first()).toContainText(/received/i);
   await planner.getByRole('combobox',{name:'BOM revision',exact:true}).selectOption('PUMP-BOM-2');

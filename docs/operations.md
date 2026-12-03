@@ -13,7 +13,7 @@
 
 Staging and production share no host name, environment file, database or volume. `compose.production.yaml` adds Caddy DNS and HTTPS, secure cookies, restart policies and certificate storage; `compose.staging.yaml` only changes the two flags above. All three overlays are checked with `docker compose config` in CI and in [`evidence/static-checks.txt`](../evidence/static-checks.txt). They have not been run on a host: no hosted environment exists yet.
 
-`ops/deploy-host.sh <sha> <staging|production>` runs on the host (installed as `/opt/supplysphere/bin/deploy`): it takes a lock, unpacks the release, validates configuration, builds before touching data, takes a `pg_dump` backup, runs migrations with the schema-owner credential, then starts the services and records the release. `ops/deploy-ci.sh` ships a `git archive` of the exact commit over SSH with a pinned host key and checks `/api/v1/ready` and `/` over HTTPS. `.github/workflows/release.yml` promotes an existing `vX.Y.Z` tag to staging and then to production; configure GitHub Environments so production requires an independent reviewer. The checked-in workflow does not grant or demonstrate that approval.
+`ops/deploy-host.sh <sha> <staging|production>` runs on the host (installed as `/opt/supplysphere/bin/deploy`): it takes a lock, unpacks the release, validates configuration, builds before touching data, takes a `pg_dump` backup, runs migrations with the schema-owner credential, then starts the services and updates `current` and `current-sha` under the deploy-owned environment directory. A failed migration or startup leaves the previous pointers in place. A failed migration may still require a documented operator recovery using the pre-release dump. `ops/deploy-ci.sh` ships a `git archive` of the exact commit over SSH with a pinned host key and checks `/api/v1/ready` and `/` over HTTPS. `.github/workflows/release.yml` promotes an existing `vX.Y.Z` tag to staging and then to production; configure GitHub Environments so production requires an independent reviewer. The checked-in workflow does not grant or demonstrate that approval.
 
 ## Configuration
 
@@ -34,13 +34,13 @@ On SIGTERM the API stops accepting connections, lets requests already accepted f
 
 PostgreSQL is private (no published port). Migrations use a separate schema-owner credential; runtime uses the DML account (select, insert, update). The ledger, audit log, inspections and downtime reject update and delete in the database itself. `scripts/check-migrations.mjs` enforces ordered, never-edited migrations; `ops/schema-drift.sh` fails when `schema.prisma` and the migrations disagree. `ops/query-plans.sh` reproduces the query-plan evidence on a throwaway copy.
 
-Keep the host environment file outside the source checkout, use strong credentials, and never seed demo accounts on production. Provision real scoped users through a controlled administrative import.
+Keep the host environment file outside the source checkout, use strong credentials, and never seed demo accounts on production. Provision real scoped users through a controlled administrative import. The demo profile uses the owner credential to seed the disposable dataset. The API and worker use the allowlisted runtime role. Use `compose.test.yaml` for database regressions so fixture writes have their own connection.
 
 ```powershell
 Get-Content -Raw ops/backup-restore.sh | docker compose exec -T db sh -s
 ```
 
-The drill restores into a separate database, compares aggregates, checks the ledger, and drops the copy. It prints totals and a mismatch count only. Schedule encrypted backups to storage authorized for the deployment and test restoration; publish no backup as evidence.
+The drill restores into a separate database, compares aggregates, checks the ledger, and drops the copy. Readiness covers PostgreSQL, Redis, planning, and analytics. Authorized internal metrics include outbox status counts. It prints totals and a mismatch count only. Schedule encrypted backups to storage authorized for the deployment and test restoration; publish no backup as evidence.
 
 ## Monitoring and response
 

@@ -1,0 +1,34 @@
+
+ Container supplysphere-assessment-local-migrate-run-83774325e69f Created
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "supplysphere", schema "public" at "db:5432"
+
+6 migrations found in prisma/migrations
+
+Applying migration `202612030001_initial`
+Applying migration `202612030002_integrity`
+Applying migration `202612030003_inspection_sequence`
+Applying migration `202612030004_append_only_history`
+Applying migration `202612030005_workflow_depth`
+Applying migration `202612030006_list_order_indexes`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 202612030001_initial/
+    └─ migration.sql
+  └─ 202612030002_integrity/
+    └─ migration.sql
+  └─ 202612030003_inspection_sequence/
+    └─ migration.sql
+  └─ 202612030004_append_only_history/
+    └─ migration.sql
+  └─ 202612030005_workflow_depth/
+    └─ migration.sql
+  └─ 202612030006_list_order_indexes/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+
+ Container supplysphere-assessment-local-seed-run-73b28a2a850f Created
+Synthetic SupplySphere data seeded

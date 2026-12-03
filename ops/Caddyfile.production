@@ -1,0 +1,14 @@
+{$APP_DOMAIN} {
+  encode zstd gzip
+  header {
+    Strict-Transport-Security "max-age=31536000"
+    -Server
+  }
+  @api path /api/v1/*
+  handle @api {
+    reverse_proxy api:4115
+  }
+  handle {
+    reverse_proxy web:3000
+  }
+}

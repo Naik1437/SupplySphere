@@ -1,0 +1,36 @@
+services:
+  api:
+    environment:
+      SECURE_COOKIES: 'true'
+    restart: unless-stopped
+  worker:
+    restart: unless-stopped
+  web:
+    restart: unless-stopped
+  planning:
+    restart: unless-stopped
+  analytics:
+    restart: unless-stopped
+  db:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+  gateway:
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set the verified HTTPS hostname}
+    ports: !override
+      - '80:80'
+      - '443:443'
+    volumes: !override
+      - ./ops/Caddyfile.production:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+    healthcheck: !override
+      test: ["CMD-SHELL","wget -qO- http://api:4115/api/v1/ready"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+volumes:
+  caddy_data:
+  caddy_config:

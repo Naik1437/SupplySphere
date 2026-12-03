@@ -1,0 +1,4 @@
+services:
+  api:
+    environment:
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?run scripts/init-env.mjs}

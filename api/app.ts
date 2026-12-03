@@ -1,0 +1,222 @@
+import { randomUUID } from 'node:crypto';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
+import { Prisma } from '@prisma/client';
+import { z } from 'zod';
+import { authenticate, login, loginSchema, logout, refreshSession } from './auth';
+import { allow, db, found, id, operation, orderScope, page, Problem, requireThat, warehouseScope, workScope, type Actor, type Tx } from './core';
+import * as procurement from './procurement';
+import * as production from './production';
+import * as integrations from './integrations';
+import * as reports from './reporting';
+
+type Context = { req: Request; res: Response; actor: Actor; requestId: string; page: z.infer<typeof page> };
+type Handler = (context: Context) => unknown;
+const api = '/api/v1';
+const empty = z.object({}).strict();
+const app = express();
+app.disable('x-powered-by');
+app.use(helmet());
+app.use(cookieParser());
+const counts: Record<string, number> = {};
+app.use((req, res, next) => {
+  const incoming = req.get('x-request-id');
+  const requestId = incoming && /^[a-zA-Z0-9-]{8,60}$/.test(incoming) ? incoming : randomUUID();
+  res.locals.requestId = requestId;
+  res.set('X-Request-Id', requestId).set('Cache-Control','no-store');
+  const start = performance.now();
+  res.on('finish', () => {
+    counts[res.statusCode] = (counts[res.statusCode] ?? 0) + 1;
+    console.log(JSON.stringify({ requestId, method: req.method, route: req.route?.path ?? 'unmatched', status: res.statusCode, elapsedMs: Math.round(performance.now() - start) }));
+  });
+  next();
+});
+function answer(res: Response, data: unknown, status = 200, meta: object = {}) {
+  res.status(status).json({ data, meta: { requestId: res.locals.requestId, ...meta } });
+}
+const openapi = {
+  openapi: '3.1.0', info: { title: 'SupplySphere Operations API', version: '1.0.0' }, servers: [{ url: api }],
+  components: { securitySchemes: { bearer: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
+  paths: {} as Record<string, Record<string, unknown>>
+};
+export const contracts: { method: string; route: string; summary: string; public: boolean }[] = [];
+function describe(method: string, route: string, summary: string, schema?: z.ZodType, mutation = false, list = false, publicRoute = false) {
+  contracts.push({ method, route, summary, public: publicRoute });
+  const path = route.replace(/:([\w]+)/g, '{$1}');
+  const responses = Object.fromEntries([
+    [200, 'Success'], [400, 'Malformed request'], [401, 'Authentication required'], [403, 'Forbidden'], [404, 'Resource not found in scope'],
+    [409, 'State, stock or idempotency conflict'], [422, 'Validation failed'], [429, 'Too many requests'], [502, 'Integration failure'], [503, 'Dependency unavailable']
+  ].map(([code, description]) => [code, { description, content: { 'application/json': { schema: code === 200
+    ? { type: 'object', required: ['data','meta'], properties: { data: {}, meta: { type: 'object', required: ['requestId'] } } }
+    : { type: 'object', required: ['error'], properties: { error: { type: 'object', required: ['code','message','requestId'], properties: { code: { type: 'string' }, message: { type: 'string' }, requestId: { type: 'string' }, details: { type: 'array', items: { type: 'object' } } } } } }
+  } } }]));
+  const parameters: object[] = [...route.matchAll(/:([\w]+)/g)].map(([, name]) => ({ in: 'path', name, required: true, schema: { type: 'string' } }));
+  if (mutation) parameters.push({ in: 'header', name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } });
+  if (list) for (const [name, type] of [['offset','integer'],['limit','integer'],['status','string']]) parameters.push({ in: 'query', name, schema: { type } });
+  (openapi.paths[path] ??= {})[method] = { summary, security: publicRoute ? [] : [{ bearer: [] }], responses, parameters, ...(schema ? { requestBody: { required: true, content: { 'application/json': { schema: z.toJSONSchema(schema, { unrepresentable: 'any' }) } } } } : {}) };
+}
+function get(route: string, summary: string, run: Handler, list = false) {
+  describe('get', route, summary, undefined, false, list);
+  app.get(api + route, async (req, res) => {
+    const actor = await authenticate(req);
+    const pagination = page.parse(list ? req.query : {});
+    const result = await run({ req, res, actor, requestId: res.locals.requestId, page: pagination });
+    answer(res, result, 200, list ? { limit: pagination.limit, offset: pagination.offset, returned: Array.isArray(result) ? result.length : 0 } : {});
+  });
+}
+function post<T extends z.ZodType>(route: string, summary: string, schema: T, run: (tx: Tx, actor: Actor, input: z.infer<T>, resource: string) => Promise<unknown>) {
+  describe('post', route, summary, schema, true);
+  app.post(api + route, async (req, res) => {
+    const actor = await authenticate(req);
+    const input = schema.parse(req.body ?? {});
+    const resource = req.params.id ? id.parse(req.params.id) : '';
+    const data = await operation(actor, req.get('idempotency-key'), route, { resource, input }, tx => run(tx, actor, input, resource));
+    answer(res, data);
+  });
+}
+function readPage(p: Context['page']) { return { skip: p.offset, take: p.limit }; }
+const newest = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
+const status = (p: Context['page']) => p.status ? { status: p.status } : {};
+const currentWindow = new Map<string, { until: number; used: number }>();
+
+app.get(api + '/health', (_req, res) => answer(res, { ok: true, service: 'api' }));
+app.get(api + '/ready', async (_req, res) => {
+  try { await db.$queryRaw`SELECT 1`; } catch { throw new Problem(503, 'DATABASE_UNAVAILABLE', 'Database is not ready.'); }
+  answer(res, { ok: true, database: 'ready' });
+});
+app.get('/internal/metrics', (req, res) => {
+  requireThat(integrations.verifyCredential(process.env.SERVICE_TOKEN, req.get('x-service-token')), 401, 'AUTH_REQUIRED', 'Internal service credential required.');
+  res.type('text/plain').send(Object.entries(counts).map(([code, total]) => 'supplysphere_requests_total{status="' + code + '"} ' + total).join('\n') + '\n');
+});
+app.get('/internal/supplier-mock/:id', async (req, res) => {
+  requireThat(integrations.verifyCredential(process.env.SERVICE_TOKEN, req.get('x-service-token')), 401, 'AUTH_REQUIRED', 'Internal service credential required.');
+  const supplier = found(await db.supplier.findUnique({ where: { id: id.parse(req.params.id) }, select: { id: true, leadDays: true } }));
+  res.json({ supplierId: supplier.id, leadDays: supplier.leadDays, mode: 'supplier-mock' });
+});
+app.post(api + '/webhooks/supplier', express.raw({ type: 'application/json', limit: '16kb' }), async (req, res) => {
+  requireThat(Buffer.isBuffer(req.body), 400, 'BODY_REQUIRED', 'Send the signed JSON body.');
+  answer(res, await integrations.supplierWebhook(req.body, req.get('x-supplier-timestamp'), req.get('x-supplier-signature')));
+});
+app.use(express.json({ limit: '48kb' }));
+describe('post', '/auth/login', 'Sign in with a business account', loginSchema, false, false, true);
+app.post(api + '/auth/login', async (req, res) => {
+  const now = Date.now();
+  if (currentWindow.size >= 1000) for (const [key, entry] of currentWindow) if (entry.until <= now) currentWindow.delete(key);
+  const ip = req.ip ?? 'unknown';
+  const entry = currentWindow.get(ip);
+  requireThat(currentWindow.has(ip) || currentWindow.size < 1000, 429, 'LOGIN_LIMIT', 'Try again in a minute.');
+  const window = entry && entry.until > now ? entry : { until: now + 60_000, used: 0 };
+  currentWindow.set(ip, window);
+  requireThat(++window.used <= 30, 429, 'LOGIN_LIMIT', 'Too many attempts. Try again in a minute.');
+  answer(res, await login(req, res));
+});
+for (const [route, summary, action] of [
+  ['/auth/refresh', 'Rotate the refresh cookie and access token', refreshSession],
+  ['/auth/logout', 'Revoke the session family and clear the cookie', logout]
+] as const) {
+  describe('post', route, summary, undefined, false, false, true);
+  app.post(api + route, async (req, res) => answer(res, await action(req, res)));
+}
+
+get('/catalog', 'Get scoped warehouses, bins and item units', async ({ actor }) => {
+  const warehouses = actor.role === 'SUPPLIER' ? [] : await db.warehouse.findMany({ where: warehouseScope(actor), include: { bins: { orderBy: { id: 'asc' } } }, orderBy: { id: 'asc' } });
+  const items = actor.role === 'SUPPLIER' ? [] : await db.item.findMany({ include: { conversions: true }, orderBy: { id: 'asc' }, take: 100 });
+  return { warehouses, items, plantId: actor.plantId, departmentId: actor.departmentId };
+});
+get('/suppliers', 'List scoped suppliers', ({ actor, page: p }) => {
+  allow(actor, 'PROCUREMENT','FINANCE','SUPPLIER','WAREHOUSE');
+  return db.supplier.findMany({ where: { plantId: actor.plantId, ...(actor.role === 'SUPPLIER' ? { id: actor.supplierId ?? '' } : {}) }, ...readPage(p), orderBy: { id: 'asc' } });
+}, true);
+post('/suppliers', 'Create or update a supplier', procurement.supplierInput, procurement.replaceSupplier);
+get('/purchase-orders', 'List purchase orders with receipt and line quantities', ({ actor, page: p }) => {
+  allow(actor, 'PROCUREMENT','FINANCE','SUPPLIER','WAREHOUSE');
+  return db.purchaseOrder.findMany({ where: { ...orderScope(actor), ...status(p) }, ...readPage(p), orderBy: newest, include: { lines: { include: { item: true } }, supplier: true } });
+}, true);
+post('/purchase-orders', 'Create a draft purchase order', procurement.orderInput, procurement.createOrder);
+for (const action of ['approve','acknowledge'] as const) post('/purchase-orders/:id/' + action, action + ' purchase order', empty, (tx, actor, _input, id) => procurement.advanceOrder(tx, actor, id, action));
+get('/receipts', 'List goods receipts and raw lots', ({ actor, page: p }) => {
+  allow(actor, 'WAREHOUSE','PROCUREMENT','FINANCE');
+  return db.receipt.findMany({ where: { order: orderScope(actor) }, ...readPage(p), orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }], include: { lot: true, line: { include: { item: true } } } });
+}, true);
+post('/receipts', 'Record one delivered quantity and create a raw lot if accepted', procurement.receiptInput, procurement.receive);
+get('/inventory', 'List warehouse lot balances', ({ actor, page: p }) => {
+  allow(actor, 'WAREHOUSE','PLANNER','FINANCE','QUALITY');
+  return db.lot.findMany({ where: { bin: { warehouse: warehouseScope(actor) } }, ...readPage(p), orderBy: newest, include: { item: true, bin: true, batch: { select: { id: true, status: true } } } });
+}, true);
+get('/ledger', 'List immutable stock and reservation movements', ({ actor, page: p }) => {
+  allow(actor, 'WAREHOUSE','FINANCE','PLANNER');
+  return db.ledger.findMany({ where: { lot: { bin: { warehouse: warehouseScope(actor) } } }, ...readPage(p), orderBy: newest });
+}, true);
+get('/inventory/reconciliation', 'Find lot balances that disagree with movements', ({ actor }) => procurement.reconciliation(actor));
+post('/inventory/adjustments', 'Adjust raw stock with an audit reason', procurement.adjustmentInput, procurement.adjust);
+get('/boms', 'List immutable BOM revisions', ({ actor, page: p }) => {
+  allow(actor, 'PLANNER','FINANCE');
+  return db.bomVersion.findMany({ where: { plantId: actor.plantId, departmentId: actor.departmentId }, ...readPage(p), orderBy: newest, include: { item: true, lines: { include: { item: true } } } });
+}, true);
+post('/boms', 'Create a BOM revision with converted component quantities', production.bomInput, production.createBom);
+get('/work-orders', 'List scoped production work orders', ({ actor, page: p }) => {
+  allow(actor, 'PLANNER','WAREHOUSE','FINANCE','QUALITY');
+  return db.workOrder.findMany({ where: { ...workScope(actor), ...status(p) }, ...readPage(p), orderBy: newest, include: { bom: { include: { item: true } }, batch: true, reservations: true } });
+}, true);
+post('/work-orders', 'Create a work order tied to one BOM revision', production.workInput, production.createWork);
+for (const action of ['reserve','release','consume','cancel'] as const) post('/work-orders/:id/' + action, action + ' work order materials', empty, (tx, actor, _input, id) => production.progressWork(tx, actor, id, action));
+post('/work-orders/:id/output', 'Receive a finished batch into quality hold', production.outputInput, (tx, actor, input, id) => production.receiveOutput(tx, actor, id, input));
+post('/work-orders/:id/downtime', 'Record production downtime with a reason', production.downtimeInput, (tx, actor, input, id) => production.recordDowntime(tx, actor, id, input));
+get('/batches', 'List batches with quality and dispatch state', ({ actor, page: p }) => {
+  allow(actor, 'PLANNER','WAREHOUSE','FINANCE','QUALITY');
+  return db.batch.findMany({ where: { order: workScope(actor), ...status(p) }, ...readPage(p), orderBy: newest, include: { order: { include: { bom: { include: { item: true } } } }, inspections: { take: 3, orderBy: { sequence: 'desc' } }, shipment: true, lot: true } });
+}, true);
+get('/batches/:id/trace', 'Trace batch to work order, input lots, receipts, inspection, and dispatch', async ({ req, actor }) => {
+  allow(actor, 'PLANNER','WAREHOUSE','FINANCE','QUALITY');
+  return found(await db.batch.findFirst({ where: { id: id.parse(req.params.id), order: workScope(actor) }, include: {
+    inspections: { orderBy: { sequence: 'desc' } }, shipment: true, lot: true,
+    order: { include: { bom: true, reservations: { where: { status: 'CONSUMED' }, include: { lot: { include: { receipt: { include: { order: { select: { id: true, supplierId: true } } } } } } } } } }
+  } }));
+});
+post('/batches/:id/inspections', 'Record a passing or failed inspection', production.inspectionInput, (tx, actor, input, id) => production.inspect(tx, actor, id, input));
+for (const action of ['hold','release'] as const) post('/batches/:id/' + action, action + ' batch quality disposition', production.noteInput, (tx, actor, input, id) => production.disposition(tx, actor, id, action, input.reason));
+post('/batches/:id/dispatch', 'Dispatch a quality-released batch', production.dispatchInput, (tx, actor, input, id) => production.dispatch(tx, actor, id, input.destination));
+
+describe('post', '/planning', 'Calculate MRP, reorder, forecast and capacity', reports.planInput);
+app.post(api + '/planning', async (req, res) => answer(res, await reports.planning(await authenticate(req), reports.planInput.parse(req.body), res.locals.requestId)));
+get('/analytics', 'Collect five operations metrics from FastAPI', ({ actor, requestId }) => reports.analytics(actor, requestId));
+post('/integrations/suppliers/import', 'Validate and import CSV or EDI supplier data', integrations.importInput, integrations.importSuppliers);
+get('/integrations/suppliers/export', 'Export suppliers as CSV or EDI', ({ actor, req }) => integrations.exportSuppliers(actor, integrations.exportInput.parse(req.query).format));
+get('/integrations/supplier-mock/:id', 'Fetch lead time from the authenticated supplier mock', ({ actor, req, requestId }) => integrations.mockSupplier(actor, id.parse(req.params.id), requestId));
+get('/integrations/scan', 'Resolve a barcode or QR lot identifier', ({ actor, req }) => integrations.lookup(actor, integrations.lookupInput.parse(req.query)));
+get('/integrations/shipping-sandbox/:id', 'Read a tracker from the shipping test provider', ({ actor, req }) => integrations.shippingSandbox(actor, id.parse(req.params.id)));
+get('/jobs', 'List scoped background processing events', async ({ actor, page: p }) => {
+  allow(actor, 'FINANCE');
+  return db.$queryRaw`SELECT e.* FROM "Outbox" e WHERE (${p.status ?? ''}='' OR e.status=${p.status ?? ''})
+    AND ((e.kind='receipt-recorded' AND EXISTS(SELECT FROM "Receipt" r JOIN "PurchaseOrder" po ON po.id=r."orderId" WHERE r.id=e.ref AND po."warehouseId"=ANY(${actor.warehouseIds}::text[]) AND po."departmentId"=${actor.departmentId}))
+    OR (e.kind='work-released' AND EXISTS(SELECT FROM "WorkOrder" w WHERE w.id=e.ref AND w."warehouseId"=ANY(${actor.warehouseIds}::text[]) AND w."departmentId"=${actor.departmentId}))
+    OR (e.kind='shipment-recorded' AND EXISTS(SELECT FROM "Shipment" s JOIN "Batch" b ON b.id=s."batchId" JOIN "WorkOrder" w ON w.id=b."orderId" WHERE s.id=e.ref AND w."warehouseId"=ANY(${actor.warehouseIds}::text[]) AND w."departmentId"=${actor.departmentId})))
+    ORDER BY e."createdAt" DESC,e.id DESC LIMIT ${p.limit} OFFSET ${p.offset}`;
+}, true);
+post('/jobs/:id/retry', 'Retry a failed event within scope', empty, (tx, actor, _input, id) => integrations.retryJob(tx, actor, id));
+
+app.get(api + '/openapi.json', (_req, res) => res.json(openapi));
+app.use(api + '/docs', helmet({ contentSecurityPolicy: false }), (_req: Request, res: Response, next: NextFunction) => { res.removeHeader('Content-Security-Policy'); next(); }, swaggerUi.serve, swaggerUi.setup(openapi));
+app.use((_req, _res, next) => next(new Problem(404, 'NOT_FOUND', 'Unknown route.')));
+app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) return next(error);
+  let result = error;
+  if (error instanceof z.ZodError) {
+    return res.status(422).json({ error: { code: 'VALIDATION_ERROR', message: 'Check the submitted values.', requestId: res.locals.requestId, details: error.issues.map(issue => ({ field: issue.path.join('.'), message: issue.message })) } });
+  }
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (['P2002','P2003','P2004','P2028','P2034'].includes(error.code)) result = new Problem(409, 'DATA_CONFLICT', 'The change conflicts with existing records or a concurrent transaction.');
+    if (error.code === 'P2025') result = new Problem(404,'NOT_FOUND','Record not found.');
+  }
+  if (error && typeof error === 'object' && 'type' in error && error.type === 'entity.parse.failed') result = new Problem(400,'INVALID_JSON','Request body must be valid JSON.');
+  if (error && typeof error === 'object' && 'type' in error && error.type === 'entity.too.large') result = new Problem(413,'PAYLOAD_LIMIT','Request body exceeds the size limit.');
+  if (!(result instanceof Problem)) {
+    console.error(JSON.stringify({ event: 'unexpected_error', requestId: res.locals.requestId, type: (error as Error)?.name, code: error instanceof Prisma.PrismaClientKnownRequestError ? error.code : undefined }));
+    result = new Problem(500, 'INTERNAL_ERROR', 'The service could not complete this request.');
+  }
+  const issue = result as Problem;
+  res.status(issue.status).json({ error: { code: issue.code, message: issue.message, requestId: res.locals.requestId } });
+});
+export { app, openapi };

@@ -1,0 +1,14 @@
+.git
+reference
+.env*
+node_modules
+.next
+.npm-cache
+.venv
+evidence
+data
+coverage
+playwright-report
+test-results
+*.log
+**/__pycache__

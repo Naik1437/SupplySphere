@@ -1,0 +1,7 @@
+# Repository owner. Add designated independent reviewers in GitHub before enforcing reviews.
+* @Naik1437
+/api/procurement.ts @Naik1437
+/api/production.ts @Naik1437
+/prisma/ @Naik1437
+/ops/ @Naik1437
+/.github/ @Naik1437

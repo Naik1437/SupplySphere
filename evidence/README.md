@@ -14,6 +14,8 @@ Every file below is output captured from the local SupplySphere project on synth
 | End-to-end in Edge | `npm run test:browser` | 3 passed against the production Next.js build with CSP, no policy violations | [browser-ui-regression.txt](browser-ui-regression.txt) |
 | Planner reservations UI test | `npx vitest run test/ui.workspaces.test.tsx` | 14 passed, including reserve and return material from the planning dashboard; type-check and lint clean | [ui-reservations-test.txt](ui-reservations-test.txt) |
 | End-to-end after restart | `npm run test:browser` | 3 passed on the stack rebuilt after the laptop restart, with the planner reserving from the planning dashboard | [browser-reservations.txt](browser-reservations.txt) |
+| Pre-publication secret and private-document scan | `node` scan of all history (see file) | 0 leaks, 0 private paths, 0 verbatim private lines across 14 commits | [publication-scan.txt](publication-scan.txt) |
+| Hosted CI on GitHub | GitHub Actions: Verify SupplySphere and CodeQL | Verify and CodeQL green on `7d8b164` after two real failures were fixed; release workflow not run | [hosted-ci.txt](hosted-ci.txt) |
 | API collection | `node scripts/postman.mjs` | 32 requests, 69 assertions, 0 failures | [postman.txt](postman.txt) |
 | Query plans | `ops/query-plans.sh` with and without the list-order indexes | Inventory 7.3 to 0.19 ms, ledger 24.7 to 0.81 ms, receipts 12.2 to 0.14 ms at 20,000 rows | [query-plans.txt](query-plans.txt), [query-plans-before-list-indexes.txt](query-plans-before-list-indexes.txt) |
 | Graceful shutdown | `bash ops/shutdown-drill.sh` | API and worker log `shutdown_started` and `shutdown_complete` and exit 0 | [shutdown-drill.txt](shutdown-drill.txt) |

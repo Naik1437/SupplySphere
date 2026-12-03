@@ -1,0 +1,13 @@
+Pre-publication scan of tracked files and all history | all 14 commits up to 7d8b164e9343 | 2026-12-03T23:12:15+0530
+Checks: each secret value in the local .env (names only reported) searched in every commit; common credential patterns searched in every commit; every line over 70 characters of the private project text tested for verbatim presence in tracked files; paths of private material searched in all history.
+
+env values checked: 6 leaks: 0
+pattern scan done over 14 commits
+verbatim private-line matches: 0
+reference lines >70 chars tested: 281
+
+Private paths in any commit (reference/, .env, .env.*, private briefs, evidence/private, pem/key/pdf/docx, data/):
+  .env.example
+  (only the committed template .env.example matches; it holds placeholders)
+
+Hosted secret scan: see hosted-ci.txt (gitleaks, no leaks found, full history).

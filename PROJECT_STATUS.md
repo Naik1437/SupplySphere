@@ -2,7 +2,7 @@
 
 Candidate M. Nilya Naik · Project 15 · ₹0 additional expenditure incurred
 
-The mandated full stack runs locally at [http://127.0.0.1:8115/](http://127.0.0.1:8115/) (API [readiness](http://127.0.0.1:8115/api/v1/ready), [Swagger UI](http://127.0.0.1:8115/api/v1/docs/)). Nothing has been pushed to GitHub, deployed or paid for.
+The mandated full stack runs locally at [http://127.0.0.1:8115/](http://127.0.0.1:8115/) (API [readiness](http://127.0.0.1:8115/api/v1/ready), [Swagger UI](http://127.0.0.1:8115/api/v1/docs/)). The source is public at [github.com/Naik1437/SupplySphere](https://github.com/Naik1437/SupplySphere) and passes hosted CI. Nothing has been deployed or paid for, and no independent reviewer account exists.
 
 ## Verification
 
@@ -21,14 +21,23 @@ Sign-in lockout and shared per-address bucket fixed (forwarded client address, R
 
 A hung planning service doubled the user-visible wait through the retry (now one 4 s budget). The demo seed never exited in a fresh stack (explicit exit, and the rate-limit store connects lazily, with a regression test). A scope test depended on database volume. An N+1 check was too strict about relation queries. A drill using `docker kill` was not a valid crash test, because Docker treats it as a manual stop.
 
+## Hosted verification (GitHub)
+
+[evidence/hosted-ci.txt](evidence/hosted-ci.txt) records the runs. Before publication, all 14 commits were scanned for secrets and private document text ([publication-scan.txt](evidence/publication-scan.txt)); nothing was found and the private reference files were never committed.
+
+- **Verify SupplySphere passed on commit `7d8b164`** (run 47164139222): static checks, schema drift, gitleaks, npm audit, pip-audit, Compose configuration for three environments, a Docker build of every service, 210 API, unit and UI tests (87.09% statements, 90.25% lines), 19 pytest, 3 Playwright journeys, 69 Newman assertions and Trivy on the API and web images. **CodeQL passed** for JavaScript/TypeScript and Python.
+- **The first hosted runs failed, for real reasons, and were fixed.** pip-audit found 16 vulnerabilities in starlette and pytest (upgraded fastapi, uvicorn and pytest); the pinned Trivy action tag no longer existed; Trivy then found 6 Debian and 56 Node.js findings in the API image, because newman and its dependencies stayed in the runtime image and the npm CLI in the base image carried its own (fixed in the Dockerfile, both images now scan clean).
+- **Not exercised:** the release workflow (it needs a host, `DEPLOY_*` secrets and Environments). Dependabot opened 13 update pull requests on first push; none was merged or evaluated.
+
 ## Assessment gates
 
 | Atomic status | Count |
 |---|---:|
 | Verified locally | 404 |
-| Partial | 14 |
+| Verified on GitHub | 5 |
+| Partial | 31 |
 | Implemented | 0 |
-| Blocked | 42 |
+| Blocked | 20 |
 | Pending | 17 |
 | Total | 477 |
 
@@ -36,13 +45,14 @@ Earlier round: 355 verified, 59 partial, 4 implemented. [Assessment matrix](ASSE
 
 ## Remaining blockers (exact)
 
-All 42 blocked and 17 pending rows are outside local work, and all 14 partial rows wait on them. None of these can be closed without an authorization, a host or a person.
+All 20 blocked and 17 pending rows need an authorization, a host or a person. Of the 31 partial rows, 14 wait on the same things, 16 are the published-history rows below and 1 is A11.011.
 
 | Blocker | Rows | What is needed |
 |---|---|---|
-| **GitHub** (28 blocked rows, all of A10 remote controls, A11.001-006 and A11.011, one commit row per assessment) | A10.001-004, 006-008, 021; A11.001-006, 011, 024; A01-A09, A12-A15 commit rows | `Naik1437/SupplySphere` returned 404 and no origin is configured. Create the repository (user action), push, apply `.github/rulesets/main.json` and `release-tags.json`, add an independent second reviewer account, run `verify.yml` and `codeql.yml`, tag and run `release.yml`. The first hosted run is likely to surface failures that cannot be seen locally. The history before this round is four commits and the first holds the whole platform. |
+| **GitHub governance** (6 blocked rows) | A10.001-004, A10.006, A11.006 | The branch and tag rulesets exist in `.github/rulesets` and are applied by the follow-up change described in [hosted-ci.txt](evidence/hosted-ci.txt) once it is recorded. Reviewed inventory and ledger changes (A10.003-004) and approval-based releases (A11.006) need an **independent second GitHub account** added to `CODEOWNERS` and as a collaborator, and GitHub Environments with a required reviewer. No approval is claimed. |
+| **Published history** (16 partial rows) | A10.007; the commit row of every assessment (A01.030 to A15.035) | The history is public with 14 commits, but the first holds most of the original platform and published history is not rewritten. Whether it counts as meaningful is for the evaluator to judge. A11.011 stays partial because the CD workflow has not run. |
 | **Hosted deployment** (13 blocked rows) | A14.001-010, 015, 016; A11.005 | An authorized zero-cost host with a real DNS name, publicly trusted HTTPS, off-box backups, monitoring and the `DEPLOY_*` secrets and Environments. The production and staging overlays are validated locally and production was run here; neither has run on a host. |
-| **Shipping provider** (1 blocked row) | A08.002 | An authorized EasyPost test API key and tracker. The adapter is verified only against a fault-injected stub. |
+| **Shipping provider** (1 blocked row) | A08.002 | An authorized EasyPost test API key (`EZTK…`) and test tracker. A search of the shell environment, the user environment, `.env` and the repository's GitHub secrets found none, and the key is not something that can be created without the account owner. The adapter is verified only against a fault-injected stub. |
 | **Demonstration** (17 pending rows) | one per assessment, A15.017, A15.019 | Learner recording or live review, and the evaluator-led edge case (A07.011). |
 | **Partial by nature** (14 rows) | A07.011, A08.030, A09.011, A11.008, A11.020, A11.021, A11.027, A14.012, A14.013, A14.026, A14.027, A14.033, A15.021, A15.022 | Staging has been configured but not started; hosted reproduction, the shipping provider, an evaluator edge case, and the evaluator's approval and AI-policy attestations. |
 

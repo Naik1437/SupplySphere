@@ -1,0 +1,33 @@
+Hosted GitHub Actions evidence | repository https://github.com/Naik1437/SupplySphere (public, default branch main) | 2026-12-03T23:12:16+0530
+Source of this file: the GitHub API and run logs, fetched with the authenticated gh CLI. No reviewer approvals are claimed here.
+
+Published: first push of main created the repository at 2026-12-03T17:21Z. The pre-publication scan is in publication-scan.txt.
+
+Run history on main (workflow Verify SupplySphere), including the real failures this exposed:
+  1. run 47161553281, commit a71c582: FAILED
+     - Python lint and dependency audit: pip-audit reported 16 known vulnerabilities (starlette 0.46.2, pytest 8.4.1).
+     - Build job: action aquasecurity/trivy-action@0.28.0 no longer exists, so the job could not start.
+     Fix, commit 738a3d7: fastapi 0.165.1, uvicorn 0.55.0, pytest 9.2.0 (pulls fixed starlette); Trivy action pinned to the commit of tag 0.35.0.
+  2. run 47162107188, commit 738a3d7: FAILED
+     - Static job passed, including gitleaks over the full history and Compose configuration for all three environments.
+     - Build job passed migrations, 210 API/unit/UI tests, pytest, Playwright and Newman, then failed the Trivy image scan of supplysphere-api:
+       6 HIGH Debian findings (libpam, libzstd1, zlib1g) and 56 Node.js findings.
+       24 came from newman and its dependency tree left in the runtime image (npm uninstall ran after npm prune and reinstalled dev dependencies);
+       the rest came from the npm CLI inside the Node base image.
+     Fix, commit 7d8b164: uninstall before pruning, remove npm/npx/corepack from the API and web runtime stages, apply Debian security updates.
+     Checked locally first with the same Trivy version (0.69.3): both images reported 0 fixable HIGH or CRITICAL findings.
+  3. run 47164139222, commit 7d8b164: SUCCESS
+     Job "Static checks, schema and dependency scans": success (steps: npm ci, prisma validate, migration order and immutability, TypeScript and lint, npm audit, ruff and pip-audit, gitleaks "no leaks found", Compose configuration for local, production and staging, Compose boundary check).
+     Job "Build, migrate, test and scan images": success (Docker build and start of all services, schema matches migrations, demo seed, then
+       Test Files 16 passed, Tests 210 passed against real PostgreSQL, Redis and BullMQ;
+       coverage 87.09% statements, 81.15% branches, 80.36% functions, 90.25% lines;
+       pytest 19 passed; Playwright 3 passed; Newman 69 assertions, 0 failed;
+       Trivy image scan of supplysphere-api and supplysphere-web: success).
+
+CodeQL (workflow CodeQL): run 47164139159 on commit 7d8b164, success for analyze (javascript-typescript) and analyze (python).
+
+Not exercised, and therefore not claimed:
+  - release.yml has not run: it needs a deployment host, the DEPLOY_* secrets and staging and production Environments, none of which exist.
+  - No deployment has happened. No hosted environment exists.
+  - No independent reviewer account exists, so no reviewed pull request exists.
+Dependabot opened 13 update pull requests on first push (for example Node 25, Prisma 7, TypeScript 7, ESLint 10); none has been merged or evaluated.

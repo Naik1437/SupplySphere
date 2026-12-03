@@ -9,13 +9,20 @@ x-api: &api
     JWT_SECRET: ${JWT_SECRET:?run scripts/init-env.mjs}
     SERVICE_TOKEN: ${SERVICE_TOKEN:?run scripts/init-env.mjs}
     SUPPLIER_WEBHOOK_SECRET: ${SUPPLIER_WEBHOOK_SECRET:?run scripts/init-env.mjs}
-    SUPPLIER_WEBHOOK_SUPPLIER_ID: NORTHSTAR
+    TRUST_PROXY_HOPS: '1'
+    ENABLE_DOCS: ${ENABLE_DOCS:-true}
+    SHUTDOWN_TIMEOUT_MS: '20000'
     PLANNING_URL: http://planning:8116
     ANALYTICS_URL: http://analytics:8117
     EASYPOST_TEST_API_KEY: ${EASYPOST_TEST_API_KEY:-}
     SECURE_COOKIES: ${SECURE_COOKIES:-false}
   networks: [private]
   init: true
+  stop_grace_period: 30s
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
 x-python: &python
   build:
     context: .
@@ -24,6 +31,10 @@ x-python: &python
     SERVICE_TOKEN: ${SERVICE_TOKEN:?run scripts/init-env.mjs}
   networks: [private]
   init: true
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
 services:
   db:
     image: postgres:16-alpine
@@ -111,6 +122,11 @@ services:
       context: .
       target: web
     networks: [private]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    stop_grace_period: 15s
     healthcheck:
       test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 5s

@@ -2,10 +2,14 @@ import { createHash } from 'node:crypto';
 import { Prisma, PrismaClient, Role, type User } from '@prisma/client';
 import { z } from 'zod';
 
-export const db = new PrismaClient();
+export const db = new PrismaClient({ log: [{ emit: 'event', level: 'query' }] });
+/** Statement counter used by tests to prove list endpoints do not issue per-row queries. */
+export const queryStats = { count: 0 };
+db.$on('query', () => { queryStats.count++; });
 export type Tx = Prisma.TransactionClient;
 export type Actor = Omit<User, 'passwordHash'>;
 export class Problem extends Error {
+  retryAfter?: number;
   constructor(public status: number, public code: string, message: string) { super(message); }
 }
 export function requireThat(condition: unknown, status: number, code: string, message: string): asserts condition {

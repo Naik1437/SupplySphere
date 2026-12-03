@@ -1,0 +1,11 @@
+# Staging: production-like (HTTPS, secure cookies, restart policies, private data stores) on its own host and domain.
+# Apply on top of the production overlay:  -f compose.yaml -f compose.production.yaml -f compose.staging.yaml
+# Differences from production: Swagger UI is on by default and the synthetic demo seed may be run for rehearsals.
+# Never share an environment file, database or domain with production.
+services:
+  api:
+    environment:
+      ENABLE_DOCS: ${ENABLE_DOCS:-true}
+  seed:
+    environment:
+      ALLOW_DEMO_SEED: 'true'

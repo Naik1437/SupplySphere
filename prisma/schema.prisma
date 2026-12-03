@@ -21,12 +21,18 @@ model Plant {
   warehouses Warehouse[]
   departments Department[]
   suppliers Supplier[]
+  users User[]
+  boms BomVersion[]
 }
 model Department {
   id String @id
   plantId String
   name String
   plant Plant @relation(fields: [plantId], references: [id])
+  users User[]
+  orders PurchaseOrder[]
+  work WorkOrder[]
+  boms BomVersion[]
 }
 model Warehouse {
   id String @id
@@ -52,6 +58,7 @@ model Supplier {
   name String
   leadDays Int
   active Boolean @default(true)
+  webhookKeyVersion Int @default(1)
   plant Plant @relation(fields: [plantId], references: [id])
   orders PurchaseOrder[]
   users User[]
@@ -69,6 +76,8 @@ model User {
   supplierId String?
   approvalLimit Int @default(0)
   supplier Supplier? @relation(fields: [supplierId], references: [id])
+  plant Plant @relation(fields: [plantId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "user_plant_fk")
+  department Department @relation(fields: [departmentId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "user_department_fk")
   sessions Session[]
 }
 model Session {
@@ -111,6 +120,7 @@ model PurchaseOrder {
   createdAt DateTime @default(now())
   supplier Supplier @relation(fields: [supplierId], references: [id])
   warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+  department Department @relation(fields: [departmentId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "purchase_department_fk")
   lines PurchaseLine[]
   receipts Receipt[]
   @@index([warehouseId, departmentId, createdAt])
@@ -139,6 +149,7 @@ model Receipt {
   line PurchaseLine @relation(fields: [lineId], references: [id])
   lot Lot?
   @@index([orderId, receivedAt])
+  @@index([receivedAt(sort: Desc), id(sort: Desc)])
 }
 model Lot {
   id String @id @default(uuid())
@@ -157,6 +168,7 @@ model Lot {
   ledger Ledger[]
   @@index([itemId,binId,createdAt,id])
   @@index([binId,id])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
 }
 model Ledger {
   id String @id @default(uuid())
@@ -170,6 +182,7 @@ model Ledger {
   createdAt DateTime @default(now())
   lot Lot @relation(fields: [lotId], references: [id])
   @@index([lotId,createdAt])
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
 }
 model BomVersion {
   id String @id @default(uuid())
@@ -180,6 +193,8 @@ model BomVersion {
   minutesPerUnit Int
   createdAt DateTime @default(now())
   item Item @relation(fields: [itemId], references: [id])
+  plant Plant @relation(fields: [plantId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "bom_plant_fk")
+  department Department @relation(fields: [departmentId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "bom_department_fk")
   lines BomLine[]
   orders WorkOrder[]
   @@unique([plantId,departmentId,itemId,version])
@@ -205,7 +220,9 @@ model WorkOrder {
   createdAt DateTime @default(now())
   bom BomVersion @relation(fields: [bomId], references: [id])
   warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+  department Department @relation(fields: [departmentId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "work_department_fk")
   reservations Reservation[]
+  downtimes Downtime[]
   batch Batch?
   @@index([warehouseId,departmentId,createdAt])
 }
@@ -213,6 +230,7 @@ model Reservation {
   orderId String
   lotId String
   quantity Int
+  consumed Int @default(0)
   status String @default("HELD")
   order WorkOrder @relation(fields: [orderId], references: [id])
   lot Lot @relation(fields: [lotId], references: [id])
@@ -222,6 +240,8 @@ model Batch {
   id String @id @default(uuid())
   orderId String @unique
   quantity Int
+  scrap Int @default(0)
+  scrapReason String?
   status String @default("HOLD")
   createdAt DateTime @default(now())
   order WorkOrder @relation(fields: [orderId], references: [id])
@@ -271,4 +291,15 @@ model Audit {
   details Json
   createdAt DateTime @default(now())
   @@index([target,createdAt])
+}
+model Downtime {
+  id String @id @default(uuid())
+  orderId String
+  minutes Int
+  reason String
+  actorId String
+  createdAt DateTime @default(now())
+  order WorkOrder @relation(fields: [orderId], references: [id])
+  @@index([orderId,createdAt])
+  @@index([createdAt])
 }

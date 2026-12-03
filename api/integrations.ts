@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { parse } from 'csv-parse/sync';
 import { z } from 'zod';
-import { allow, audit, db, found, hash, id, requireThat, text, type Actor, type Tx } from './core';
+import { allow, audit, db, found, hash, id, Problem, requireThat, text, type Actor, type Tx } from './core';
 import { replaceSupplier, supplierInput } from './procurement';
 
 const row = supplierInput;
@@ -50,55 +50,119 @@ export function verifyCredential(secret: string | undefined, provided: string | 
   return Boolean(secret && secret.length >= 32 && provided && timingSafeEqual(Buffer.from(hash(secret)), Buffer.from(hash(provided))));
 }
 const supplierEvent = z.object({ id: z.uuid(), supplierId: id, leadDays: z.number().int().min(0).max(365) }).strict();
-export async function supplierWebhook(raw: Buffer, timestamp?: string, signature?: string) {
-  const key = process.env.SUPPLIER_WEBHOOK_SECRET;
+const signaturePattern = /^[a-f0-9]{64}$/;
+const SIGNATURE_WINDOW_SECONDS = 300;
+
+/** Per-supplier signing secret derived from the platform secret. Rotating bumps the supplier's version. */
+export function supplierWebhookKey(supplierId: string, version: number, master = process.env.SUPPLIER_WEBHOOK_SECRET) {
+  requireThat(master && master.length >= 32, 503, 'WEBHOOKS_NOT_CONFIGURED', 'Supplier webhooks are not configured.');
+  return createHmac('sha256', master).update('supplier-webhook:' + supplierId + ':v' + version).digest('hex');
+}
+export function signSupplierEvent(key: string, timestamp: string, raw: Buffer | string) {
+  return createHmac('sha256', key).update(timestamp + '.').update(raw).digest('hex');
+}
+export function signatureMatches(key: string, timestamp: string, raw: Buffer, signature: string) {
+  if (!signaturePattern.test(signature)) return false;
+  return timingSafeEqual(Buffer.from(signSupplierEvent(key, timestamp, raw), 'hex'), Buffer.from(signature, 'hex'));
+}
+export async function rotateWebhookKey(actor: Actor, supplierId: string) {
+  allow(actor, 'PROCUREMENT');
+  return db.$transaction(async tx => {
+    found(await tx.supplier.findFirst({ where: { id: supplierId, plantId: actor.plantId } }));
+    const supplier = await tx.supplier.update({ where: { id: supplierId }, data: { webhookKeyVersion: { increment: 1 } } });
+    await audit(tx, actor, 'WEBHOOK_KEY_ROTATED', supplierId, { version: supplier.webhookKeyVersion });
+    return { supplierId, version: supplier.webhookKeyVersion, secret: supplierWebhookKey(supplierId, supplier.webhookKeyVersion) };
+  });
+}
+/** Verifies the supplier-specific signature before any body is trusted, then applies the event once. */
+export async function supplierWebhook(raw: Buffer, supplierHeader?: string, timestamp?: string, signature?: string, now = Date.now()) {
   const signedAt = Number(timestamp);
-  requireThat(key && key.length >= 32 && Number.isSafeInteger(signedAt) && Math.abs(Date.now()/1000 - signedAt) < 300 && /^[a-f0-9]{64}$/.test(signature ?? ''), 401, 'SIGNATURE_REQUIRED', 'Supplier signature is absent or expired.');
-  const expected = createHmac('sha256', key).update(timestamp + '.').update(raw).digest();
-  requireThat(timingSafeEqual(expected, Buffer.from(signature!, 'hex')), 401, 'INVALID_SIGNATURE', 'Supplier signature is invalid.');
+  const claimed = id.safeParse(supplierHeader);
+  requireThat(claimed.success && timestamp && Number.isSafeInteger(signedAt) && Math.abs(now / 1000 - signedAt) < SIGNATURE_WINDOW_SECONDS && signaturePattern.test(signature ?? ''), 401, 'SIGNATURE_REQUIRED', 'Supplier identity, timestamp and signature are required.');
+  const supplier = await db.supplier.findFirst({ where: { id: claimed.data, active: true }, select: { id: true, webhookKeyVersion: true } });
+  // Unknown and mismatched suppliers fail identically so supplier IDs cannot be enumerated.
+  const key = supplierWebhookKey(supplier?.id ?? claimed.data!, supplier?.webhookKeyVersion ?? 0);
+  requireThat(signatureMatches(key, timestamp!, raw, signature!) && supplier, 401, 'INVALID_SIGNATURE', 'Supplier signature is invalid.');
   let data: unknown;
   try { data = JSON.parse(raw.toString('utf8')); } catch { requireThat(false, 400, 'INVALID_JSON', 'Invalid supplier event body.'); }
   const input = supplierEvent.parse(data);
+  requireThat(input.supplierId === supplier.id, 403, 'SUPPLIER_SCOPE', 'This credential cannot update this supplier.');
   const fingerprint = hash(JSON.stringify(input));
   return db.$transaction(async tx => {
-    const op = 'supplier-webhook.' + input.id;
+    const op = 'supplier-webhook.' + supplier.id + '.' + input.id;
     const inserted = await tx.$executeRaw`INSERT INTO "Operation" ("key","fingerprint") VALUES (${op},${fingerprint}) ON CONFLICT DO NOTHING`;
     if (!inserted) {
       const original = await tx.operation.findUniqueOrThrow({ where: { key: op } });
       requireThat(original.fingerprint === fingerprint, 409, 'WEBHOOK_CONFLICT', 'Event ID was used for different data.');
       return { duplicate: true };
     }
-    const tenant = process.env.SUPPLIER_WEBHOOK_SUPPLIER_ID;
-    requireThat(tenant === input.supplierId, 403, 'SUPPLIER_SCOPE', 'This credential cannot update this supplier.');
-    await tx.supplier.update({ where: { id: input.supplierId }, data: { leadDays: input.leadDays } });
+    await tx.supplier.update({ where: { id: supplier.id }, data: { leadDays: input.leadDays } });
+    await audit(tx, { id: 'supplier:' + supplier.id } as Actor, 'SUPPLIER_EVENT_APPLIED', supplier.id, { eventId: input.id, leadDays: input.leadDays });
     return { duplicate: false };
   });
 }
-async function getIntegration(url: string, headers: Record<string,string>) {
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const response = await fetch(url, { headers, signal: AbortSignal.timeout(2500), redirect: 'error' });
-      if (response.ok) return await response.json();
-      if (response.status < 500 && response.status !== 429) break;
-    } catch {}
-    if (!attempt) await new Promise(resolve => setTimeout(resolve, 150));
+
+export type ProviderOptions = { attempts?: number; timeoutMs?: number; baseDelayMs?: number; maxBytes?: number; method?: 'GET' | 'POST'; body?: string };
+type Attempt = { value: unknown } | { transient: Problem; wait?: number };
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+function retryAfterMs(header: string | null, cap: number) {
+  const seconds = Number(header);
+  return header !== null && Number.isFinite(seconds) && seconds >= 0 ? Math.min(seconds * 1000, cap) : undefined;
+}
+async function attemptOnce(provider: string, url: string, headers: Record<string, string>, o: Required<Pick<ProviderOptions, 'timeoutMs' | 'maxBytes' | 'method'>> & Pick<ProviderOptions, 'body'>): Promise<Attempt> {
+  let response: Response;
+  let text = '';
+  try {
+    response = await fetch(url, { method: o.method, headers, body: o.body, signal: AbortSignal.timeout(o.timeoutMs), redirect: 'error' });
+    if (response.ok) text = await response.text();
+    else await response.body?.cancel();
+  } catch (error) {
+    const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
+    return { transient: timedOut ? new Problem(504, 'INTEGRATION_TIMEOUT', provider + ' did not answer in time.') : new Problem(502, 'INTEGRATION_UNAVAILABLE', provider + ' could not be reached.') };
   }
-  requireThat(false, 502, 'INTEGRATION_UNAVAILABLE', 'Provider request could not be completed.');
+  if (response.ok) {
+    requireThat(text.length <= o.maxBytes, 502, 'INTEGRATION_BAD_RESPONSE', provider + ' returned an oversized response.');
+    try { return { value: JSON.parse(text) as unknown }; } catch { throw new Problem(502, 'INTEGRATION_BAD_RESPONSE', provider + ' returned an unreadable response.'); }
+  }
+  if (response.status === 404) throw new Problem(404, 'INTEGRATION_NOT_FOUND', provider + ' does not know this record.');
+  if (response.status === 401 || response.status === 403) throw new Problem(502, 'INTEGRATION_AUTH_FAILED', provider + ' rejected the service credential.');
+  if (response.status === 429) return { transient: new Problem(503, 'INTEGRATION_RATE_LIMITED', provider + ' is rate limiting requests.'), wait: retryAfterMs(response.headers.get('retry-after'), 2000) };
+  if (response.status >= 500) return { transient: new Problem(502, 'INTEGRATION_UNAVAILABLE', provider + ' is temporarily failing.') };
+  throw new Problem(502, 'INTEGRATION_REJECTED', provider + ' rejected the request.');
+}
+/**
+ * Bounded HTTP call to an external provider. Only transient failures (network error, timeout, 5xx, 429) are retried,
+ * so callers must enable retries only for idempotent or pure requests. Errors never echo URLs, headers or bodies.
+ */
+export async function callProvider(provider: string, url: string, headers: Record<string, string>, options: ProviderOptions = {}) {
+  const { attempts = 2, timeoutMs = 2500, baseDelayMs = 150, maxBytes = 65536, method = 'GET', body } = options;
+  let failure = new Problem(502, 'INTEGRATION_UNAVAILABLE', provider + ' could not be reached.');
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const result = await attemptOnce(provider, url, headers, { timeoutMs, maxBytes, method, body });
+    if ('value' in result) return result.value;
+    failure = result.transient;
+    console.error(JSON.stringify({ event: 'integration_attempt_failed', provider, attempt, code: failure.code }));
+    if (attempt < attempts) await sleep(result.wait ?? baseDelayMs * 2 ** (attempt - 1) + Math.floor(Math.random() * baseDelayMs));
+  }
+  throw failure;
 }
 export async function mockSupplier(actor: Actor, supplierId: string, requestId: string) {
   allow(actor, 'PROCUREMENT');
   found(await db.supplier.findFirst({ where: { id: supplierId, plantId: actor.plantId } }));
-  const result = await getIntegration((process.env.SUPPLIER_MOCK_URL ?? 'http://127.0.0.1:4115') + '/internal/supplier-mock/' + encodeURIComponent(supplierId), { 'x-service-token': process.env.SERVICE_TOKEN ?? '', 'x-request-id': requestId });
-  return z.object({ supplierId: id, leadDays: z.number().int(), mode: z.literal('supplier-mock') }).parse(result);
+  const result = await callProvider('Supplier API', (process.env.SUPPLIER_MOCK_URL ?? 'http://127.0.0.1:4115') + '/internal/supplier-mock/' + encodeURIComponent(supplierId), { 'x-service-token': process.env.SERVICE_TOKEN ?? '', 'x-request-id': requestId });
+  const parsed = z.object({ supplierId: id, leadDays: z.number().int(), mode: z.literal('supplier-mock') }).safeParse(result);
+  requireThat(parsed.success, 502, 'INTEGRATION_BAD_RESPONSE', 'Supplier API returned an unexpected response.');
+  return parsed.data;
 }
 export async function shippingSandbox(actor: Actor, trackerId: string) {
   allow(actor, 'WAREHOUSE');
   const key = process.env.EASYPOST_TEST_API_KEY;
   requireThat(key?.startsWith('EZTK'), 503, 'SANDBOX_NOT_CONFIGURED', 'An authorized EasyPost test key is required.');
   requireThat(/^trk_[a-zA-Z0-9]+$/.test(trackerId), 422, 'INVALID_TRACKER', 'Enter an EasyPost test tracker ID.');
-  const result = await getIntegration('https://api.easypost.com/v2/trackers/' + trackerId, { authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') });
-  requireThat(result.mode === 'test', 502, 'INVALID_PROVIDER_MODE', 'Provider response was not in test mode.');
-  return { id: String(result.id), status: String(result.status), mode: 'test' };
+  const result = z.object({ id: z.string(), status: z.string(), mode: z.string() }).safeParse(await callProvider('Shipping provider', 'https://api.easypost.com/v2/trackers/' + trackerId, { authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') }));
+  requireThat(result.success, 502, 'INTEGRATION_BAD_RESPONSE', 'Shipping provider returned an unexpected tracker.');
+  requireThat(result.data.mode === 'test', 502, 'INVALID_PROVIDER_MODE', 'Provider response was not in test mode.');
+  return { id: result.data.id, status: result.data.status, mode: 'test' };
 }
 export async function retryJob(tx: Tx, actor: Actor, jobId: string) {
   allow(actor, 'FINANCE');

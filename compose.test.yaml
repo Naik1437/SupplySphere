@@ -1,4 +1,12 @@
+# Test image: full dependency set plus the suites, tagged separately so it never replaces the lean runtime image.
+# Run with --build so the suites in the image match the working tree.
 services:
   api:
+    image: supplysphere-api-test
+    build:
+      target: test
+    read_only: false
     environment:
       DEMO_PASSWORD: ${DEMO_PASSWORD:?run scripts/init-env.mjs}
+      IP_RATE_LIMIT: '100000'
+      MUTATION_RATE_LIMIT: '100000'

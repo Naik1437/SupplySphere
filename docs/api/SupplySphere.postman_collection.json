@@ -76,6 +76,58 @@
       }
     },
     {
+      "name": "Rotate supplier webhook key",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"operationKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"correlation identifier\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+              "pm.test(\"secret is shown once\", () => pm.expect(pm.response.json().data.secret).to.match(/^[a-f0-9]{64}$/));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/suppliers/NORTHSTAR/webhook-key/rotate",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "Create a purchase order",
       "event": [
         {
@@ -505,7 +557,8 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"correlation identifier\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));"
+              "pm.test(\"correlation identifier\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+              "pm.test(\"typed planning result\", () => { const d = pm.response.json().data; pm.expect(d.materials).to.be.an(\"array\"); pm.expect(d.forecast.method).to.equal(\"moving-average-3\"); pm.expect(d.needByDay).to.equal(1); });"
             ]
           }
         }
@@ -525,7 +578,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"bomId\": \"PUMP-BOM-2\",\n  \"warehouseId\": \"PUN-RAW\",\n  \"units\": 2,\n  \"availableMinutes\": 480\n}",
+          "raw": "{\n  \"bomId\": \"PUMP-BOM-2\",\n  \"warehouseId\": \"PUN-RAW\",\n  \"units\": 2,\n  \"availableMinutes\": 480,\n  \"needByDay\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -724,7 +777,7 @@
       }
     },
     {
-      "name": "Issue raw material",
+      "name": "Issue raw material with actual quantities",
       "event": [
         {
           "listen": "prerequest",
@@ -741,7 +794,8 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"correlation identifier\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));"
+              "pm.test(\"correlation identifier\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+              "pm.test(\"work order consumed\", () => pm.expect(pm.response.json().data.status).to.equal(\"CONSUMED\"));"
             ]
           }
         }
@@ -765,7 +819,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{}",
+          "raw": "{\n  \"actuals\": [\n    {\n      \"itemId\": \"AL-001\",\n      \"quantity\": 1590\n    },\n    {\n      \"itemId\": \"BR-021\",\n      \"quantity\": 4\n    }\n  ]\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -810,6 +864,58 @@
       }
     },
     {
+      "name": "Log downtime with a reason",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set(\"operationKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"correlation identifier\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+              "pm.test(\"downtime recorded\", () => pm.expect(pm.response.json().data.downtimeMin).to.be.at.least(5));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/work-orders/{{workId}}/downtime",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{operationKey}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"minutes\": 5,\n  \"reason\": \"Postman changeover\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
       "name": "Receive finished batch",
       "event": [
         {
@@ -828,7 +934,8 @@
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
               "pm.test(\"correlation identifier\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
-              "pm.collectionVariables.set(\"batchId\", pm.response.json().data.id);"
+              "pm.collectionVariables.set(\"batchId\", pm.response.json().data.id);",
+              "pm.test(\"new output starts on hold\", () => pm.expect(pm.response.json().data.status).to.equal(\"HOLD\"));"
             ]
           }
         }
@@ -852,7 +959,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"binId\": \"FG-B1\",\n  \"quantity\": 2\n}",
+          "raw": "{\n  \"binId\": \"FG-B1\",\n  \"quantity\": 2,\n  \"scrap\": 0\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -1153,7 +1260,8 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-              "pm.test(\"correlation identifier\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));"
+              "pm.test(\"correlation identifier\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+              "pm.test(\"analytics scope\", () => { const d = pm.response.json().data; pm.expect(d.scope.truncated).to.equal(false); pm.expect(d.downtime.byReason).to.be.an(\"array\"); });"
             ]
           }
         }
@@ -1161,6 +1269,32 @@
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/api/v1/analytics",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Operations analytics for a window",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"correlation identifier\", () => pm.expect(pm.response.headers.get(\"X-Request-Id\")).to.be.a(\"string\"));",
+              "pm.test(\"window echoed\", () => pm.expect(pm.response.json().data.scope.from).to.equal(\"2020-01-01T00:00:00.000Z\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/analytics?from=2020-01-01T00%3A00%3A00.000Z",
         "header": [
           {
             "key": "Authorization",

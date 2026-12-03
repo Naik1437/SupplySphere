@@ -31,6 +31,7 @@ const collection = {
   variable:[{key:'baseUrl',value:'http://127.0.0.1:8115'},{key:'demoPassword',value:''}],
   item:[
     login('procurement'),get('Supplier catalog','/suppliers'),
+    post('Rotate supplier webhook key','/suppliers/NORTHSTAR/webhook-key/rotate',{},['pm.test("secret is shown once", () => pm.expect(pm.response.json().data.secret).to.match(/^[a-f0-9]{64}$/));']),
     { ...post('Create a purchase order','/purchase-orders',{supplierId:'NORTHSTAR',warehouseId:'PUN-RAW',dueAt:'{{arrival}}',lines:[{itemId:'BR-021',quantity:7,unitCostPaise:12300}]},[
       output('purchaseId','pm.response.json().data.id'),output('lineId','pm.response.json().data.lines[0].id')
     ]), event:[
@@ -41,16 +42,18 @@ const collection = {
     login('supplier'),post('Acknowledge purchase order','/purchase-orders/{{purchaseId}}/acknowledge',{}),
     login('warehouse'),post('Receive purchase line','/receipts',{orderId:'{{purchaseId}}',lineId:'{{lineId}}',binId:'RAW-A1',quantity:7}),
     get('Inventory','/inventory'),get('Ledger','/ledger'),
-    login('planner'),get('BOM revisions','/boms'),item('Run scoped MRP','POST','/planning',{bomId:'PUMP-BOM-2',warehouseId:'PUN-RAW',units:2,availableMinutes:480}),
+    login('planner'),get('BOM revisions','/boms'),item('Run scoped MRP','POST','/planning',{bomId:'PUMP-BOM-2',warehouseId:'PUN-RAW',units:2,availableMinutes:480,needByDay:1},['pm.test("typed planning result", () => { const d = pm.response.json().data; pm.expect(d.materials).to.be.an("array"); pm.expect(d.forecast.method).to.equal("moving-average-3"); pm.expect(d.needByDay).to.equal(1); });']),
     post('Create work order','/work-orders',{bomId:'PUMP-BOM-2',warehouseId:'PUN-RAW',quantity:2},[output('workId','pm.response.json().data.id')]),
     post('Reserve raw material','/work-orders/{{workId}}/reserve',{}),
     post('Release work order','/work-orders/{{workId}}/release',{}),
-    login('warehouse'),post('Issue raw material','/work-orders/{{workId}}/consume',{}),
-    login('planner'),post('Receive finished batch','/work-orders/{{workId}}/output',{binId:'FG-B1',quantity:2},[output('batchId','pm.response.json().data.id')]),
+    login('warehouse'),post('Issue raw material with actual quantities','/work-orders/{{workId}}/consume',{actuals:[{itemId:'AL-001',quantity:1590},{itemId:'BR-021',quantity:4}]},['pm.test("work order consumed", () => pm.expect(pm.response.json().data.status).to.equal("CONSUMED"));']),
+    login('planner'),post('Log downtime with a reason','/work-orders/{{workId}}/downtime',{minutes:5,reason:'Postman changeover'},['pm.test("downtime recorded", () => pm.expect(pm.response.json().data.downtimeMin).to.be.at.least(5));']),
+    post('Receive finished batch','/work-orders/{{workId}}/output',{binId:'FG-B1',quantity:2,scrap:0},[output('batchId','pm.response.json().data.id'),'pm.test("new output starts on hold", () => pm.expect(pm.response.json().data.status).to.equal("HOLD"));']),
     login('quality'),post('Inspect batch','/batches/{{batchId}}/inspections',{result:'PASS',notes:'Synthetic dimensional check'}),
     post('Release batch','/batches/{{batchId}}/release',{reason:'Final inspection passed'}),
     login('warehouse'),post('Dispatch batch','/batches/{{batchId}}/dispatch',{destination:'Synthetic customer'}),get('Trace finished batch','/batches/{{batchId}}/trace'),
-    login('finance'),get('Operations analytics','/analytics')
+    login('finance'),get('Operations analytics','/analytics',['pm.test("analytics scope", () => { const d = pm.response.json().data; pm.expect(d.scope.truncated).to.equal(false); pm.expect(d.downtime.byReason).to.be.an("array"); });']),
+    get('Operations analytics for a window','/analytics?from=2020-01-01T00%3A00%3A00.000Z',['pm.test("window echoed", () => pm.expect(pm.response.json().data.scope.from).to.equal("2020-01-01T00:00:00.000Z"));'])
   ]
 };
 writeFileSync(destination+'/openapi.json',JSON.stringify(openapi,null,2)+'\n');

@@ -200,20 +200,37 @@ describe.sequential('Project 15 PostgreSQL acceptance', () => {
     expect((await post('procurement','/integrations/suppliers/import',{format:'edi',content:'SUP|'+supplier+'|Updated Example|7'})).status).toBe(200);
     expect((await from('procurement','/integrations/suppliers/export?format=edi')).body.data.content).toContain('SUP|'+supplier+'|Updated Example|7');
     expect((await from('procurement','/integrations/suppliers/export?format=csv')).body.data.content).toContain('"'+supplier+'","Updated Example",7');
-    const key=process.env.SUPPLIER_WEBHOOK_SECRET!;
+    const rotated=await post('procurement','/suppliers/'+supplier+'/webhook-key/rotate',{},undefined);
+    expect(rotated.status,JSON.stringify(rotated.body)).toBe(200);
+    expect(rotated.body.data).toMatchObject({supplierId:supplier,version:2});
+    const key=rotated.body.data.secret as string;
     const ts=String(Math.floor(Date.now()/1000));
-    const event={id:randomUUID(),supplierId:'NORTHSTAR',leadDays:10};
-    function webhook(value:object,signature?:string) {
+    const event={id:randomUUID(),supplierId:supplier,leadDays:10};
+    function webhook(value:object,options:{signature?:string;supplier?:string|null;key?:string;timestamp?:string}={}) {
       const body=JSON.stringify(value);
-      return root.post(api+'/webhooks/supplier').type('json').set('x-supplier-timestamp',ts)
-        .set('x-supplier-signature',signature??createHmac('sha256',key).update(ts+'.'+body).digest('hex')).send(body);
+      const stamp=options.timestamp??ts;
+      const request_=root.post(api+'/webhooks/supplier').type('json').set('x-supplier-timestamp',stamp)
+        .set('x-supplier-signature',options.signature??createHmac('sha256',options.key??key).update(stamp+'.'+body).digest('hex'));
+      return (options.supplier===null?request_:request_.set('x-supplier-id',options.supplier??supplier)).send(body);
     }
-    expect((await webhook(event,'0'.repeat(64))).status).toBe(401);
+    expect((await webhook(event,{signature:'0'.repeat(64)})).status).toBe(401);
+    expect((await webhook(event,{supplier:null})).status).toBe(401);
+    expect((await webhook(event,{supplier:'NO-SUCH-SUPPLIER'})).status).toBe(401);
+    expect((await webhook(event,{key:'f'.repeat(64)})).status).toBe(401);
+    expect((await webhook(event,{timestamp:String(Math.floor(Date.now()/1000)-3600)})).status).toBe(401);
     expect((await webhook({...event,supplierId:'MERIDIAN'})).status).toBe(403);
     expect((await webhook(event)).body.data.duplicate).toBe(false);
     expect((await webhook(event)).body.data.duplicate).toBe(true);
     expect((await webhook({...event,leadDays:11})).status).toBe(409);
     await webhook({...event,id:randomUUID(),leadDays:5}).expect(200);
+    expect(await db.supplier.findUniqueOrThrow({where:{id:supplier}})).toMatchObject({leadDays:5,webhookKeyVersion:2});
+    expect(await db.audit.count({where:{target:supplier,action:'SUPPLIER_EVENT_APPLIED'}})).toBe(2);
+    expect(await db.audit.count({where:{target:supplier,action:'WEBHOOK_KEY_ROTATED'}})).toBe(1);
+    const again=await post('procurement','/suppliers/'+supplier+'/webhook-key/rotate',{},undefined);
+    expect(again.body.data.version).toBe(3);
+    expect((await webhook({...event,id:randomUUID()})).status).toBe(401);
+    expect((await post('quality','/suppliers/'+supplier+'/webhook-key/rotate')).status).toBe(403);
+    expect((await post('procurement','/suppliers/SOUTHSTEEL/webhook-key/rotate')).status).toBe(404);
   });
   it('processes persisted jobs exactly once and serves documentation', async () => {
     for(let i=0;i<30;i++) {

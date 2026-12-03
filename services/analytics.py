@@ -1,8 +1,9 @@
 from collections import defaultdict
-from datetime import datetime
 from typing import Annotated
+
 from fastapi import Depends, FastAPI
 from pydantic import AwareDatetime, Field
+
 from .common import Input, internal
 
 app = FastAPI(title="SupplySphere Operations Analytics")
@@ -24,6 +25,11 @@ class Work(Input):
     output: Count | None
     dispatched: bool
     downtimeMin: Count
+    scrap: Count = 0
+
+class DowntimeEvent(Input):
+    reason: Annotated[str, Field(min_length=1, max_length=500)]
+    minutes: Count
 
 class Receipts(Input):
     rows: Annotated[list[Receipt], Field(max_length=10000)]
@@ -35,6 +41,9 @@ class Lots(Input):
 class WorkRows(Input):
     rows: Annotated[list[Work], Field(max_length=10000)]
 
+class DowntimeRows(WorkRows):
+    events: Annotated[list[DowntimeEvent], Field(max_length=10000)] = []
+
 def percentage(numerator: int, denominator: int):
     return round(100 * numerator / denominator, 2) if denominator else None
 
@@ -44,14 +53,17 @@ def health():
 
 @app.post("/v1/supplier-performance", dependencies=[Depends(internal)])
 def suppliers(data: Receipts):
-    totals = defaultdict(lambda: [0, 0, 0])
+    totals = defaultdict(lambda: [0, 0, 0, 0, 0])
     for row in data.rows:
         total = totals[row.supplierId]
         total[0] += row.quantity
         total[1] += row.quantity if row.receivedAt <= row.dueAt else 0
         total[2] += row.quantity if row.accepted else 0
+        total[3] += max(0, (row.receivedAt - row.dueAt).days)
+        total[4] += 1
     return [{"supplierId": key, "receivedUnits": a, "onTimePercent": percentage(b, a),
-             "acceptedPercent": percentage(c, a)} for key, (a, b, c) in sorted(totals.items())]
+             "acceptedPercent": percentage(c, a), "receipts": n,
+             "averageDelayDays": round(delay / n, 2)} for key, (a, b, c, delay, n) in sorted(totals.items())]
 
 @app.post("/v1/inventory-aging", dependencies=[Depends(internal)])
 def aging(data: Lots):
@@ -67,14 +79,23 @@ def production(data: WorkRows):
     complete = [row for row in data.rows if row.output is not None]
     planned = sum(row.quantity for row in complete)
     actual = sum(row.output or 0 for row in complete)
-    return {"planned": planned, "output": actual, "yieldPercent": percentage(actual, planned)}
+    scrap = sum(row.scrap for row in complete)
+    return {"planned": planned, "output": actual, "yieldPercent": percentage(actual, planned),
+            "scrap": scrap, "scrapPercent": percentage(scrap, actual + scrap)}
 
 @app.post("/v1/fulfillment", dependencies=[Depends(internal)])
 def fulfillment(data: WorkRows):
     shipped = sum(row.dispatched for row in data.rows)
-    return {"orders": len(data.rows), "shipped": shipped, "fulfillmentPercent": percentage(shipped, len(data.rows))}
+    return {"orders": len(data.rows), "shipped": shipped, "open": len(data.rows) - shipped,
+            "fulfillmentPercent": percentage(shipped, len(data.rows))}
 
 @app.post("/v1/downtime", dependencies=[Depends(internal)])
-def downtime(data: WorkRows):
+def downtime(data: DowntimeRows):
     total = sum(row.downtimeMin for row in data.rows)
-    return {"downtimeMinutes": total, "affectedOrders": sum(row.downtimeMin > 0 for row in data.rows)}
+    reasons = defaultdict(lambda: [0, 0])
+    for event in data.events:
+        reasons[event.reason.strip().lower()][0] += event.minutes
+        reasons[event.reason.strip().lower()][1] += 1
+    by_reason = [{"reason": key, "minutes": minutes, "events": count}
+                 for key, (minutes, count) in sorted(reasons.items(), key=lambda kv: (-kv[1][0], kv[0]))]
+    return {"downtimeMinutes": total, "affectedOrders": sum(row.downtimeMin > 0 for row in data.rows), "byReason": by_reason}

@@ -2,6 +2,7 @@ import { Queue, Worker } from 'bullmq';
 import Redis from 'ioredis';
 import { writeFile } from 'node:fs/promises';
 import { db } from './core';
+import { createShutdown } from './lifecycle';
 
 const connection = new Redis(process.env.REDIS_URL ?? 'redis://127.0.0.1:6379', { maxRetriesPerRequest: null });
 const name = 'operations';
@@ -51,10 +52,9 @@ await worker.waitUntilReady();
 await publish();
 const interval = setInterval(publish, 800);
 console.log(JSON.stringify({ event: 'worker_ready' }));
-for (const signal of ['SIGINT','SIGTERM']) process.once(signal, async () => {
-  clearInterval(interval);
-  await worker.close();
-  await queue.close();
-  await connection.quit();
-  await db.$disconnect();
+// worker.close() waits for jobs already running to finish before the connections are released.
+const shutdown = createShutdown({
+  closers: [async () => { clearInterval(interval); }, () => worker.close(), () => queue.close(), () => connection.quit(), () => db.$disconnect()],
+  timeoutMs: Number(process.env.SHUTDOWN_TIMEOUT_MS ?? 20000)
 });
+for (const signal of ['SIGINT','SIGTERM']) process.once(signal, () => { void shutdown(signal); });

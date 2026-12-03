@@ -3,27 +3,30 @@ export interface Session { accessToken: string; user: { id: string; name: string
 export interface Item { id: string; name: string; kind: string; baseUnit: string; conversions: {unit: string; multiplier: string}[] }
 export interface Bin { id: string; name: string; warehouseId: string }
 export interface Catalog { plantId: string; departmentId: string; items: Item[]; warehouses: {id: string; name: string; bins: Bin[]}[] }
-export interface Supplier { id: string; name: string; leadDays: number }
+export interface Supplier { id: string; name: string; leadDays: number; webhookKeyVersion?: number }
 export interface Line { id: string; itemId: string; item: Item; quantity: number; received: number; unitCostPaise: number }
 export interface Order { id: string; supplier: Supplier; warehouseId: string; dueAt: string; lines: Line[]; status: string }
 export interface Lot { id: string; item: Item; bin: Bin; onHand: number; reserved: number; batch?: { status: string } }
 export interface Ledger { id: string; lotId: string; type: string; quantityDelta: number; reservedDelta: number; createdAt: string; reason?: string }
 export interface Receipt { id: string; quantity: number; accepted: boolean; receivedAt: string; orderId: string; line: Line }
 export interface Bom { id: string; item: Item; version: number; minutesPerUnit: number; lines: {item: Item; quantity: string; unit: string; basePerUnit: number}[] }
-export interface Work { id: string; bom: Bom; quantity: number; warehouseId: string; status: string; downtimeMin: number }
-export interface Batch { id: string; order: Work; quantity: number; status: string; inspections: {id: string; result: string; notes: string}[]; shipment?: {destination:string}; lot?: {id:string} }
+export interface Work { id: string; bom: Bom; quantity: number; warehouseId: string; status: string; downtimeMin: number; reservations?: { lotId: string; quantity: number; consumed: number; status: string }[] }
+export interface Batch { id: string; order: Work; quantity: number; scrap: number; scrapReason?: string|null; status: string; inspections: {id: string; result: string; notes: string}[]; shipment?: {destination:string}; lot?: {id:string} }
 export interface Job { id:string; kind:string; status:string; createdAt:string }
+export interface PlanMaterial { itemId: string; gross: number; available: number; incoming: number; shortage: number; reorderPoint: number; belowReorderPoint: boolean; coverDays: number|null; firstCoveredDay: number|null; suggestedOrder: { quantity: number; orderByDay: number; lateByDays: number }|null }
 export interface Plan {
-  materials: { itemId: string; gross: number; available: number; incoming: number; shortage: number; reorderPoint: number }[];
-  nextPeriodForecast: number|null; requiredMinutes: number; availableMinutes: number;
-  capacityShortfallMinutes: number; assumptions: string[];
+  materials: PlanMaterial[];
+  nextPeriodForecast: number|null; forecast: { method: string; value: number|null; trendValue: number|null; periodsUsed: number; backtestMapePercent: number|null };
+  requiredMinutes: number; availableMinutes: number; capacityShortfallMinutes: number;
+  capacityUtilizationPercent: number|null; maxUnitsInCapacity: number; needByDay: number; assumptions: string[];
 }
 export interface Analytics {
-  supplierPerformance: {supplierId:string;receivedUnits:number;onTimePercent:number|null;acceptedPercent:number|null}[];
+  supplierPerformance: {supplierId:string;receivedUnits:number;onTimePercent:number|null;acceptedPercent:number|null;receipts:number;averageDelayDays:number}[];
   inventoryAging: Record<string,number>;
-  productionYield: {planned:number;output:number;yieldPercent:number|null};
-  fulfillment: {orders:number;shipped:number;fulfillmentPercent:number|null};
-  downtime: {downtimeMinutes:number;affectedOrders:number};
+  productionYield: {planned:number;output:number;yieldPercent:number|null;scrap:number;scrapPercent:number|null};
+  fulfillment: {orders:number;shipped:number;open:number;fulfillmentPercent:number|null};
+  downtime: {downtimeMinutes:number;affectedOrders:number;byReason:{reason:string;minutes:number;events:number}[]};
+  scope: { from: string|null; to: string|null; maxRecordsPerMetric: number; truncated: boolean };
 }
 export class ApiError extends Error {
   constructor(public status: number, message: string, public requestId?:string) { super(message); }

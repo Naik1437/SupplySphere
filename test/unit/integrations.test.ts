@@ -1,0 +1,144 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { callProvider, parseSuppliers, shippingSandbox, signatureMatches, signSupplierEvent, supplierWebhookKey, verifyCredential } from '../../api/integrations';
+
+const master = 'm'.repeat(40);
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
+
+describe('supplier webhook signing', () => {
+  it('derives a distinct secret per supplier and per key version', () => {
+    const a = supplierWebhookKey('NORTHSTAR', 1, master);
+    expect(a).toMatch(/^[a-f0-9]{64}$/);
+    expect(a).toBe(supplierWebhookKey('NORTHSTAR', 1, master));
+    expect(a).not.toBe(supplierWebhookKey('MERIDIAN', 1, master));
+    expect(a).not.toBe(supplierWebhookKey('NORTHSTAR', 2, master));
+    expect(a).not.toBe(supplierWebhookKey('NORTHSTAR', 1, 'n'.repeat(40)));
+  });
+  it('refuses to derive keys without a strong platform secret', () => {
+    expect(() => supplierWebhookKey('NORTHSTAR', 1, 'short')).toThrowError(expect.objectContaining({ status: 503 }));
+  });
+  it('accepts only the exact signature over timestamp and raw body', () => {
+    const key = supplierWebhookKey('NORTHSTAR', 1, master);
+    const body = Buffer.from('{"id":"x"}');
+    const signature = signSupplierEvent(key, '1700000000', body);
+    expect(signatureMatches(key, '1700000000', body, signature)).toBe(true);
+    expect(signatureMatches(key, '1700000001', body, signature)).toBe(false);
+    expect(signatureMatches(key, '1700000000', Buffer.from('{"id":"y"}'), signature)).toBe(false);
+    expect(signatureMatches(supplierWebhookKey('MERIDIAN', 1, master), '1700000000', body, signature)).toBe(false);
+    for (const bad of ['', 'zz', signature.slice(1), signature.toUpperCase(), signature + '0']) expect(signatureMatches(key, '1700000000', body, bad)).toBe(false);
+  });
+});
+describe('service credentials', () => {
+  it('compares in constant time and requires long secrets', () => {
+    const secret = 's'.repeat(32);
+    expect(verifyCredential(secret, secret)).toBe(true);
+    expect(verifyCredential(secret, 'x'.repeat(32))).toBe(false);
+    expect(verifyCredential(secret, undefined)).toBe(false);
+    expect(verifyCredential('short', 'short')).toBe(false);
+    expect(verifyCredential(undefined, 'anything')).toBe(false);
+  });
+});
+describe('supplier exchange parsing', () => {
+  it('parses CSV and EDI segments to the same records', () => {
+    const csv = parseSuppliers({ format: 'csv', content: 'id,name,leadDays\nS-1,"Acme, Inc",5' });
+    const edi = parseSuppliers({ format: 'edi', content: 'SUP|S-1|Acme, Inc|5' });
+    expect(csv).toEqual(edi);
+    expect(csv).toEqual([{ id: 'S-1', name: 'Acme, Inc', leadDays: 5 }]);
+  });
+  it.each([
+    ['wrong header', 'csv', 'id,name\nS-1,A'],
+    ['spreadsheet formula name', 'csv', 'id,name,leadDays\nS-1,=cmd|x,5'],
+    ['negative lead time', 'csv', 'id,name,leadDays\nS-1,Acme,-2'],
+    ['duplicate ids', 'csv', 'id,name,leadDays\nS-1,A,1\nS-1,B,2'],
+    ['bad segment', 'edi', 'XXX|S-1|Acme|5'],
+    ['lowercase id', 'edi', 'SUP|s-1|Acme|5']
+  ] as const)('rejects %s with a validation error', (_name, format, content) => {
+    expect(() => parseSuppliers({ format, content })).toThrow();
+  });
+});
+describe('provider calls', () => {
+  const fast = { baseDelayMs: 1, timeoutMs: 200 };
+  beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}); });
+  it('returns parsed JSON on success without retrying', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ ok: 1 }));
+    expect(await callProvider('P', 'http://x.test/a', {}, fast)).toEqual({ ok: 1 });
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+  it('retries a transient 5xx once and then succeeds', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(json({}, 503)).mockResolvedValueOnce(json({ ok: 2 }));
+    expect(await callProvider('P', 'http://x.test/a', {}, fast)).toEqual({ ok: 2 });
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+  it('maps persistent 5xx to 502 after the bounded attempts', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({}, 500));
+    await expect(callProvider('P', 'http://x.test/a', {}, { ...fast, attempts: 3 })).rejects.toMatchObject({ status: 502, code: 'INTEGRATION_UNAVAILABLE' });
+    expect(spy).toHaveBeenCalledTimes(3);
+  });
+  it('does not retry client errors', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({}, 422));
+    await expect(callProvider('P', 'http://x.test/a', {}, fast)).rejects.toMatchObject({ status: 502, code: 'INTEGRATION_REJECTED' });
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+  it.each([[404, 404, 'INTEGRATION_NOT_FOUND'], [401, 502, 'INTEGRATION_AUTH_FAILED'], [403, 502, 'INTEGRATION_AUTH_FAILED']])('maps provider %i to %i %s without retry', async (upstream, status, code) => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({}, upstream));
+    await expect(callProvider('P', 'http://x.test/a', {}, fast)).rejects.toMatchObject({ status, code });
+    expect(spy).toHaveBeenCalledTimes(1);
+  });
+  it('honours Retry-After on 429 and reports rate limiting when it persists', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({}, 429, { 'retry-after': '0' }));
+    await expect(callProvider('P', 'http://x.test/a', {}, fast)).rejects.toMatchObject({ status: 503, code: 'INTEGRATION_RATE_LIMITED' });
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+  it('reports a timeout distinctly from an unreachable provider', async () => {
+    const slow = Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(slow);
+    await expect(callProvider('P', 'http://x.test/a', {}, fast)).rejects.toMatchObject({ status: 504, code: 'INTEGRATION_TIMEOUT' });
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+    await expect(callProvider('P', 'http://x.test/a', {}, fast)).rejects.toMatchObject({ status: 502, code: 'INTEGRATION_UNAVAILABLE' });
+  });
+  it('really aborts a hung request at the timeout', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(init.signal!.reason))));
+    const started = Date.now();
+    await expect(callProvider('P', 'http://x.test/a', {}, { baseDelayMs: 1, timeoutMs: 40, attempts: 2 })).rejects.toMatchObject({ code: 'INTEGRATION_TIMEOUT' });
+    expect(Date.now() - started).toBeLessThan(1500);
+  });
+  it('rejects unreadable and oversized bodies without leaking them', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementationOnce(async () => new Response('<html>secret</html>'));
+    await expect(callProvider('P', 'http://x.test/a', {}, fast)).rejects.toMatchObject({ code: 'INTEGRATION_BAD_RESPONSE', message: expect.not.stringContaining('secret') });
+    vi.spyOn(globalThis, 'fetch').mockImplementationOnce(async () => json({ pad: 'x'.repeat(200) }));
+    await expect(callProvider('P', 'http://x.test/a', {}, { ...fast, maxBytes: 50 })).rejects.toMatchObject({ code: 'INTEGRATION_BAD_RESPONSE' });
+  });
+  it('never puts credentials or URLs in the error text', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed https://api.example.test/?key=SECRET'));
+    const error = (await callProvider('P', 'http://x.test/a', { authorization: 'Bearer SECRET' }, fast).catch(e => e)) as Error;
+    expect(error.message).not.toMatch(/SECRET|example\.test|x\.test/);
+  });
+});
+describe('shipping sandbox adapter', () => {
+  const warehouse = { role: 'WAREHOUSE' } as never;
+  it('refuses to call the provider without a test key', async () => {
+    vi.stubEnv('EASYPOST_TEST_API_KEY', '');
+    const spy = vi.spyOn(globalThis, 'fetch');
+    await expect(shippingSandbox(warehouse, 'trk_abc')).rejects.toMatchObject({ code: 'SANDBOX_NOT_CONFIGURED' });
+    expect(spy).not.toHaveBeenCalled();
+  });
+  it('validates the tracker id before any network call', async () => {
+    vi.stubEnv('EASYPOST_TEST_API_KEY', 'EZTKfake');
+    const spy = vi.spyOn(globalThis, 'fetch');
+    await expect(shippingSandbox(warehouse, '../v2/shipments')).rejects.toMatchObject({ status: 422 });
+    expect(spy).not.toHaveBeenCalled();
+  });
+  it('accepts only test-mode trackers and sends basic auth to the provider host', async () => {
+    vi.stubEnv('EASYPOST_TEST_API_KEY', 'EZTKfake');
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ id: 'trk_abc', status: 'in_transit', mode: 'test' }));
+    expect(await shippingSandbox(warehouse, 'trk_abc')).toEqual({ id: 'trk_abc', status: 'in_transit', mode: 'test' });
+    expect(String(spy.mock.calls[0][0])).toBe('https://api.easypost.com/v2/trackers/trk_abc');
+    spy.mockImplementation(async () => json({ id: 'trk_abc', status: 'in_transit', mode: 'production' }));
+    await expect(shippingSandbox(warehouse, 'trk_abc')).rejects.toMatchObject({ code: 'INVALID_PROVIDER_MODE' });
+    spy.mockImplementation(async () => json({ unexpected: true }));
+    await expect(shippingSandbox(warehouse, 'trk_abc')).rejects.toMatchObject({ code: 'INTEGRATION_BAD_RESPONSE' });
+  });
+  it('only warehouse users may query the provider', async () => {
+    await expect(shippingSandbox({ role: 'SUPPLIER' } as never, 'trk_abc')).rejects.toMatchObject({ status: 403 });
+  });
+});

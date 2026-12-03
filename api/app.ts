@@ -11,6 +11,8 @@ import * as procurement from './procurement';
 import * as production from './production';
 import * as integrations from './integrations';
 import * as reports from './reporting';
+import { consume } from './limits';
+import { responses as responseContracts } from './contracts';
 
 type Context = { req: Request; res: Response; actor: Actor; requestId: string; page: z.infer<typeof page> };
 type Handler = (context: Context) => unknown;
@@ -18,6 +20,8 @@ const api = '/api/v1';
 const empty = z.object({}).strict();
 const app = express();
 app.disable('x-powered-by');
+// Number of reverse proxies in front of Express (the Caddy gateway is one). Zero when exposed directly.
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS ?? 0));
 app.use(helmet());
 app.use(cookieParser());
 const counts: Record<string, number> = {};
@@ -33,6 +37,9 @@ app.use((req, res, next) => {
   });
   next();
 });
+app.use(api, async (req, _res, next) => {
+  try { await consume({ name: 'ip', key: req.ip ?? 'unknown', max: Number(process.env.IP_RATE_LIMIT ?? 1200), windowSeconds: 60 }); next(); } catch (error) { next(error); }
+});
 function answer(res: Response, data: unknown, status = 200, meta: object = {}) {
   res.status(status).json({ data, meta: { requestId: res.locals.requestId, ...meta } });
 }
@@ -42,19 +49,22 @@ const openapi = {
   paths: {} as Record<string, Record<string, unknown>>
 };
 export const contracts: { method: string; route: string; summary: string; public: boolean }[] = [];
-function describe(method: string, route: string, summary: string, schema?: z.ZodType, mutation = false, list = false, publicRoute = false) {
+function describe(method: string, route: string, summary: string, schema?: z.ZodType, mutation = false, list = false, publicRoute = false, extraParameters: object[] = []) {
   contracts.push({ method, route, summary, public: publicRoute });
+  const success = responseContracts[method + ' ' + route];
+  const dataSchema = success ? z.toJSONSchema(success, { unrepresentable: 'any', io: 'output' }) : {};
   const path = route.replace(/:([\w]+)/g, '{$1}');
   const responses = Object.fromEntries([
     [200, 'Success'], [400, 'Malformed request'], [401, 'Authentication required'], [403, 'Forbidden'], [404, 'Resource not found in scope'],
     [409, 'State, stock or idempotency conflict'], [422, 'Validation failed'], [429, 'Too many requests'], [502, 'Integration failure'], [503, 'Dependency unavailable']
   ].map(([code, description]) => [code, { description, content: { 'application/json': { schema: code === 200
-    ? { type: 'object', required: ['data','meta'], properties: { data: {}, meta: { type: 'object', required: ['requestId'] } } }
+    ? { type: 'object', required: ['data','meta'], properties: { data: dataSchema, meta: { type: 'object', required: ['requestId'], properties: { requestId: { type: 'string' }, ...(list ? { limit: { type: 'integer' }, offset: { type: 'integer' }, returned: { type: 'integer' } } : {}) } } } }
     : { type: 'object', required: ['error'], properties: { error: { type: 'object', required: ['code','message','requestId'], properties: { code: { type: 'string' }, message: { type: 'string' }, requestId: { type: 'string' }, details: { type: 'array', items: { type: 'object' } } } } } }
   } } }]));
   const parameters: object[] = [...route.matchAll(/:([\w]+)/g)].map(([, name]) => ({ in: 'path', name, required: true, schema: { type: 'string' } }));
   if (mutation) parameters.push({ in: 'header', name: 'Idempotency-Key', required: true, schema: { type: 'string', format: 'uuid' } });
   if (list) for (const [name, type] of [['offset','integer'],['limit','integer'],['status','string']]) parameters.push({ in: 'query', name, schema: { type } });
+  parameters.push(...extraParameters);
   (openapi.paths[path] ??= {})[method] = { summary, security: publicRoute ? [] : [{ bearer: [] }], responses, parameters, ...(schema ? { requestBody: { required: true, content: { 'application/json': { schema: z.toJSONSchema(schema, { unrepresentable: 'any' }) } } } } : {}) };
 }
 function get(route: string, summary: string, run: Handler, list = false) {
@@ -70,6 +80,7 @@ function post<T extends z.ZodType>(route: string, summary: string, schema: T, ru
   describe('post', route, summary, schema, true);
   app.post(api + route, async (req, res) => {
     const actor = await authenticate(req);
+    await consume({ name: 'mutation', key: actor.id, max: Number(process.env.MUTATION_RATE_LIMIT ?? 240), windowSeconds: 60 });
     const input = schema.parse(req.body ?? {});
     const resource = req.params.id ? id.parse(req.params.id) : '';
     const data = await operation(actor, req.get('idempotency-key'), route, { resource, input }, tx => run(tx, actor, input, resource));
@@ -79,8 +90,9 @@ function post<T extends z.ZodType>(route: string, summary: string, schema: T, ru
 function readPage(p: Context['page']) { return { skip: p.offset, take: p.limit }; }
 const newest = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
 const status = (p: Context['page']) => p.status ? { status: p.status } : {};
-const currentWindow = new Map<string, { until: number; used: number }>();
 
+describe('get', '/health', 'Liveness probe', undefined, false, false, true);
+describe('get', '/ready', 'Readiness probe that checks PostgreSQL', undefined, false, false, true);
 app.get(api + '/health', (_req, res) => answer(res, { ok: true, service: 'api' }));
 app.get(api + '/ready', async (_req, res) => {
   try { await db.$queryRaw`SELECT 1`; } catch { throw new Problem(503, 'DATABASE_UNAVAILABLE', 'Database is not ready.'); }
@@ -95,23 +107,16 @@ app.get('/internal/supplier-mock/:id', async (req, res) => {
   const supplier = found(await db.supplier.findUnique({ where: { id: id.parse(req.params.id) }, select: { id: true, leadDays: true } }));
   res.json({ supplierId: supplier.id, leadDays: supplier.leadDays, mode: 'supplier-mock' });
 });
+describe('post', '/webhooks/supplier', 'Signed supplier event (X-Supplier-Id, X-Supplier-Timestamp, X-Supplier-Signature = HMAC-SHA256 of "timestamp.body" with the supplier key)',
+  z.object({ id: z.uuid(), supplierId: z.string(), leadDays: z.number().int().min(0).max(365) }), false, false, true,
+  ['X-Supplier-Id', 'X-Supplier-Timestamp', 'X-Supplier-Signature'].map(name => ({ in: 'header', name, required: true, schema: { type: 'string' } })));
 app.post(api + '/webhooks/supplier', express.raw({ type: 'application/json', limit: '16kb' }), async (req, res) => {
   requireThat(Buffer.isBuffer(req.body), 400, 'BODY_REQUIRED', 'Send the signed JSON body.');
-  answer(res, await integrations.supplierWebhook(req.body, req.get('x-supplier-timestamp'), req.get('x-supplier-signature')));
+  answer(res, await integrations.supplierWebhook(req.body, req.get('x-supplier-id'), req.get('x-supplier-timestamp'), req.get('x-supplier-signature')));
 });
 app.use(express.json({ limit: '48kb' }));
 describe('post', '/auth/login', 'Sign in with a business account', loginSchema, false, false, true);
-app.post(api + '/auth/login', async (req, res) => {
-  const now = Date.now();
-  if (currentWindow.size >= 1000) for (const [key, entry] of currentWindow) if (entry.until <= now) currentWindow.delete(key);
-  const ip = req.ip ?? 'unknown';
-  const entry = currentWindow.get(ip);
-  requireThat(currentWindow.has(ip) || currentWindow.size < 1000, 429, 'LOGIN_LIMIT', 'Try again in a minute.');
-  const window = entry && entry.until > now ? entry : { until: now + 60_000, used: 0 };
-  currentWindow.set(ip, window);
-  requireThat(++window.used <= 30, 429, 'LOGIN_LIMIT', 'Too many attempts. Try again in a minute.');
-  answer(res, await login(req, res));
-});
+app.post(api + '/auth/login', async (req, res) => answer(res, await login(req, res)));
 for (const [route, summary, action] of [
   ['/auth/refresh', 'Rotate the refresh cookie and access token', refreshSession],
   ['/auth/logout', 'Revoke the session family and clear the cookie', logout]
@@ -130,6 +135,14 @@ get('/suppliers', 'List scoped suppliers', ({ actor, page: p }) => {
   return db.supplier.findMany({ where: { plantId: actor.plantId, ...(actor.role === 'SUPPLIER' ? { id: actor.supplierId ?? '' } : {}) }, ...readPage(p), orderBy: { id: 'asc' } });
 }, true);
 post('/suppliers', 'Create or update a supplier', procurement.supplierInput, procurement.replaceSupplier);
+// Deliberately outside the idempotent helper: the response carries a secret that must not be stored with replayable results.
+// Every call rotates the key, so clients must not retry it blindly.
+describe('post', '/suppliers/:id/webhook-key/rotate', 'Rotate a supplier webhook signing secret (shown once; not idempotent)', undefined);
+app.post(api + '/suppliers/:id/webhook-key/rotate', async (req, res) => {
+  const actor = await authenticate(req);
+  await consume({ name: 'mutation', key: actor.id, max: Number(process.env.MUTATION_RATE_LIMIT ?? 240), windowSeconds: 60 });
+  answer(res, await integrations.rotateWebhookKey(actor, id.parse(req.params.id)));
+});
 get('/purchase-orders', 'List purchase orders with receipt and line quantities', ({ actor, page: p }) => {
   allow(actor, 'PROCUREMENT','FINANCE','SUPPLIER','WAREHOUSE');
   return db.purchaseOrder.findMany({ where: { ...orderScope(actor), ...status(p) }, ...readPage(p), orderBy: newest, include: { lines: { include: { item: true } }, supplier: true } });
@@ -158,10 +171,11 @@ get('/boms', 'List immutable BOM revisions', ({ actor, page: p }) => {
 post('/boms', 'Create a BOM revision with converted component quantities', production.bomInput, production.createBom);
 get('/work-orders', 'List scoped production work orders', ({ actor, page: p }) => {
   allow(actor, 'PLANNER','WAREHOUSE','FINANCE','QUALITY');
-  return db.workOrder.findMany({ where: { ...workScope(actor), ...status(p) }, ...readPage(p), orderBy: newest, include: { bom: { include: { item: true } }, batch: true, reservations: true } });
+  return db.workOrder.findMany({ where: { ...workScope(actor), ...status(p) }, ...readPage(p), orderBy: newest, include: { bom: { include: { item: true, lines: { include: { item: true } } } }, batch: true, reservations: true } });
 }, true);
 post('/work-orders', 'Create a work order tied to one BOM revision', production.workInput, production.createWork);
-for (const action of ['reserve','release','consume','cancel'] as const) post('/work-orders/:id/' + action, action + ' work order materials', empty, (tx, actor, _input, id) => production.progressWork(tx, actor, id, action));
+for (const action of ['reserve','release','cancel'] as const) post('/work-orders/:id/' + action, action + ' work order materials', empty, (tx, actor, _input, id) => production.progressWork(tx, actor, id, action));
+post('/work-orders/:id/consume', 'Issue reserved materials, optionally with actual quantities; unused reservation is returned to stock', production.consumeInput, (tx, actor, input, id) => production.progressWork(tx, actor, id, 'consume', input));
 post('/work-orders/:id/output', 'Receive a finished batch into quality hold', production.outputInput, (tx, actor, input, id) => production.receiveOutput(tx, actor, id, input));
 post('/work-orders/:id/downtime', 'Record production downtime with a reason', production.downtimeInput, (tx, actor, input, id) => production.recordDowntime(tx, actor, id, input));
 get('/batches', 'List batches with quality and dispatch state', ({ actor, page: p }) => {
@@ -181,7 +195,8 @@ post('/batches/:id/dispatch', 'Dispatch a quality-released batch', production.di
 
 describe('post', '/planning', 'Calculate MRP, reorder, forecast and capacity', reports.planInput);
 app.post(api + '/planning', async (req, res) => answer(res, await reports.planning(await authenticate(req), reports.planInput.parse(req.body), res.locals.requestId)));
-get('/analytics', 'Collect five operations metrics from FastAPI', ({ actor, requestId }) => reports.analytics(actor, requestId));
+get('/analytics', 'Collect five operations metrics from FastAPI for an optional from/to window', ({ actor, req, requestId }) => reports.analytics(actor, requestId, reports.analyticsQuery.parse(req.query)));
+(openapi.paths['/analytics'].get as { parameters: object[] }).parameters.push(...['from', 'to'].map(name => ({ in: 'query', name, schema: { type: 'string', format: 'date-time' } })));
 post('/integrations/suppliers/import', 'Validate and import CSV or EDI supplier data', integrations.importInput, integrations.importSuppliers);
 get('/integrations/suppliers/export', 'Export suppliers as CSV or EDI', ({ actor, req }) => integrations.exportSuppliers(actor, integrations.exportInput.parse(req.query).format));
 get('/integrations/supplier-mock/:id', 'Fetch lead time from the authenticated supplier mock', ({ actor, req, requestId }) => integrations.mockSupplier(actor, id.parse(req.params.id), requestId));
@@ -198,7 +213,11 @@ get('/jobs', 'List scoped background processing events', async ({ actor, page: p
 post('/jobs/:id/retry', 'Retry a failed event within scope', empty, (tx, actor, _input, id) => integrations.retryJob(tx, actor, id));
 
 app.get(api + '/openapi.json', (_req, res) => res.json(openapi));
-app.use(api + '/docs', helmet({ contentSecurityPolicy: false }), (_req: Request, res: Response, next: NextFunction) => { res.removeHeader('Content-Security-Policy'); next(); }, swaggerUi.serve, swaggerUi.setup(openapi));
+if (process.env.ENABLE_DOCS !== 'false') {
+  // Swagger UI needs inline script and style, so it gets its own narrow policy instead of dropping the CSP.
+  const docsPolicy = { contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'", "'unsafe-inline'"], styleSrc: ["'self'", "'unsafe-inline'"], imgSrc: ["'self'", 'data:'], connectSrc: ["'self'"], frameAncestors: ["'none'"], objectSrc: ["'none'"], baseUri: ["'self'"] } } };
+  app.use(api + '/docs', helmet(docsPolicy), swaggerUi.serve, swaggerUi.setup(openapi));
+}
 app.use((_req, _res, next) => next(new Problem(404, 'NOT_FOUND', 'Unknown route.')));
 app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
   if (res.headersSent) return next(error);
@@ -217,6 +236,7 @@ app.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
     result = new Problem(500, 'INTERNAL_ERROR', 'The service could not complete this request.');
   }
   const issue = result as Problem;
+  if (issue.retryAfter) res.set('Retry-After', String(issue.retryAfter));
   res.status(issue.status).json({ error: { code: issue.code, message: issue.message, requestId: res.locals.requestId } });
 });
 export { app, openapi };

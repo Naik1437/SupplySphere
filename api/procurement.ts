@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { orderTotalPaise } from './rules';
 import { allow, audit, db, found, id, orderScope, qty, requireThat, text, warehouseScope, type Actor, type Tx } from './core';
 
 export const supplierInput = z.object({
@@ -40,7 +41,7 @@ export async function advanceOrder(tx: Tx, actor: Actor, orderId: string, action
   const order = await lockedOrder(tx, actor, orderId);
   requireThat(order.status === (action === 'approve' ? 'DRAFT' : 'APPROVED'), 409, 'ORDER_STATE', 'Purchase order is not ready for this action.');
   if (action === 'approve') {
-    const total = order.lines.reduce((sum, row) => sum + row.quantity * row.unitCostPaise, 0);
+    const total = orderTotalPaise(order.lines);
     requireThat(total <= actor.approvalLimit, 403, 'APPROVAL_LIMIT', 'Order total exceeds your approval limit.');
   }
   const status = action === 'approve' ? 'APPROVED' : 'ACKNOWLEDGED';

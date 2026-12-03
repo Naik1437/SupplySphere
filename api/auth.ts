@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
 import { db, hash, requireThat } from './core';
+import { assertNotLocked, clearFailures, loginRules, recordFailure } from './limits';
 
 const refreshMillis = 7 * 86400_000;
 const cookie = { httpOnly: true, secure: process.env.SECURE_COOKIES === 'true', sameSite: 'strict' as const, path: '/api/v1/auth' };
@@ -30,9 +31,14 @@ function present(user: { id: string; name: string; role: string; email: string }
 }
 export async function login(req: Request, res: Response) {
   const input = loginSchema.parse(req.body);
-  const user = await db.user.findUnique({ where: { email: input.email.toLowerCase() } });
+  const email = input.email.toLowerCase();
+  const rules = loginRules(req.ip ?? 'unknown', email);
+  await assertNotLocked(rules);
+  const user = await db.user.findUnique({ where: { email } });
   const valid = matches(input.password, user?.passwordHash ?? dummy);
+  if (!(valid && user)) await recordFailure(rules);
   requireThat(valid && user, 401, 'INVALID_LOGIN', 'Email or password is incorrect.');
+  await clearFailures(rules.slice(1));
   const family = randomUUID();
   const refresh = token();
   await db.session.create({ data: { userId: user.id, family, tokenHash: hash(refresh), expires: new Date(Date.now() + refreshMillis) } });

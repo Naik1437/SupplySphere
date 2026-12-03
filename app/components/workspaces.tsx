@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { Workflow, ScanLine, Activity, Truck, Clock3, Factory, Boxes, ArrowUpRight } from 'lucide-react';
 import { date, money, number, type Analytics, type Batch, type Bom, type Catalog, type Job, type Ledger, type Lot, type Order, type Plan, type Receipt, type Session, type Supplier, type Work } from './client';
 import { ActionForm, ErrorText, fields, Pager, Panel, positive, QueryView, State, Table, useData, usePage, value, type ActionConfig, type Field, type Requester } from './shared';
+import { analyticsQuery, dueDate, issuePayload, outputPayload, parseBomLines, parsePurchaseLines } from './forms';
 
 export interface Workspace {
   session: Session;
@@ -19,7 +20,6 @@ const numField = (name:string,label:string,initial?:number,min=1):Field => ({ na
 const warehouseField = (catalog: Catalog):Field => ({name:'warehouseId',label:'Warehouse',options:choices(catalog.warehouses),initial:catalog.warehouses[0]?.id});
 const binField = (catalog: Catalog, warehouseId: string):Field => ({name:'binId',label:'Storage bin',options:choices(catalog.warehouses.find(w => w.id === warehouseId)?.bins ?? [])});
 const config = (title:string,path:string,fields:Field[] = [],payload?:ActionConfig['payload']):ActionConfig => ({ title,path,fields,payload });
-const isoDate = (input: string) => new Date(input + 'T23:59:59Z').toISOString();
 const today = () => new Date().toISOString().slice(0,10);
 const reasonField = { name:'reason',label:'Reason',type:'textarea' } as const;
 
@@ -42,20 +42,16 @@ export function Purchasing(workspace: Workspace) {
   const newSupplier = (s?:Supplier) => open(config(s ? 'Update supplier' : 'Create supplier','/suppliers',[
     {name:'id',label:'Supplier code',initial:s?.id,placeholder:'SUP-104'},
     {name:'name',label:'Supplier name',initial:s?.name},numField('leadDays','Lead time in days',s?.leadDays,0)
-  ], v => fields(z.object({ id:z.string().regex(/^[A-Z0-9-]+$/), name:value, leadDays:z.coerce.number().int().min(0).max(365) }),v)));
+  ], v => fields(z.object({ id:z.string().regex(/^[A-Z0-9-]{1,60}$/,'Use capital letters, digits and hyphens only.'), name:value.refine(n=>!/^[=+@-]/.test(n)&&!/[\r\n|]/.test(n),'Avoid a leading = + @ - and the characters | or line breaks.').max(160), leadDays:z.coerce.number().int().min(0).max(365) }),v)));
   const newPurchase = () => open(config('Create purchase order','/purchase-orders',[
     {name:'supplierId',label:'Supplier',options:choices(suppliers.data ?? [])}, warehouseField(catalog),
     {name:'dueAt',label:'Expected receipt date',type:'date',initial:today()},
     {name:'lines',label:'Lines: item code, base quantity, unit price in ₹',type:'textarea',placeholder:'AL-001,10000,0.12\nBR-021,20,120'}
-  ], v => {
-    const lines = v.lines.trim().split(/\r?\n/).map(line => {
-      const [itemId, quantity, price] = line.split(',').map(s => s.trim());
-      const item = z.enum(catalog.items.filter(i => i.kind === 'RAW').map(i => i.id)).parse(itemId);
-      const unitCostPaise = z.number().int().positive().parse(Math.round(Number(price)*100));
-      return { itemId: item, quantity: positive.parse(quantity), unitCostPaise };
-    });
-    return { ...fields(z.object({ supplierId:value,warehouseId:value }),v) as object, dueAt:isoDate(v.dueAt), lines };
-  }));
+  ], v => ({
+    ...fields(z.object({ supplierId:value,warehouseId:value }),v) as object,
+    dueAt: dueDate(v.dueAt),
+    lines: parsePurchaseLines(v.lines, catalog.items.filter(i => i.kind === 'RAW').map(i => i.id))
+  })));
   function receiptFields(order: Order, line: Order['lines'][number]) {
     const title = 'Receive ' + line.itemId;
     return config(title, '/receipts', [
@@ -81,12 +77,17 @@ export function Purchasing(workspace: Workspace) {
     {role === 'PROCUREMENT' || role === 'SUPPLIER' ? <Panel title="Supplier directory" extra={role === 'PROCUREMENT' ? primary('New supplier',()=>newSupplier()) : undefined}>
       <QueryView query={suppliers}><Table rows={suppliers.data ?? []} columns={[
         {title:'Supplier',cell:s=>s.name},{title:'Code',cell:s=>identifier(s.id)},{title:'Lead time',cell:s=>s.leadDays+' days'},
-        {title:'Actions',cell:s=>role==='PROCUREMENT'? <div className="row-actions">{actionButton('Edit',()=>newSupplier(s))}<OneLookup request={request} path={'/integrations/supplier-mock/'+encodeURIComponent(s.id)} label="Check mock lead time"/></div> : null}
+        {title:'Actions',cell:s=>role==='PROCUREMENT'? <div className="row-actions">{actionButton('Edit',()=>newSupplier(s))}{actionButton('Rotate webhook key',()=>open(rotateKey(s)))}<OneLookup request={request} path={'/integrations/supplier-mock/'+encodeURIComponent(s.id)} label="Check mock lead time"/></div> : null}
       ]}/></QueryView>
     </Panel> : null}
     {role === 'PROCUREMENT' ? <SupplierExchange workspace={workspace}/> : null}
   </>;
 }
+const rotateKey = (s: Supplier): ActionConfig => ({
+  title: 'Rotate webhook key', path: '/suppliers/' + encodeURIComponent(s.id) + '/webhook-key/rotate', mutation: false,
+  render: data => { const key = data as { version: number; secret: string };
+    return <div role="status" className="notice"><p>New signing secret for {s.name} (version {key.version}). Copy it now and share it only over a secure channel. The previous secret stops working immediately.</p><pre className="raw" aria-label="New webhook secret">{key.secret}</pre></div>; }
+});
 function OneLookup({ request,path,label }: {request:Requester;path:string;label:string}) {
   const [output,setOutput] = useState<unknown>();
   const [error,setError] = useState<unknown>();
@@ -188,15 +189,12 @@ export function Planning(workspace: Workspace) {
     {name:'lines',label:'Components: item code, quantity, unit',type:'textarea',placeholder:'AL-001,0.8,kg\nBR-021,2,ea'}
   ], v=>({
     itemId:value.parse(v.itemId),version:positive.parse(v.version),minutesPerUnit:positive.parse(v.minutesPerUnit),
-    lines:v.lines.trim().split(/\r?\n/).map(line=>{
-      const [itemId,quantity,unit]=line.split(',').map(s=>s.trim());
-      return fields(z.object({itemId:value,quantity:z.coerce.number().positive(),unit:value}),{itemId,quantity,unit});
-    })
+    lines:parseBomLines(v.lines)
   })));
   const planAction:ActionConfig = { ...config('Calculate requirements','/planning',[
     {name:'bomId',label:'BOM revision',options:(boms.data??[]).map(b=>({id:b.id,label:b.item.name+' · v'+b.version}))},
-    warehouseField(catalog),numField('units','Finished units',24),numField('availableMinutes','Available line minutes',480,0)
-  ], v=>fields(z.object({bomId:value,warehouseId:value,units:positive,availableMinutes:z.coerce.number().int().nonnegative()}),v)),mutation:false,render:data=><PlanResult result={data as Plan}/> };
+    warehouseField(catalog),numField('units','Finished units',24),numField('availableMinutes','Available line minutes',480,0),numField('needByDay','Needed in how many days',0,0)
+  ], v=>fields(z.object({bomId:value,warehouseId:value,units:positive.max(1_000_000),availableMinutes:z.coerce.number().int().min(0).max(1_000_000),needByDay:z.coerce.number().int().min(0).max(30)}),v)),mutation:false,render:data=><PlanResult result={data as Plan}/> };
   return <>
     <Panel title="Material requirements" extra={<Workflow size={18}/>}>
       <QueryView query={boms}><div className="panel-body"><ActionForm action={planAction} request={request}/></div></QueryView>
@@ -207,15 +205,25 @@ export function Planning(workspace: Workspace) {
     ]}/>
   </>;
 }
-function PlanResult({result}: {result:Plan}) {
+export function PlanResult({result}: {result:Plan}) {
+  const orders=result.materials.filter(m=>m.suggestedOrder);
   return <div className="plan-result" role="status"><div className="stats">
     <Metric label="Forecast next week" value={result.nextPeriodForecast===null?'—':number(result.nextPeriodForecast)} icon={<Factory size={17}/>}/>
-    <Metric label="Required capacity" value={number(result.requiredMinutes)+' min'} icon={<Clock3 size={17}/>}/>
+    <Metric label="Required capacity" value={number(result.requiredMinutes)+' min'+(result.capacityUtilizationPercent===null?'':' · '+number(result.capacityUtilizationPercent)+'%')} icon={<Clock3 size={17}/>}/>
     <Metric label="Capacity shortfall" value={number(result.capacityShortfallMinutes)+' min'} icon={<Activity size={17}/>}/>
   </div><Table rows={result.materials} columns={[
     {title:'Material',cell:r=>r.itemId},{title:'Gross',cell:r=>number(r.gross)},{title:'Available',cell:r=>number(r.available)},
-    {title:'Incoming',cell:r=>number(r.incoming)},{title:'Shortage',cell:r=>number(r.shortage)},{title:'Reorder point',cell:r=>number(r.reorderPoint)}
-  ]}/><details><summary>Planning assumptions</summary><ul>{result.assumptions.map(a=><li key={a}>{a}</li>)}</ul></details></div>;
+    {title:'Incoming',cell:r=>number(r.incoming)},{title:'Shortage',cell:r=>number(r.shortage)},
+    {title:'Covered by day',cell:r=>r.firstCoveredDay===null?'Not within 30 days':'Day '+r.firstCoveredDay},
+    {title:'Reorder point',cell:r=>number(r.reorderPoint)+(r.belowReorderPoint?' · below':'')}
+  ]}/>
+  {orders.length?<><h3>Suggested orders</h3><Table rows={orders} columns={[
+    {title:'Material',cell:r=>r.itemId},{title:'Order quantity',cell:r=>number(r.suggestedOrder!.quantity)},
+    {title:'Order by',cell:r=>'Day '+r.suggestedOrder!.orderByDay},
+    {title:'Timing',cell:r=>r.suggestedOrder!.lateByDays?<span className="late">{r.suggestedOrder!.lateByDays} days late</span>:'On time'}
+  ]}/></>:<p className="panel-note">No purchases are needed for this plan.</p>}
+  <p className="panel-note">Forecast trend {result.forecast.trendValue===null?'unavailable':number(result.forecast.trendValue)}{result.forecast.backtestMapePercent===null?'':' · backtest error '+number(result.forecast.backtestMapePercent)+'%'}</p>
+  <details><summary>Planning assumptions</summary><ul>{result.assumptions.map(a=><li key={a}>{a}</li>)}</ul></details></div>;
 }
 export function WorkOrders(workspace: Workspace) {
   const { catalog, request, session, open } = workspace;
@@ -230,15 +238,21 @@ export function WorkOrders(workspace: Workspace) {
       {planner && w.status==='DRAFT'?actionButton('Reserve',()=>open(config('Reserve material',route+'reserve'))):null}
       {planner && w.status==='RESERVED'?actionButton('Release',()=>open(config('Release work order',route+'release'))):null}
       {planner && ['DRAFT','RESERVED','RELEASED'].includes(w.status)?actionButton('Cancel order',()=>open(config('Cancel work order',route+'cancel'))):null}
-      {!planner && w.status==='RELEASED' ?actionButton('Issue materials',()=>open(config('Issue materials',route+'consume'))):null}
-      {planner && w.status==='CONSUMED'?actionButton('Receive output',()=>open(config('Receive output',route+'output',[binField(catalog,w.warehouseId),numField('quantity','Good output units',w.quantity)],v=>fields(z.object({binId:value,quantity:positive}),v)))):null}
+      {!planner && w.status==='RELEASED' ?actionButton('Issue materials',()=>{
+        const components=w.bom.lines.map(l=>({itemId:l.item.id,reserved:l.basePerUnit*w.quantity,name:l.item.name,unit:l.item.baseUnit}));
+        open(config('Issue materials',route+'consume',components.map(c=>numField('actual:'+c.itemId,'Actual '+c.name+' used ('+number(c.reserved)+' '+c.unit+' reserved)',c.reserved,0)),v=>issuePayload(v,components)));
+      }):null}
+      {planner && w.status==='CONSUMED'?actionButton('Receive output',()=>open(config('Receive output',route+'output',[
+        binField(catalog,w.warehouseId),numField('quantity','Good output units',w.quantity),
+        {...numField('scrap','Scrapped units',0,0),required:false},{name:'scrapReason',label:'Scrap reason (required when scrap is above zero)',type:'textarea',required:false}
+      ],v=>outputPayload(v,w.quantity)))):null}
       {planner && ['RELEASED','CONSUMED'].includes(w.status)?actionButton('Log downtime',()=>open(config('Log downtime',route+'downtime',[numField('minutes','Minutes'),reasonField],v=>fields(z.object({minutes:positive,reason:value}),v)))):null}
     </div>;
   }
   return <Paginated<Work> workspace={workspace} path="/work-orders" title={planner?'Production schedule':'Material issue queue'} actions={planner?primary('New work order',newOrder,!(boms.data?.length)):undefined}
     statuses={['DRAFT','RESERVED','RELEASED','CONSUMED','COMPLETE','CANCELED']} columns={[
       {title:'Work order',cell:w=>identifier(w.id)},{title:'Product',cell:w=>w.bom.item.name},{title:'Revision',cell:w=>'v'+w.bom.version},
-      {title:'Quantity',cell:w=>number(w.quantity)},{title:'Status',cell:w=><State value={w.status}/>},{title:'Actions',cell:actions}
+      {title:'Quantity',cell:w=>number(w.quantity)},{title:'Downtime',cell:w=>w.downtimeMin?number(w.downtimeMin)+' min':'—'},{title:'Status',cell:w=><State value={w.status}/>},{title:'Actions',cell:actions}
     ]}/>;
 }
 export function Batches({workspace,mode}: {workspace:Workspace;mode:'quality'|'dispatch'}) {
@@ -248,7 +262,7 @@ export function Batches({workspace,mode}: {workspace:Workspace;mode:'quality'|'d
   const canDispatch=workspace.session.user.role==='WAREHOUSE';
   return <>
     <Paginated<Batch> workspace={workspace} path="/batches" title={quality?'Inspection queue':'Finished goods and dispatch readiness'} statuses={['HOLD','RELEASED','DISPATCHED']} columns={[
-      {title:'Batch',cell:b=>identifier(b.id)},{title:'Product',cell:b=>b.order.bom.item.name},{title:'Units',cell:b=>number(b.quantity)},
+      {title:'Batch',cell:b=>identifier(b.id)},{title:'Product',cell:b=>b.order.bom.item.name},{title:'Units',cell:b=>number(b.quantity)+(b.scrap?' (+'+number(b.scrap)+' scrap)':'')},
       {title:'Latest inspection',cell:b=>b.inspections[0]?<State value={b.inspections[0].result}/>: 'Awaiting inspection'},
       {title:'Status',cell:b=><State value={b.status}/>},{title:'Actions',cell:b=>{
         const path='/batches/'+b.id+'/';
@@ -281,24 +295,39 @@ function Metric({ label,value,icon }: {label:string;value:string;icon:ReactNode}
 }
 export function Executive(workspace: Workspace) {
   const { request, session, open }=workspace;
-  const query=useData<Analytics>(request,session,'/analytics');
+  const [range,setRange]=useState({from:'',to:''});
+  let suffix='';
+  let rangeError:string|undefined;
+  try { suffix=analyticsQuery(range.from,range.to); } catch(err) { rangeError=(err as Error).message; }
+  const query=useData<Analytics>(request,session,'/analytics'+suffix,!rangeError);
   const percent=(v:number|null)=>v===null?'—':number(v)+'%';
   const data=query.data;
+  const change=(key:'from'|'to',value:string)=>setRange(r=>({...r,[key]:value}));
   return <>
-    <QueryView query={query}>{data?<><div className="stats">
-      <Metric label="Production yield" value={percent(data.productionYield.yieldPercent)} icon={<Factory size={18}/>}/>
-      <Metric label="Order fulfillment" value={percent(data.fulfillment.fulfillmentPercent)} icon={<Truck size={18}/>}/>
+    <Panel title="Reporting window"><form className="form inline-form" onSubmit={e=>e.preventDefault()}>
+      <label>From<input type="date" value={range.from} max={range.to||undefined} onChange={e=>change('from',e.target.value)}/></label>
+      <label>To<input type="date" value={range.to} min={range.from||undefined} onChange={e=>change('to',e.target.value)}/></label>
+      <button type="button" className="button" onClick={()=>setRange({from:'',to:''})}>All time</button>
+    </form>{rangeError?<ErrorText error={new Error(rangeError)}/>:null}</Panel>
+    <QueryView query={query}>{data?<>
+    {data.scope.truncated?<p role="alert" className="error">Results were limited to the newest {number(data.scope.maxRecordsPerMetric)} records per metric. Narrow the reporting window for exact totals.</p>:null}
+    <div className="stats">
+      <Metric label="Production yield" value={percent(data.productionYield.yieldPercent)+(data.productionYield.scrap?' · '+number(data.productionYield.scrap)+' scrap':'')} icon={<Factory size={18}/>}/>
+      <Metric label="Order fulfillment" value={percent(data.fulfillment.fulfillmentPercent)+' · '+number(data.fulfillment.open)+' open'} icon={<Truck size={18}/>}/>
       <Metric label="Recorded downtime" value={number(data.downtime.downtimeMinutes)+' min'} icon={<Clock3 size={18}/>}/>
       <Metric label="Suppliers measured" value={number(data.supplierPerformance.length)} icon={<Activity size={18}/>}/>
     </div><div className="paired">
       <Panel title="Supplier performance" extra={<ArrowUpRight size={17}/>}><Table rows={data.supplierPerformance} columns={[
         {title:'Supplier',cell:r=>r.supplierId},{title:'Received',cell:r=>number(r.receivedUnits)},
-        {title:'On time',cell:r=>percent(r.onTimePercent)},{title:'Accepted',cell:r=>percent(r.acceptedPercent)}
+        {title:'On time',cell:r=>percent(r.onTimePercent)},{title:'Avg delay',cell:r=>number(r.averageDelayDays)+' d'},{title:'Accepted',cell:r=>percent(r.acceptedPercent)}
       ]}/></Panel>
       <Panel title="Inventory aging" extra={<Boxes size={18}/>}><div className="aging">{Object.entries(data.inventoryAging).map(([bucket,units])=><div className="aging-row" key={bucket}>
         <span>{bucket} days</span><progress max={Math.max(1,...Object.values(data.inventoryAging))} value={units}/><strong>{number(units)}</strong>
       </div>)}</div><p className="panel-note">Quantities use item base units.</p></Panel>
-    </div></>:null}</QueryView>
+    </div>
+    <Panel title="Downtime by reason"><Table rows={data.downtime.byReason.map(r=>({...r,id:r.reason}))} empty="No itemised downtime in this window" columns={[
+      {title:'Reason',cell:r=>r.reason},{title:'Minutes',cell:r=>number(r.minutes)},{title:'Events',cell:r=>number(r.events)}
+    ]}/></Panel></>:null}</QueryView>
     <Purchasing {...workspace}/>
     <Paginated<Job> workspace={workspace} path="/jobs" title="Background processing" statuses={['PENDING','RETRY','DONE','FAILED']} columns={[
       {title:'Event',cell:j=>j.kind.replaceAll('-',' ')},{title:'ID',cell:j=>identifier(j.id)},{title:'Date',cell:j=>date(j.createdAt)},

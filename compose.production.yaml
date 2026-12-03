@@ -2,6 +2,7 @@ services:
   api:
     environment:
       SECURE_COOKIES: 'true'
+      ENABLE_DOCS: ${ENABLE_DOCS:-false}
     restart: unless-stopped
   worker:
     restart: unless-stopped

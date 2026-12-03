@@ -38,6 +38,8 @@ jobs:
     needs: verified-commit
     runs-on: ubuntu-latest
     environment: staging
+    env:
+      DEPLOY_ENV: staging
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,6 +55,8 @@ jobs:
     needs: [verified-commit, staging]
     runs-on: ubuntu-latest
     environment: production
+    env:
+      DEPLOY_ENV: production
     steps:
       - uses: actions/checkout@v4
         with:

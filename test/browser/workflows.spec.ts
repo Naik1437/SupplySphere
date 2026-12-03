@@ -62,7 +62,10 @@ test('auth errors, keyboard, and mobile operations dashboard',async({page})=>{
 test('six role UI journeys from purchase order through released dispatch',async({browser,baseURL})=>{
   const [procurement,supplier,warehouse,planner,quality,finance]=await Promise.all(roles.map(role=>account(browser,role,baseURL!)));
   const unexpected:string[]=[];
-  for(const page of [procurement,supplier,warehouse,planner,quality,finance]) page.on('pageerror',error=>unexpected.push(error.message));
+  for(const page of [procurement,supplier,warehouse,planner,quality,finance]) {
+    page.on('pageerror',error=>unexpected.push(error.message));
+    page.on('console',message=>{ if (/Content Security Policy|Refused to/i.test(message.text())) unexpected.push(message.text()); });
+  }
   await procurement.getByRole('button',{name:'New purchase order'}).click();
   const order=procurement.getByRole('dialog');
   await order.getByRole('combobox',{name:'Supplier',exact:true}).selectOption('NORTHSTAR');
@@ -104,10 +107,21 @@ test('six role UI journeys from purchase order through released dispatch',async(
   await confirm(planner,'Release work order');
   await warehouse.getByRole('button',{name:'Work orders',exact:true}).click();
   await row(warehouse,workRef).getByRole('button',{name:'Issue materials',exact:true}).click();
+  const issue=warehouse.getByRole('dialog');
+  await issue.getByLabel(/Actual Aluminium billet used/).fill('1700');
+  await issue.getByRole('button',{name:'Issue materials',exact:true}).click();
+  await expect(issue.getByRole('alert')).toContainText('only 1600 is reserved');
+  await issue.getByLabel(/Actual Aluminium billet used/).fill('1590');
   await confirm(warehouse,'Issue materials');
   await planner.getByRole('button',{name:'Refresh',exact:true}).click();
   await row(planner,workRef).getByRole('button',{name:'Receive output',exact:true}).click();
-  await planner.getByRole('dialog').getByRole('combobox',{name:'Storage bin',exact:true}).selectOption('FG-B1');
+  const output=planner.getByRole('dialog');
+  await output.getByRole('combobox',{name:'Storage bin',exact:true}).selectOption('FG-B1');
+  await output.getByLabel('Good output units').fill('1');
+  await output.getByLabel('Scrapped units').fill('1');
+  await output.getByRole('button',{name:'Receive output',exact:true}).click();
+  await expect(output.getByRole('alert')).toContainText('Explain why material was scrapped');
+  await output.getByLabel(/Scrap reason/).fill('Synthetic tool wear');
   const outputResponse=planner.waitForResponse(r=>r.url().endsWith('/output') && r.request().method()==='POST');
   await confirm(planner,'Receive output');
   await quality.getByRole('button',{name:'Refresh',exact:true}).click();
@@ -140,6 +154,12 @@ test('six role UI journeys from purchase order through released dispatch',async(
   await expect(row(warehouse,batchRef)).toContainText(/dispatched/i);
   await row(warehouse,batchRef).getByRole('button',{name:'Trace batch'}).click();
   await expect(row(warehouse,batchRef).locator('pre')).toContainText('CONSUMED');
+  await expect(row(warehouse,batchRef).locator('pre')).toContainText('"consumed": 1590');
+  await expect(row(warehouse,batchRef)).toContainText('1 (+1 scrap)');
+  await finance.getByRole('button',{name:'Executive',exact:true}).click();
+  await finance.getByLabel('From').fill('2020-01-01');
+  await expect(finance.getByRole('heading',{name:'Downtime by reason'})).toBeVisible();
+  await expect(finance.getByText(/\d+ scrap/).first()).toBeVisible();
   await screenshot(warehouse,'dispatch-desktop');
   expect(unexpected).toEqual([]);
 });
@@ -153,6 +173,10 @@ test('supplier integration workspace and keyboard scanner resolve both formats',
   await dialog.getByLabel('Lead time in days').fill('6');
   await confirm(procurement,'Create supplier');
   const supplier=procurement.getByRole('row').filter({hasText:id});
+  await supplier.getByRole('button',{name:'Rotate webhook key'}).click();
+  await dialog.getByRole('button',{name:'Rotate webhook key',exact:true}).click();
+  await expect(dialog.getByLabel('New webhook secret')).toHaveText(/^[a-f0-9]{64}$/);
+  await dialog.getByRole('button',{name:'Close dialog'}).click();
   await supplier.getByRole('button',{name:'Check mock lead time'}).click();
   await expect(supplier.locator('pre')).toContainText('supplier-mock');
   await procurement.getByRole('button',{name:'Import',exact:true}).click();

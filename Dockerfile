@@ -5,14 +5,33 @@ COPY package.json package-lock.json .npmrc ./
 COPY prisma/schema.prisma ./prisma/schema.prisma
 RUN --mount=type=cache,id=supplysphere-npm,target=/root/.npm npm ci --prefer-offline --fetch-retries=4 --fetch-timeout=90000 --maxsockets=8 --no-audit --no-fund && npx prisma generate
 
-FROM dependencies AS api
-COPY --chown=node:node api ./api
-COPY --chown=node:node prisma ./prisma
-COPY --chown=node:node test ./test
-COPY --chown=node:node vitest.config.ts ./
-ENV BIND_HOST=0.0.0.0 HOSTNAME=0.0.0.0
+# API runtime dependencies only: no test runner or browser tooling, and none of the frontend packages
+# (they are bundled into the web image at build time). The repository package.json is not modified.
+FROM dependencies AS runtime-modules
+RUN npm prune --omit=dev --no-audit --no-fund  && npm uninstall next react react-dom lucide-react @tanstack/react-query --no-audit --no-fund  && npx prisma generate
+
+# Lean production image for the API, worker, migrations and demo seed. Tests are not copied in.
+FROM node:22-bookworm-slim AS api
+WORKDIR /app
+ENV NODE_ENV=production BIND_HOST=0.0.0.0
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=runtime-modules --chown=root:root /app/node_modules ./node_modules
+COPY --chown=root:root package.json tsconfig.json ./
+COPY --chown=root:root api ./api
+COPY --chown=root:root prisma ./prisma
 USER node
 CMD ["node_modules/.bin/tsx", "api/start.ts"]
+
+# Test image: the full dependency set plus the suites. Used only by compose.test.yaml.
+FROM dependencies AS test
+COPY tsconfig.json vitest.config.ts ./
+COPY api ./api
+COPY app ./app
+COPY prisma ./prisma
+COPY test ./test
+ENV BIND_HOST=0.0.0.0
+USER node
+CMD ["npm", "test"]
 
 FROM dependencies AS web-builder
 COPY app ./app
@@ -23,7 +42,7 @@ RUN npm run build
 FROM node:22-bookworm-slim AS web
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
-COPY --from=web-builder --chown=node:node /app/.next/standalone ./
-COPY --from=web-builder --chown=node:node /app/.next/static ./.next/static
+COPY --from=web-builder --chown=root:root /app/.next/standalone ./
+COPY --from=web-builder --chown=root:root /app/.next/static ./.next/static
 USER node
 CMD ["node","server.js"]

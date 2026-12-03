@@ -10,9 +10,50 @@ concurrency:
   group: verify-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  verify:
+  static:
+    name: Static checks, schema and dependency scans
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: services/requirements.txt
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx prisma validate
+        env:
+          DATABASE_URL: postgresql://schema:placeholder@localhost:5432/supply_schema
+      - name: Migration order and immutability
+        run: node scripts/check-migrations.mjs "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}"
+      - run: npm run check && npm run lint
+      - name: Node runtime dependency audit
+        run: npm audit --omit=dev --audit-level=high
+      - name: Python lint and dependency audit
+        run: |
+          python -m pip install --upgrade pip ruff pip-audit
+          ruff check services --config services/ruff.toml
+          pip-audit -r services/requirements.txt
+      - name: Secret scan
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner --redact
+      - name: Compose configuration for every environment
+        run: |
+          node scripts/init-env.mjs
+          docker compose config --quiet
+          APP_DOMAIN=prod.example.test docker compose -f compose.yaml -f compose.production.yaml config --quiet
+          APP_DOMAIN=staging.example.test docker compose -f compose.yaml -f compose.production.yaml -f compose.staging.yaml config --quiet
+  verify:
+    name: Build, migrate, test and scan images
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,26 +61,44 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx prisma generate
-      - run: npx prisma validate
-        env:
-          DATABASE_URL: postgresql://schema:placeholder@localhost:5432/supply_schema
-      - run: npm run check && npm run lint
-      - run: npm audit --omit=dev --audit-level=high
       - run: node scripts/init-env.mjs
-      - run: docker compose config --quiet
       - run: docker compose up -d --build --wait
+      - name: Schema matches migrations
+        run: bash ops/schema-drift.sh
       - run: docker compose --profile demo run --rm seed
-      - run: docker compose -f compose.yaml -f compose.test.yaml run -T --rm --no-deps api npm test -- --configLoader runner --no-cache test/operations.test.ts test/incidents.test.ts
+      - name: API, unit and UI suites with coverage (real PostgreSQL, Redis and BullMQ)
+        run: |
+          mkdir -p coverage && chmod 777 coverage
+          docker compose -f compose.yaml -f compose.test.yaml run -T --build --rm --no-deps -v "$PWD/coverage:/coverage" api \
+            npm run test:coverage -- --configLoader runner --no-cache --coverage.reportsDirectory=/coverage/report test
       - run: docker compose exec -T planning python -m pytest -q -s -p no:cacheprovider services/test_analysis.py
-      - run: npm test -- test/ui.test.tsx
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - name: Newman API collection
+        run: node scripts/postman.mjs
+      - name: Image vulnerability scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: image
+          image-ref: supplysphere-api
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Image vulnerability scan (web)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: image
+          image-ref: supplysphere-web
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
       - if: always()
         run: docker compose ps --all
       - if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-evidence
-          path: evidence/screenshots
+          name: test-evidence
+          path: |
+            coverage/report
+            evidence/screenshots
           if-no-files-found: ignore

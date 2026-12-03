@@ -1,7 +1,24 @@
-# Repository owner. Add designated independent reviewers in GitHub before enforcing reviews.
+# Domain ownership. Every path needs a code owner review before merge once .github/rulesets/main.json is applied.
+# The repository owner is the only owner today. Governance needs a second, independent account: add it here and as a
+# repository collaborator so that stock, ledger and migration changes are reviewed by someone other than their author.
 * @Naik1437
+
+# Inventory, reservation and ledger logic
 /api/procurement.ts @Naik1437
 /api/production.ts @Naik1437
+/api/rules.ts @Naik1437
+/api/core.ts @Naik1437
+
+# Authentication, authorization, limiting and integrations
+/api/auth.ts @Naik1437
+/api/limits.ts @Naik1437
+/api/integrations.ts @Naik1437
+
+# Schema and migrations (append-only; see scripts/check-migrations.mjs)
 /prisma/ @Naik1437
+
+# Deployment, CI and governance
 /ops/ @Naik1437
 /.github/ @Naik1437
+/compose*.yaml @Naik1437
+/Dockerfile @Naik1437

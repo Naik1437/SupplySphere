@@ -1,0 +1,279 @@
+docker :  Image supplysphere-analytics Building
+At line:5 char:1
++ docker compose --progress plain build api web planning analytics *> e ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Image supplysphere-analytics Building :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+ Image supplysphere-api Building
+ Image supplysphere-planning Building
+ Image supplysphere-web Building
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.34kB done
+#1 DONE 0.0s
+
+#2 [analytics internal] load build definition from Dockerfile
+#2 transferring dockerfile: 268B 0.0s done
+#2 DONE 0.0s
+
+#3 [api internal] load build definition from Dockerfile
+#3 transferring dockerfile: 1.22kB 0.0s done
+#3 DONE 0.0s
+
+#4 [planning internal] load metadata for docker.io/library/python:3.11-slim
+#4 DONE 0.1s
+
+#5 [planning internal] load .dockerignore
+#5 transferring context: 174B done
+#5 DONE 0.0s
+
+#6 [planning internal] load build context
+#6 transferring context: 10.37kB 0.0s done
+#6 DONE 0.0s
+
+#7 [analytics 1/5] FROM docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#7 resolve docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 0.0s done
+#7 DONE 0.0s
+
+#8 [planning 2/5] WORKDIR /app
+#8 CACHED
+
+#9 [planning 3/5] COPY services/requirements.txt .
+#9 CACHED
+
+#10 [planning 4/5] RUN pip install --no-cache-dir -r requirements.txt && useradd -u 10001 -M app
+#10 CACHED
+
+#11 [analytics 5/5] COPY services ./services
+#11 DONE 0.0s
+
+#12 [web internal] load metadata for docker.io/library/node:22-bookworm-slim
+#12 ...
+
+#11 [planning 5/5] COPY services ./services
+#11 DONE 0.0s
+
+#13 [analytics] exporting to image
+#13 exporting layers 0.1s done
+#13 exporting manifest sha256:f3427b1521d28c29f190dce42f899dcbf0466167d6db343ba239c407c016308a 0.0s done
+#13 exporting config sha256:6f7244b2adb941028044c6c5627b21dd3d8ded2bc5a3e27b321e3a4eb73f7bac 0.0s done
+#13 exporting attestation manifest sha256:64736080529fb2ce4a4b2ee23ecddae36488ec2103a9595318fc1c8c1133e39b 0.0s done
+#13 exporting manifest list sha256:8d78a0378f57fcdb961bde912b469a1bbc67aa6d8e439375d6455b8374ba0456 0.0s done
+#13 naming to docker.io/library/supplysphere-analytics:latest
+#13 naming to docker.io/library/supplysphere-analytics:latest done
+#13 unpacking to docker.io/library/supplysphere-analytics:latest 0.0s done
+#13 DONE 0.3s
+
+#14 [planning] exporting to image
+#14 exporting layers 0.1s done
+#14 exporting manifest sha256:b060684ee91c876c1decebc7fbfe2cdb4e20b78ed2c2f1fd115aaa6e384c7652 0.0s done
+#14 exporting config sha256:c4eac6fabe2125d58a3f2d1b8e4e6991498498684767372ed534caa7c7a14fd2 0.0s done
+#14 exporting attestation manifest sha256:a9c6b10c48762f638653fd27cffb253c7beb86e3f9515b81ac11b91d2e2edc00 0.0s done
+#14 exporting manifest list sha256:a5023d8ad3fad8ac9f29479b681b57bde22f94ddf61d84fffeb15f59aba3d7a3 0.0s done
+#14 naming to docker.io/library/supplysphere-planning:latest done
+#14 unpacking to docker.io/library/supplysphere-planning:latest 0.0s done
+#14 DONE 0.3s
+
+#12 [web internal] load metadata for docker.io/library/node:22-bookworm-slim
+#12 ...
+
+#15 [analytics] resolving provenance for metadata file
+#15 DONE 0.0s
+
+#16 [planning] resolving provenance for metadata file
+#16 DONE 0.0s
+
+#12 [web internal] load metadata for docker.io/library/node:22-bookworm-slim
+#12 DONE 1.6s
+
+#5 [web internal] load .dockerignore
+#5 CACHED
+
+#17 [api dependencies 1/6] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#17 resolve docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb 0.0s done
+#17 DONE 0.0s
+
+#18 [web internal] load build context
+#18 transferring context: 612B done
+#18 DONE 0.0s
+
+#19 [api internal] load build context
+#19 transferring context: 436.31kB 0.0s done
+#19 DONE 0.1s
+
+#20 [web dependencies 4/6] COPY package.json package-lock.json .npmrc ./
+#20 CACHED
+
+#21 [web dependencies 2/6] WORKDIR /app
+#21 CACHED
+
+#22 [web dependencies 3/6] RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+#22 CACHED
+
+#23 [api dependencies 5/6] COPY prisma/schema.prisma ./prisma/schema.prisma
+#23 CACHED
+
+#24 [api dependencies 6/6] RUN --mount=type=cache,id=supplysphere-npm,target=/root/.npm npm ci --prefer-offline --fetch-retries=4 --fetch-timeout=90000 --maxsockets=8 --no-audit --no-fund && npx prisma generate
+#24 3.435 npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+#24 4.459 npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+#24 11.01 npm warn deprecated node-abort-controller@3.1.1: This package is no longer needed on supported Node.js versions. Node.js 16+ includes AbortController and AbortSignal as built-in globals. All Node.js versions requiring this polyfill are end-of-life. Use the built-in globals instead.
+#24 21.00 npm warn deprecated har-validator@5.1.5: this library is no longer supported
+#24 25.59 npm warn deprecated cron-parser@4.9.0: v4 is no longer maintained, upgrade to v5
+#24 26.59 npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+#24 75.89 npm warn deprecated @faker-js/faker@5.5.3: Please update to a newer version.
+#24 85.38 npm warn deprecated uuid@3.4.0: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+#24 151.4
+#24 151.4 added 551 packages in 3m
+#24 151.4 npm notice
+#24 151.4 npm notice New major version of npm available! 10.9.9 -> 12.2.3
+#24 151.4 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#24 151.4 npm notice To update run: npm install -g npm@12.2.3
+#24 151.4 npm notice
+#24 152.5 Prisma schema loaded from prisma/schema.prisma
+#24 152.7
+#24 152.7 ✔ Generated Prisma Client (v6.19.3) to ./node_modules/@prisma/client in 131ms
+#24 152.7
+#24 152.7 Start by importing your Prisma Client (See: https://pris.ly/d/importing-client)
+#24 152.7
+#24 152.7 Tip: Need your database queries to be 1000x faster? Accelerate offers you that and more: https://pris.ly/tip-2-accelerate
+#24 152.7
+#24 DONE 152.9s
+
+#24 [api dependencies 6/6] RUN --mount=type=cache,id=supplysphere-npm,target=/root/.npm npm ci --prefer-offline --fetch-retries=4 --fetch-timeout=90000 --maxsockets=8 --no-audit --no-fund && npx prisma generate
+#24 DONE 152.9s
+
+#25 [api dependencies 5/6] COPY prisma/schema.prisma ./prisma/schema.prisma
+#25 CACHED
+
+#21 [api dependencies 2/6] WORKDIR /app
+#21 CACHED
+
+#26 [api dependencies 4/6] COPY package.json package-lock.json .npmrc ./
+#26 CACHED
+
+#27 [api dependencies 6/6] RUN --mount=type=cache,id=supplysphere-npm,target=/root/.npm npm ci --prefer-offline --fetch-retries=4 --fetch-timeout=90000 --maxsockets=8 --no-audit --no-fund && npx prisma generate
+#27 CACHED
+
+#22 [api dependencies 3/6] RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+#22 CACHED
+
+#28 [api api 1/4] COPY --chown=node:node api ./api
+#28 ...
+
+#29 [web web-builder 1/3] COPY app ./app
+#29 DONE 0.3s
+
+#28 [api api 1/4] COPY --chown=node:node api ./api
+#28 DONE 0.3s
+
+#30 [web web-builder 2/3] COPY tsconfig.json next.config.ts postcss.config.mjs ./
+#30 DONE 0.1s
+
+#31 [api api 2/4] COPY --chown=node:node prisma ./prisma
+#31 DONE 0.1s
+
+#32 [web web-builder 3/3] RUN npm run build
+#32 ...
+
+#33 [api api 3/4] COPY --chown=node:node test ./test
+#33 DONE 0.1s
+
+#34 [api api 4/4] COPY --chown=node:node vitest.config.ts ./
+#34 DONE 0.1s
+
+#35 [api] exporting to image
+#35 exporting layers
+#35 ...
+
+#32 [web web-builder 3/3] RUN npm run build
+#32 0.624
+#32 0.624 > supplysphere@1.0.0 build
+#32 0.624 > next build --webpack
+#32 0.624
+#32 0.943 ▲ Next.js 16.5.0 (webpack)
+#32 0.986 ✓ Running next.config.ts took 43ms
+#32 0.999
+#32 1.022   Creating an optimized production build ...
+#32 8.603 ✓ Compiled successfully in 6.0s
+#32 8.606   Running TypeScript ...
+#32 8.611
+#32 8.611   We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+#32 8.611   The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+#32 8.611
+#32 8.611   	- incremental was set to true
+#32 8.611   	- include was updated to add '.next/dev/types/**/*.ts'
+#32 8.611
+#32 8.611   The following mandatory changes were made to your tsconfig.json:
+#32 8.611
+#32 8.611   	- resolveJsonModule was set to true (to match webpack resolution)
+#32 8.611   	- jsx was set to react-jsx (next.js uses the React automatic runtime)
+#32 8.611
+#32 11.50   Finished TypeScript in 2.9s ...
+#32 11.50   Collecting page data using 4 workers ...
+#32 12.87   Generating static pages using 4 workers (0/3) ...
+#32 13.06 ✓ Generating static pages using 4 workers (3/3) in 184ms
+#32 13.64   Finalizing page optimization ...
+#32 13.64   Collecting build traces ...
+#32 22.52
+#32 22.52 Route (app)
+#32 22.52 ┌ ○ /
+#32 22.52 └ ○ /_not-found
+#32 22.52
+#32 22.52
+#32 22.52 ○  (Static)  prerendered as static content
+#32 22.52
+#32 22.57 npm notice
+#32 22.57 npm notice New major version of npm available! 10.9.9 -> 12.2.3
+#32 22.57 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#32 22.57 npm notice To update run: npm install -g npm@12.2.3
+#32 22.57 npm notice
+#32 DONE 22.7s
+
+#35 [api] exporting to image
+#35 ...
+
+#21 [api dependencies 2/6] WORKDIR /app
+#21 CACHED
+
+#36 [web web 3/4] COPY --from=web-builder --chown=node:node /app/.next/standalone ./
+#36 DONE 0.5s
+
+#35 [api] exporting to image
+#35 ...
+
+#37 [web web 4/4] COPY --from=web-builder --chown=node:node /app/.next/static ./.next/static
+#37 DONE 0.1s
+
+#38 [web] exporting to image
+#38 exporting layers
+#38 exporting layers 1.8s done
+#38 exporting manifest sha256:dd02de51eb397ac5862513214e67acc99250f94679887dbbc9ef51c83cfb0d84 0.0s done
+#38 exporting config sha256:fe26818ed93ef841d811f805a8734e1c4c4cc4afb58882b62b1669ebddea20ca 0.0s done
+#38 exporting attestation manifest sha256:0664f5b5b083c036f50dab41c1804847b71acf8f326ab290ec783834d345c73e 0.0s done
+#38 exporting manifest list sha256:13afd3a0c2195ac713470b5441c1ec2aa6660e7c1c5fe443e7e7e78cff34ef16 0.0s done
+#38 naming to docker.io/library/supplysphere-web:latest done
+#38 unpacking to docker.io/library/supplysphere-web:latest
+#38 unpacking to docker.io/library/supplysphere-web:latest 0.9s done
+#38 DONE 2.8s
+
+#39 [web] resolving provenance for metadata file
+#39 DONE 0.0s
+
+#35 [api] exporting to image
+#35 exporting layers 35.5s done
+#35 exporting manifest sha256:2a5101693fd6f347cc263ac601c6555b4dca2f27e7ed7bf7bf7a28fa03c1d372 0.0s done
+#35 exporting config sha256:093b721fc661ef603b00909de5c60fe1207f0309025f2d7a59d846f79ce5f007 0.0s done
+#35 exporting attestation manifest sha256:ccd5ebf2812ecf57dcb1db7693327fb31943a4fc263d12de44f4a3bf3578156e 0.0s done
+#35 exporting manifest list sha256:2cf5e0af3894cd3b7a48fabe04dbf6fea19cdb0e2be89b1e69c4bae3de9d79ee 0.0s done
+#35 naming to docker.io/library/supplysphere-api:latest
+#35 naming to docker.io/library/supplysphere-api:latest done
+#35 unpacking to docker.io/library/supplysphere-api:latest
+#35 unpacking to docker.io/library/supplysphere-api:latest 15.6s done
+#35 DONE 51.3s
+
+#40 [api] resolving provenance for metadata file
+#40 DONE 0.0s
+ Image supplysphere-api Built
+ Image supplysphere-web Built
+ Image supplysphere-planning Built
+ Image supplysphere-analytics Built

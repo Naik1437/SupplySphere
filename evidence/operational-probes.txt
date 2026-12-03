@@ -1,0 +1,8 @@
+SupplySphere operational probes | 2026-12-03T17:37:33.0843323+05:30
+/ returned 200
+/api/v1/ready returned 200 with request ID 23fefc7f-80d7-4071-a438-3ebe2f4771d8
+/api/v1/docs/ returned 200 with request ID c6dd68bf-16c3-40f0-81f2-50c1c0509b60
+/api/v1/integrations/shipping-sandbox/trk_unconfigured_demo returned 503 with request ID 1701f1ce-eff6-41fa-9815-19578d7fda20
+No authorized test key configured. Shipping provider was not contacted.
+/api/v1/planning returned 503 with request ID bc48d322-d527-48b1-ad55-5157e4df7622
+/api/v1/planning returned 200 with request ID 4ffe1783-f350-45a8-93b1-3123da69f7cf

@@ -1,0 +1,166 @@
+newman
+
+SupplySphere manufacturing API
+
+→ Login as procurement
+  POST http://127.0.0.1:8115/api/v1/auth/login [200 OK, 1.62kB, 77ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Supplier catalog
+  GET http://127.0.0.1:8115/api/v1/suppliers [200 OK, 1.49kB, 14ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Create a purchase order
+  POST http://127.0.0.1:8115/api/v1/purchase-orders [200 OK, 1.37kB, 29ms]
+
+→ Login as finance
+  POST http://127.0.0.1:8115/api/v1/auth/login [200 OK, 1.61kB, 48ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Approve purchase order
+  POST http://127.0.0.1:8115/api/v1/purchase-orders/16a8f871-5dda-4cd4-9c8c-4d2e3dfbe42e/approve [200 OK, 1.2kB, 24ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as supplier
+  POST http://127.0.0.1:8115/api/v1/auth/login [200 OK, 1.62kB, 47ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Acknowledge purchase order
+  POST http://127.0.0.1:8115/api/v1/purchase-orders/16a8f871-5dda-4cd4-9c8c-4d2e3dfbe42e/acknowledge [200 OK, 1.21kB, 24ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as warehouse
+  POST http://127.0.0.1:8115/api/v1/auth/login [200 OK, 1.61kB, 53ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Receive purchase line
+  POST http://127.0.0.1:8115/api/v1/receipts [200 OK, 1.42kB, 28ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Inventory
+  GET http://127.0.0.1:8115/api/v1/inventory [200 OK, 7.35kB, 17ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Ledger
+  GET http://127.0.0.1:8115/api/v1/ledger [200 OK, 12.85kB, 12ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as planner
+  POST http://127.0.0.1:8115/api/v1/auth/login [200 OK, 1.61kB, 46ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ BOM revisions
+  GET http://127.0.0.1:8115/api/v1/boms [200 OK, 7.04kB, 13ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Run scoped MRP
+  POST http://127.0.0.1:8115/api/v1/planning [200 OK, 1.74kB, 27ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Create work order
+  POST http://127.0.0.1:8115/api/v1/work-orders [200 OK, 1.19kB, 24ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Reserve raw material
+  POST http://127.0.0.1:8115/api/v1/work-orders/91356646-d3c7-4c12-b3e5-8ff610cd1dba/reserve [200 OK, 1.19kB, 42ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Release work order
+  POST http://127.0.0.1:8115/api/v1/work-orders/91356646-d3c7-4c12-b3e5-8ff610cd1dba/release [200 OK, 1.19kB, 30ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as warehouse
+  POST http://127.0.0.1:8115/api/v1/auth/login [200 OK, 1.61kB, 50ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Issue raw material
+  POST http://127.0.0.1:8115/api/v1/work-orders/91356646-d3c7-4c12-b3e5-8ff610cd1dba/consume [200 OK, 1.19kB, 28ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as planner
+  POST http://127.0.0.1:8115/api/v1/auth/login [200 OK, 1.61kB, 47ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Receive finished batch
+  POST http://127.0.0.1:8115/api/v1/work-orders/91356646-d3c7-4c12-b3e5-8ff610cd1dba/output [200 OK, 1.37kB, 28ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as quality
+  POST http://127.0.0.1:8115/api/v1/auth/login [200 OK, 1.61kB, 49ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Inspect batch
+  POST http://127.0.0.1:8115/api/v1/batches/365723e7-d002-4bb3-bea1-7af73cf1202c/inspections [200 OK, 1.24kB, 32ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Release batch
+  POST http://127.0.0.1:8115/api/v1/batches/365723e7-d002-4bb3-bea1-7af73cf1202c/release [200 OK, 1.16kB, 30ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as warehouse
+  POST http://127.0.0.1:8115/api/v1/auth/login [200 OK, 1.61kB, 49ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Dispatch batch
+  POST http://127.0.0.1:8115/api/v1/batches/365723e7-d002-4bb3-bea1-7af73cf1202c/dispatch [200 OK, 1.16kB, 28ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Trace finished batch
+  GET http://127.0.0.1:8115/api/v1/batches/365723e7-d002-4bb3-bea1-7af73cf1202c/trace [200 OK, 3.43kB, 17ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Login as finance
+  POST http://127.0.0.1:8115/api/v1/auth/login [200 OK, 1.61kB, 42ms]
+  √  HTTP 200
+  √  correlation identifier
+
+→ Operations analytics
+  GET http://127.0.0.1:8115/api/v1/analytics [200 OK, 1.53kB, 37ms]
+  √  HTTP 200
+  √  correlation identifier
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                29 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                29 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                12 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                56 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 3s                                         │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 37.97kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 34ms [min: 12ms, max: 77ms, s.d.: 14ms] │
+└────────────────────────────────────────────────────────────────┘

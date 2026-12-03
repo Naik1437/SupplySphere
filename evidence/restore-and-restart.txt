@@ -1,0 +1,10 @@
+SupplySphere restore and restart | 2026-12-03T17:36:43.4483515+05:30
+Command: docker compose exec -T db sh -s < ops/backup-restore.sh
+Source lot count:on-hand:reserved = 18:86522:0
+Restored lot count:on-hand:reserved = 18:86522:0
+Restored ledger mismatches = 0
+Command: docker compose restart db redis
+Lot count before restart=18 after=18
+PONG
+Production overlay schema check passed with local example hostname.
+Gateway readiness passed after restart; request ID 44d6ffe5-cfe9-4d56-a070-ba2ca21ed660.

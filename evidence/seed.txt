@@ -1,0 +1,81 @@
+docker :  Container supplysphere-db-1 Running
+At line:8 char:1
++ docker compose --profile demo run --rm -T seed *> evidence/seed.txt
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container supplysphere-db-1 Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+ Container supplysphere-db-1 Waiting
+ Container supplysphere-db-1 Healthy
+ Container supplysphere-migrate-1 Starting
+ Container supplysphere-migrate-1 Started
+ Image supplysphere-seed Building
+#1 [internal] load local bake definitions
+#1 reading from stdin 982B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.22kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:22-bookworm-slim
+#3 DONE 1.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 174B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 1.15kB done
+#5 DONE 0.0s
+
+#6 [dependencies 1/6] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#6 resolve docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb 0.0s done
+#6 DONE 0.0s
+
+#7 [api 1/4] COPY --chown=node:node api ./api
+#7 CACHED
+
+#8 [dependencies 3/6] RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+#8 CACHED
+
+#9 [api 3/4] COPY --chown=node:node test ./test
+#9 CACHED
+
+#10 [dependencies 2/6] WORKDIR /app
+#10 CACHED
+
+#11 [dependencies 4/6] COPY package.json package-lock.json .npmrc ./
+#11 CACHED
+
+#12 [dependencies 6/6] RUN --mount=type=cache,id=supplysphere-npm,target=/root/.npm npm ci --prefer-offline --fetch-retries=4 --fetch-timeout=90000 --maxsockets=8 --no-audit --no-fund && npx prisma generate
+#12 CACHED
+
+#13 [api 2/4] COPY --chown=node:node prisma ./prisma
+#13 CACHED
+
+#14 [dependencies 5/6] COPY prisma/schema.prisma ./prisma/schema.prisma
+#14 CACHED
+
+#15 [api 4/4] COPY --chown=node:node vitest.config.ts ./
+#15 CACHED
+
+#16 exporting to image
+#16 exporting layers done
+#16 exporting manifest sha256:891bc673dd64857f73fb4ee6ca634dce034314ba6cfc9fb78d07dd52c8df64d1 0.0s done
+#16 exporting config sha256:3745af8d565c9499625b2cd3edfc8fbf23e0c2a540c9834f446607d417482d61 0.0s done
+#16 exporting attestation manifest sha256:6abeb6e4a4a8f9a1b27db17a24917a69a224d7f2de2c2adc46a1ae5a514dffed
+#16 exporting attestation manifest sha256:6abeb6e4a4a8f9a1b27db17a24917a69a224d7f2de2c2adc46a1ae5a514dffed 0.0s done
+#16 exporting manifest list sha256:27a9f77a9ae9f2a0db41d621ac7eac47671f709db589bccd7a04dd657f43f805 0.0s done
+#16 naming to docker.io/library/supplysphere-seed:latest done
+#16 unpacking to docker.io/library/supplysphere-seed:latest done
+#16 DONE 0.1s
+
+#17 resolving provenance for metadata file
+#17 DONE 0.0s
+ Image supplysphere-seed Built
+ Container supplysphere-migrate-1 Waiting
+ Container supplysphere-migrate-1 Exited
+ Container supplysphere-seed-run-e6c4a050152d Creating
+ Container supplysphere-seed-run-e6c4a050152d Created
+Synthetic SupplySphere data seeded

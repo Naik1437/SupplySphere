@@ -1,0 +1,11 @@
+NAME                                IMAGE                                                                     COMMAND                  SERVICE     CREATED          STATUS                           PORTS
+supplysphere-analytics-1            sha256:b95c116a04f9c0f12aee02005aa365b1e5829423b1cd47397469a44b7ef556f9   "uvicorn services.an…"   analytics   7 minutes ago    Up 7 minutes (healthy)
+supplysphere-api-1                  supplysphere-api                                                          "docker-entrypoint.s…"   api         41 seconds ago   Up 38 seconds (healthy)
+supplysphere-api-run-44eec4ae3a27   supplysphere-api                                                          "docker-entrypoint.s…"   api         1 second ago     Up 1 second (health: starting)
+supplysphere-db-1                   postgres:16-alpine                                                        "docker-entrypoint.s…"   db          30 minutes ago   Up 30 minutes (healthy)          5432/tcp
+supplysphere-gateway-1              caddy:2-alpine                                                            "caddy run --config …"   gateway     7 minutes ago    Up 7 minutes (healthy)           127.0.0.1:8115->8080/tcp
+supplysphere-migrate-1              supplysphere-migrate                                                      "docker-entrypoint.s…"   migrate     44 seconds ago   Exited (0) 39 seconds ago
+supplysphere-planning-1             sha256:a958827f6859f4787efacd2717f6be733e010f92745b7d5766cfff087c17a750   "uvicorn services.pl…"   planning    7 minutes ago    Up 7 minutes (healthy)
+supplysphere-redis-1                redis:7-alpine                                                            "docker-entrypoint.s…"   redis       30 minutes ago   Up 30 minutes (healthy)          6379/tcp
+supplysphere-web-1                  supplysphere-web                                                          "docker-entrypoint.s…"   web         44 seconds ago   Up 41 seconds (healthy)
+supplysphere-worker-1               supplysphere-worker                                                       "docker-entrypoint.s…"   worker      41 seconds ago   Up 39 seconds (healthy)

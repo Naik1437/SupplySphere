@@ -1,0 +1,10 @@
+NAME                       IMAGE                    COMMAND                  SERVICE     CREATED          STATUS                     PORTS
+supplysphere-analytics-1   supplysphere-analytics   "uvicorn services.an…"   analytics   24 seconds ago   Up 22 seconds (healthy)
+supplysphere-api-1         supplysphere-api         "docker-entrypoint.s…"   api         23 seconds ago   Up 16 seconds (healthy)
+supplysphere-db-1          postgres:16-alpine       "docker-entrypoint.s…"   db          22 minutes ago   Up 22 minutes (healthy)    5432/tcp
+supplysphere-gateway-1     caddy:2-alpine           "caddy run --config …"   gateway     23 seconds ago   Up 11 seconds (healthy)    127.0.0.1:8115->8080/tcp
+supplysphere-migrate-1     supplysphere-migrate     "docker-entrypoint.s…"   migrate     24 seconds ago   Exited (0) 3 seconds ago
+supplysphere-planning-1    supplysphere-planning    "uvicorn services.pl…"   planning    24 seconds ago   Up 22 seconds (healthy)
+supplysphere-redis-1       redis:7-alpine           "docker-entrypoint.s…"   redis       22 minutes ago   Up 22 minutes (healthy)    6379/tcp
+supplysphere-web-1         supplysphere-web         "docker-entrypoint.s…"   web         24 seconds ago   Up 22 seconds (healthy)
+supplysphere-worker-1      supplysphere-worker      "docker-entrypoint.s…"   worker      24 seconds ago   Up 20 seconds (healthy)

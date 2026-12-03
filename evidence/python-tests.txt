@@ -1,0 +1,17 @@
+docker :  Container supplysphere-planning-run-bf015c1b8aa6 Creating
+At line:2 char:127
++ ... EXITCODE }; docker compose run --rm --no-deps -T planning python -m p ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container supp...b8aa6 Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+ Container supplysphere-planning-run-bf015c1b8aa6 Created
+..planning: 2000 calculations in 0.0044s
+...
+=============================== warnings summary ===============================
+../usr/local/lib/python3.11/site-packages/starlette/testclient.py:37
+  /usr/local/lib/python3.11/site-packages/starlette/testclient.py:37: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+5 passed, 1 warning in 0.46s

@@ -1,0 +1,56 @@
+docker :  Image supplysphere-planning Building
+At line:2 char:1
++ docker compose --progress plain build planning *> evidence/python-ima ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Image supplysphere-planning Building :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+#1 [internal] load local bake definitions
+#1 reading from stdin 541B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 268B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.11-slim
+#3 DONE 2.4s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 174B done
+#4 DONE 0.0s
+
+#5 [1/5] FROM docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#5 resolve docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 10.37kB done
+#6 DONE 0.0s
+
+#7 [2/5] WORKDIR /app
+#7 CACHED
+
+#8 [3/5] COPY services/requirements.txt .
+#8 CACHED
+
+#9 [4/5] RUN pip install --no-cache-dir -r requirements.txt && useradd -u 10001 -M app
+#9 CACHED
+
+#10 [5/5] COPY services ./services
+#10 CACHED
+
+#11 exporting to image
+#11 exporting layers done
+#11 exporting manifest sha256:b060684ee91c876c1decebc7fbfe2cdb4e20b78ed2c2f1fd115aaa6e384c7652 done
+#11 exporting config sha256:c4eac6fabe2125d58a3f2d1b8e4e6991498498684767372ed534caa7c7a14fd2
+#11 exporting config sha256:c4eac6fabe2125d58a3f2d1b8e4e6991498498684767372ed534caa7c7a14fd2 done
+#11 exporting attestation manifest sha256:45a96eec6d6888083b7be959b5ac90fa42caeaa1d2b834452540c13a895f17be 0.0s done
+#11 exporting manifest list sha256:c704ac774ccdce581574041b9d8d5036165a556ab8324d41d02a1db6f614be19 0.0s done
+#11 naming to docker.io/library/supplysphere-planning:latest done
+#11 unpacking to docker.io/library/supplysphere-planning:latest done
+#11 DONE 0.1s
+
+#12 resolving provenance for metadata file
+#12 DONE 0.0s
+ Image supplysphere-planning Built

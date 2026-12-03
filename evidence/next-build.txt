@@ -1,0 +1,36 @@
+
+> supplysphere@1.0.0 build
+> next build --webpack
+
+▲ Next.js 16.5.0 (webpack)
+- Environments: .env
+✓ Running next.config.ts took 13.1s
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 9.7s
+  Running TypeScript ...
+
+  We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+  The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+
+      - incremental was set to true
+      - include was updated to add '.next/dev/types/**/*.ts'
+
+  The following mandatory changes were made to your tsconfig.json:
+
+      - resolveJsonModule was set to true (to match webpack resolution)
+      - jsx was set to react-jsx (next.js uses the React automatic runtime)
+
+  Finished TypeScript in 8.0s ...
+  Collecting page data using 4 workers ...
+  Generating static pages using 4 workers (0/3) ...
+✓ Generating static pages using 4 workers (3/3) in 280ms
+  Finalizing page optimization ...
+  Collecting build traces ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+
+○  (Static)  prerendered as static content

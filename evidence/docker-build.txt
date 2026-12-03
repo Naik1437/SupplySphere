@@ -1,0 +1,234 @@
+docker :  Image supplysphere-web Building
+At line:2 char:1
++ docker compose --progress plain build api web planning analytics *> e ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Image supplysphere-web Building :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+ Image supplysphere-analytics Building
+ Image supplysphere-api Building
+ Image supplysphere-planning Building
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.34kB done
+#1 DONE 0.0s
+
+#2 [analytics internal] load build definition from Dockerfile
+#2 transferring dockerfile: 268B 0.0s done
+#2 DONE 0.0s
+
+#3 [api internal] load build definition from Dockerfile
+#3 transferring dockerfile: 1.09kB done
+#3 DONE 0.0s
+
+#4 [web internal] load metadata for docker.io/library/node:22-bookworm-slim
+#4 ...
+
+#5 [planning internal] load metadata for docker.io/library/python:3.11-slim
+#5 DONE 0.8s
+
+#6 [analytics internal] load .dockerignore
+#6 transferring context: 174B done
+#6 DONE 0.0s
+
+#7 [analytics internal] load build context
+#7 transferring context: 3.99kB done
+#7 DONE 0.0s
+
+#8 [analytics 1/5] FROM docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+#8 resolve docker.io/library/python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34 0.0s done
+#8 DONE 0.0s
+
+#9 [planning 2/5] WORKDIR /app
+#9 CACHED
+
+#10 [planning 3/5] COPY services/requirements.txt .
+#10 CACHED
+
+#11 [planning 4/5] RUN pip install --no-cache-dir -r requirements.txt && useradd -u 10001 -M app
+#11 CACHED
+
+#12 [analytics 5/5] COPY services ./services
+#12 DONE 0.0s
+
+#12 [planning 5/5] COPY services ./services
+#12 DONE 0.0s
+
+#13 [planning] exporting to image
+#13 exporting layers 0.1s done
+#13 exporting manifest sha256:028ccb282632bdd8eda0d72bc690d5d38a7c675a06bbc059897bec64624adea1 0.0s done
+#13 exporting config sha256:74d29352abdf8de4dc7bdbae3a1ec21f7d7eb905168f4c7987374803bca69612
+#13 exporting config sha256:74d29352abdf8de4dc7bdbae3a1ec21f7d7eb905168f4c7987374803bca69612 0.0s done
+#13 exporting attestation manifest sha256:304a8a75f7319f526815a2baa87cd49e8b271fed0f88d96a2c4ec7f8be83dcb1 0.0s done
+#13 exporting manifest list sha256:e6bb45435e71fe7f5f7edb341a56b760dc669f1ee5b7970a85fe7aecb4bab90f
+#13 ...
+
+#14 [analytics] exporting to image
+#14 exporting layers 0.1s done
+#14 exporting manifest sha256:d533d78e92b958b1b394cc4685a2e00f3f7191067b4a4cb52f97ee4c98980d79 0.0s done
+#14 exporting config sha256:5e54d77e4f16b1f5590390bd252dc4539bb955d1ee6b85b5bf25a0694de63a40 0.0s done
+#14 exporting attestation manifest sha256:c5f5c33527efc40c61990acf873d94a6ee6871261c3e29fbb6580f3cad52b89a 0.0s done
+#14 exporting manifest list sha256:0fdc6e2baa17a4d0c04cbd676e1cf948526c3a84bc80f18be7dce3739eda68e2 0.0s done
+#14 naming to docker.io/library/supplysphere-analytics:latest done
+#14 unpacking to docker.io/library/supplysphere-analytics:latest 0.0s done
+#14 DONE 0.3s
+
+#13 [planning] exporting to image
+#13 exporting manifest list sha256:e6bb45435e71fe7f5f7edb341a56b760dc669f1ee5b7970a85fe7aecb4bab90f 0.0s done
+#13 naming to docker.io/library/supplysphere-planning:latest 0.0s done
+#13 unpacking to docker.io/library/supplysphere-planning:latest 0.0s done
+#13 DONE 0.3s
+
+#4 [web internal] load metadata for docker.io/library/node:22-bookworm-slim
+#4 ...
+
+#15 [planning] resolving provenance for metadata file
+#15 DONE 0.0s
+
+#16 [analytics] resolving provenance for metadata file
+#16 DONE 0.0s
+
+#4 [web internal] load metadata for docker.io/library/node:22-bookworm-slim
+#4 DONE 3.9s
+
+#6 [api internal] load .dockerignore
+#6 CACHED
+
+#17 [web dependencies 1/6] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#17 resolve docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb 0.0s done
+#17 DONE 0.0s
+
+#18 [web dependencies 2/6] WORKDIR /app
+#18 CACHED
+
+#19 [api internal] load build context
+#19 transferring context: 428.79kB 0.0s done
+#19 DONE 0.1s
+
+#20 [web internal] load build context
+#20 transferring context: 383.26kB 0.0s done
+#20 DONE 0.1s
+
+#21 [web dependencies 3/6] RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+#21 0.890 Get:1 http://deb.debian.org/debian bookworm InRelease [151 kB]
+#21 1.315 Get:2 http://deb.debian.org/debian bookworm-updates InRelease [55.4 kB]
+#21 1.576 Get:3 http://deb.debian.org/debian-security bookworm-security InRelease [34.8 kB]
+#21 1.642 Get:4 http://deb.debian.org/debian bookworm/main amd64 Packages [8790 kB]
+#21 8.120 Get:5 http://deb.debian.org/debian bookworm-updates/main amd64 Packages [6924 B]
+#21 8.158 Get:6 http://deb.debian.org/debian-security bookworm-security/main amd64 Packages [386 kB]
+#21 8.747 Fetched 9424 kB in 8s (1130 kB/s)
+#21 8.747 Reading package lists...
+#21 9.245 Reading package lists...
+#21 9.737 Building dependency tree...
+#21 9.874 Reading state information...
+#21 10.03 The following additional packages will be installed:
+#21 10.03   libssl3
+#21 10.05 The following NEW packages will be installed:
+#21 10.05   ca-certificates libssl3 openssl
+#21 10.20 0 upgraded, 3 newly installed, 0 to remove and 6 not upgraded.
+#21 10.20 Need to get 3643 kB of archives.
+#21 10.20 After this operation, 8955 kB of additional disk space will be used.
+#21 10.20 Get:1 http://deb.debian.org/debian-security bookworm-security/main amd64 libssl3 amd64 3.0.22-1~deb12u2 [2040 kB]
+#21 11.38 Get:2 http://deb.debian.org/debian-security bookworm-security/main amd64 openssl amd64 3.0.22-1~deb12u2 [1442 kB]
+#21 12.00 Get:3 http://deb.debian.org/debian-security bookworm-security/main amd64 ca-certificates all 20250419~deb12u2 [161 kB]
+#21 12.25 debconf: delaying package configuration, since apt-utils is not installed
+#21 12.29 Fetched 3643 kB in 2s (1807 kB/s)
+#21 12.34 Selecting previously unselected package libssl3:amd64.
+#21 12.34 (Reading database ...
+(Reading database ... 5%
+(Reading database ... 10%
+(Reading database ... 15%
+(Reading database ... 20%
+(Reading database ... 25%
+(Reading database ... 30%
+(Reading database ... 35%
+(Reading database ... 40%
+(Reading database ... 45%
+(Reading database ... 50%
+(Reading database ... 55%
+(Reading database ... 60%
+(Reading database ... 65%
+(Reading database ... 70%
+(Reading database ... 75%
+(Reading database ... 80%
+(Reading database ... 85%
+(Reading database ... 90%
+(Reading database ... 95%
+(Reading database ... 100%
+(Reading database ... 6096 files and directories currently installed.)
+#21 12.38 Preparing to unpack .../libssl3_3.0.22-1~deb12u2_amd64.deb ...
+#21 12.39 Unpacking libssl3:amd64 (3.0.22-1~deb12u2) ...
+#21 12.52 Selecting previously unselected package openssl.
+#21 12.53 Preparing to unpack .../openssl_3.0.22-1~deb12u2_amd64.deb ...
+#21 12.53 Unpacking openssl (3.0.22-1~deb12u2) ...
+#21 12.64 Selecting previously unselected package ca-certificates.
+#21 12.64 Preparing to unpack .../ca-certificates_20250419~deb12u2_all.deb ...
+#21 12.65 Unpacking ca-certificates (20250419~deb12u2) ...
+#21 12.74 Setting up libssl3:amd64 (3.0.22-1~deb12u2) ...
+#21 12.75 Setting up openssl (3.0.22-1~deb12u2) ...
+#21 12.78 Setting up ca-certificates (20250419~deb12u2) ...
+#21 12.87 debconf: unable to initialize frontend: Dialog
+#21 12.87 debconf: (TERM is not set, so the dialog frontend is not usable.)
+#21 12.87 debconf: falling back to frontend: Readline
+#21 12.87 debconf: unable to initialize frontend: Readline
+#21 12.87 debconf: (Can't locate Term/ReadLine.pm in @INC (you may need to install the Term::ReadLine module) (@INC contains: /etc/perl /usr/local/lib/x86_64-linux-gnu/perl/5.36.0 /usr/local/share/perl/5.36.0 /usr/lib/x86_64-linux-gnu/perl5/5.36 /usr/share/perl5 /usr/lib/x86_64-linux-gnu/perl-base /usr/lib/x86_64-linux-gnu/perl/5.36 /usr/share/perl/5.36 /usr/local/lib/site_perl) at /usr/share/perl5/Debconf/FrontEnd/Readline.pm line 7.)
+#21 12.87 debconf: falling back to frontend: Teletype
+#21 13.53 Updating certificates in /etc/ssl/certs...
+#21 14.53 148 added, 0 removed; done.
+#21 14.57 Processing triggers for libc-bin (2.36-9+deb12u14) ...
+#21 14.62 Processing triggers for ca-certificates (20250419~deb12u2) ...
+#21 14.63 Updating certificates in /etc/ssl/certs...
+#21 15.48 0 added, 0 removed; done.
+#21 15.48 Running hooks in /etc/ca-certificates/update.d...
+#21 15.48 done.
+#21 DONE 15.5s
+
+#22 [api dependencies 4/6] COPY package.json package-lock.json .npmrc ./
+#22 DONE 0.1s
+
+#22 [web dependencies 4/6] COPY package.json package-lock.json .npmrc ./
+#22 DONE 0.1s
+
+#23 [web dependencies 5/6] COPY prisma/schema.prisma ./prisma/schema.prisma
+#23 DONE 0.0s
+
+#24 [web dependencies 6/6] RUN npm ci --no-audit --no-fund && npx prisma generate
+#24 7.571 npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation
+#24 7.955 npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+#24 42.51 npm warn deprecated node-abort-controller@3.1.1: This package is no longer needed on supported Node.js versions. Node.js 16+ includes AbortController and AbortSignal as built-in globals. All Node.js versions requiring this polyfill are end-of-life. Use the built-in globals instead.
+#24 82.42 npm warn deprecated har-validator@5.1.5: this library is no longer supported
+#24 91.55 npm warn deprecated cron-parser@4.9.0: v4 is no longer maintained, upgrade to v5
+#24 93.47 npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+#24 118.7 npm warn deprecated @faker-js/faker@5.5.3: Please update to a newer version.
+#24 121.8 npm warn deprecated uuid@3.4.0: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+#24 158.6 npm error code ECONNRESET
+#24 158.6 npm error network aborted
+#24 158.6 npm error network This is a problem related to network connectivity.
+#24 158.6 npm error network In most cases you are behind a proxy or have bad network settings.
+#24 158.6 npm error network
+#24 158.6 npm error network If you are behind a proxy, please make sure that the
+#24 158.6 npm error network 'proxy' config is set properly.  See: 'npm help config'
+#24 158.6 npm notice
+#24 158.6 npm notice New major version of npm available! 10.9.9 -> 12.2.3
+#24 158.6 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+#24 158.6 npm notice To update run: npm install -g npm@12.2.3
+#24 158.6 npm notice
+#24 158.6 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-03T11_42_52_951Z-debug-0.log
+#24 ERROR: process "/bin/sh -c npm ci --no-audit --no-fund && npx prisma generate" did not complete successfully: exit code: 1
+
+#24 [web dependencies 6/6] RUN npm ci --no-audit --no-fund && npx prisma generate
+#24 ERROR: process "/bin/sh -c npm ci --no-audit --no-fund && npx prisma generate" did not complete successfully: exit code: 1
+------
+ > [web dependencies 6/6] RUN npm ci --no-audit --no-fund && npx prisma generate:
+158.6 npm error network In most cases you are behind a proxy or have bad network settings.
+158.6 npm error network
+158.6 npm error network If you are behind a proxy, please make sure that the
+158.6 npm error network 'proxy' config is set properly.  See: 'npm help config'
+158.6 npm notice
+158.6 npm notice New major version of npm available! 10.9.9 -> 12.2.3
+158.6 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+158.6 npm notice To update run: npm install -g npm@12.2.3
+158.6 npm notice
+158.6 npm error A complete log of this run can be found in: /root/.npm/_logs/2026-12-03T11_42_52_951Z-debug-0.log
+------
+target api: failed to solve: process "/bin/sh -c npm ci --no-audit --no-fund && npx prisma generate" did not complete
+successfully: exit code: 1

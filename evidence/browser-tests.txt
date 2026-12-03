@@ -1,0 +1,72 @@
+
+> supplysphere@1.0.0 test:browser
+> playwright test
+
+
+Running 2 tests using 1 worker
+
+npm.cmd : (node:7444) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At line:2 char:1
++ npm.cmd run test:browser *> evidence/browser-tests.txt
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:7444) War... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 test\browser\workflows.spec.ts:29:1 › auth errors, keyboard, and mobile operations dashboard (1.2s)
+(node:16768) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 test\browser\workflows.spec.ts:44:1 › six role UI journeys from purchase order through released dispatch (1.5m)
+
+
+  1) test\browser\workflows.spec.ts:29:1 › auth errors, keyboard, and mobile operations dashboard ──
+
+    Error: expect(locator).toContainText(expected) failed
+
+    Locator: getByRole('alert')
+    Expected substring: "Email or password is incorrect"
+    Error: strict mode violation: getByRole('alert') resolved to 2 elements:
+        1) <div role="alert" class="error">…</div> aka getByRole('alert').filter({ hasText: 'Email or password is' })
+        2) <div role="alert" aria-live="assertive" id="__next-route-announcer__"></div> aka locator('[id="__next-route-announcer__"]')
+
+    Call log:
+      - Expect "toContainText" getByRole('alert') with timeout 5000ms
+      - waiting for getByRole('alert')
+        2 × locator resolved to <div role="alert" aria-live="assertive" id="__next-route-announcer__"></div>
+          - unexpected value ""
+
+
+      33 |   await page.keyboard.press('Tab');await page.keyboard.type('invalid-password-1');
+      34 |   await page.keyboard.press('Tab');await page.keyboard.press('Enter');
+    > 35 |   await expect(page.getByRole('alert')).toContainText('Email or password is incorrect');
+         |                                         ^
+      36 |   await login(page,'finance');
+      37 |   await expect(page.getByRole('heading',{name:'Operations overview'})).toBeVisible();
+      38 |   await expect(page.getByRole('heading',{name:'Inventory aging'})).toBeVisible();
+        at C:\Users\rahul\SupplySphere\test\browser\workflows.spec.ts:35:41
+
+    Error Context: test-results\workflows-auth-errors-keyb-abff7-mobile-operations-dashboard\error-context.md
+
+  2) test\browser\workflows.spec.ts:44:1 › six role UI journeys from purchase order through released dispatch
+
+    Test timeout of 90000ms exceeded.
+
+    Error: locator.selectOption: Test ended.
+    Call log:
+      - waiting for getByRole('dialog').getByLabel('Supplier', { exact: true })
+
+
+      48 |   await procurement.getByRole('button',{name:'New purchase order'}).click();
+      49 |   const order=procurement.getByRole('dialog');
+    > 50 |   await order.getByLabel('Supplier',{exact:true}).selectOption('NORTHSTAR');
+         |                                                   ^
+      51 |   await order.getByLabel('Lines: item code, base quantity, unit price in ₹').fill('BR-021,9,111.73');
+      52 |   await confirm(procurement,'Create purchase order');
+      53 |   const poRow=procurement.getByRole('row').filter({hasText:'₹1,005.57'}).first();
+        at C:\Users\rahul\SupplySphere\test\browser\workflows.spec.ts:50:51
+
+    Error Context: test-results\workflows-six-role-UI-jour-41d29-r-through-released-dispatch\error-context.md
+
+  2 failed
+    test\browser\workflows.spec.ts:29:1 › auth errors, keyboard, and mobile operations dashboard ───
+    test\browser\workflows.spec.ts:44:1 › six role UI journeys from purchase order through released dispatch

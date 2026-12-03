@@ -1,0 +1,436 @@
+docker :  Container supplysphere-api-run-9e4c029458c1 Creating
+At line:2 char:1
++ docker compose -f compose.yaml -f compose.test.yaml run -T --rm --no- ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container supp...458c1 Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+ Container supplysphere-api-run-9e4c029458c1 Created
+
+> supplysphere@1.0.0 test
+> vitest run --configLoader runner --no-cache --no-color test/operations.test.ts test/incidents.test.ts
+
+The `runner` config loader is deprecated and will be removed in Vite 9. Use `bundle` or `native` instead.
+
+ RUN  v4.1.12 /app
+
+stdout | test/incidents.test.ts
+{"requestId":"6c6a6619-907c-48df-b2e3-42634bc139da","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":172}
+
+stdout | test/operations.test.ts
+{"requestId":"02116c1e-dc94-4939-a14b-f91fe9ada4d4","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":190}
+
+stdout | test/incidents.test.ts
+{"requestId":"961e24b8-6555-4920-9d62-65f21c4d3e8e","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":38}
+
+stdout | test/operations.test.ts
+{"requestId":"d85d1b6a-1aa8-4deb-9f40-78180c7281eb","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":41}
+
+stdout | test/incidents.test.ts
+{"requestId":"2e9fe0a4-c8eb-47c8-a68a-d75471fdd11b","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":36}
+
+stdout | test/operations.test.ts
+{"requestId":"90d90015-f780-4077-a0ee-c99e7ff91efd","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":39}
+
+stdout | test/incidents.test.ts
+{"requestId":"98b585e1-a5fb-4338-9d19-7063026dacb6","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":38}
+
+stdout | test/operations.test.ts
+{"requestId":"7cef841e-1cad-4363-8825-df31ec531537","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":37}
+
+stdout | test/incidents.test.ts
+{"requestId":"552fc821-4f42-4693-bd48-6795ea067a53","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":40}
+
+stdout | test/operations.test.ts
+{"requestId":"281e4026-1a4a-42be-9b17-c22b927c6b5b","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":38}
+
+stdout | test/operations.test.ts
+{"requestId":"af2ac8ae-b879-490d-a9f3-fa052c763991","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":36}
+
+stdout | test/incidents.test.ts
+{"requestId":"224afa82-a9d0-4d92-b2ac-cfccd95ca8ec","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":52}
+
+stdout | test/incidents.test.ts
+{"requestId":"de170fc0-a19a-4547-8b15-02493f915a43","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":23}
+
+stdout | test/operations.test.ts
+{"requestId":"53ad452c-e40b-4936-9de4-d6b477b404c9","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":38}
+
+stdout | test/incidents.test.ts
+{"requestId":"ea710f95-e378-4ff6-bf91-7bbd310c5910","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":14}
+
+stdout | test/operations.test.ts
+{"requestId":"1c0b6562-22ef-4164-863a-890f12ec2a3c","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":54}
+
+stdout | test/incidents.test.ts
+{"requestId":"b0c34aa5-d8d8-4d95-b51d-e2053356585a","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":55}
+
+stdout | test/incidents.test.ts
+{"requestId":"e511923c-f27c-45b8-81d5-6e390e1da774","method":"POST","route":"/api/v1/boms","status":200,"elapsedMs":34}
+
+stdout | test/operations.test.ts
+{"requestId":"a9b6574f-270c-47f3-8316-0c09ea46fb2b","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":55}
+
+stdout | test/incidents.test.ts > stock mismatch: detect a controlled balance-only error and restore ledger-supported count
+{"requestId":"72607153-28d5-4b08-9bb0-f4bdc6ffce46","method":"GET","route":"/api/v1/inventory/reconciliation","status":200,"elapsedMs":18}
+
+stdout | test/incidents.test.ts > stock mismatch: detect a controlled balance-only error and restore ledger-supported count
+Stock mismatch found through reconciliation: stored 21, ledger 20; source is intentional balance-only update.
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"6f95a653-8640-42d4-8186-af62cdf756df","method":"GET","route":"/api/v1/purchase-orders","status":401,"elapsedMs":2}
+
+stdout | test/incidents.test.ts > stock mismatch: detect a controlled balance-only error and restore ledger-supported count
+{"requestId":"d9f2f3a0-f221-4ddc-9001-741ccb1b58c3","method":"GET","route":"/api/v1/inventory/reconciliation","status":200,"elapsedMs":5}
+
+stdout | test/incidents.test.ts > stock mismatch: detect a controlled balance-only error and restore ledger-supported count
+Controlled balance-only update reverted; mismatch cleared.
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"b4604651-e8dc-4b7f-94c4-37db408a41f2","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":20}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"93aca838-f94b-42b0-b589-125b85b20cc8","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":36}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"946bfe7f-c580-4510-aa98-b89a6f45b761","method":"GET","route":"/api/v1/inventory","status":200,"elapsedMs":15}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"ef2cb7ea-45d3-4bf1-83c6-abb2c31e1b89","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":409,"elapsedMs":28}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"f9ae114e-8f11-4f4c-92a8-df71d98e024b","method":"GET","route":"/api/v1/inventory","status":200,"elapsedMs":7}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"7009f0d0-08d3-4f4e-94be-ffdfb79817bd","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":6}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"c1fc597f-183b-4f63-86f2-6cbf74b04b35","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":16}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"286fc5b9-f4e9-49bd-bad6-92758d2cda93","method":"POST","route":"/api/v1/suppliers","status":403,"elapsedMs":19}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"caf3f607-4efd-46db-9931-a5dd1fd9cff6","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":15}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"7700830f-21fe-4443-97ff-f2b73a538cd9","method":"POST","route":"/api/v1/purchase-orders","status":404,"elapsedMs":10}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"a2341c81-3698-4804-bfb8-9242cb58be2d","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":20}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"0a0a03e0-998b-4f7b-99e7-7ddabf507a86","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":37}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"58d47dd1-15e4-4f50-a421-321fa6c22a89","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":27}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"7a3c6c89-144b-46b9-b4a4-b28db38cd53b","method":"POST","route":"/api/v1/auth/refresh","status":200,"elapsedMs":14}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"292284c4-3435-4d3f-905f-e4edcb736ec9","method":"POST","route":"/api/v1/auth/refresh","status":401,"elapsedMs":8}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"1663055c-442c-4f2d-afc8-699a6a496936","method":"GET","route":"/api/v1/catalog","status":401,"elapsedMs":2}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"9ecce80f-0436-4f29-9991-89a9d892d72d","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":29}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"3f18da33-ac36-4d30-8583-10a6d8ea66a9","method":"POST","route":"/api/v1/work-orders/:id/release","status":200,"elapsedMs":17}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"27e69c25-101b-432f-942c-33d3e51a9af7","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":37}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"9bd0949f-4779-4164-a894-70368031fc4e","method":"POST","route":"/api/v1/auth/logout","status":200,"elapsedMs":7}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"55b7f523-ac6f-49e7-8c58-d7a12275b0fb","method":"POST","route":"/api/v1/work-orders/:id/cancel","status":200,"elapsedMs":27}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"b5533d40-e62a-4893-bde2-2e511d38806d","method":"POST","route":"/api/v1/auth/refresh","status":401,"elapsedMs":6}
+
+stdout | test/incidents.test.ts > incorrect BOM: reject a unit mismatch and preserve the previous revision
+{"requestId":"2339640f-f6ab-4af9-af24-54a679b26eba","method":"POST","route":"/api/v1/boms","status":422,"elapsedMs":11}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"00714d69-8382-49fa-92d3-e3188c391440","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":22}
+
+stdout | test/incidents.test.ts > incorrect BOM: reject a unit mismatch and preserve the previous revision
+{"requestId":"e0c24806-edbf-468c-b5e2-07c55fe43228","method":"POST","route":"/api/v1/boms","status":200,"elapsedMs":14}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"ad6cd530-fae9-4cee-b7c3-6e002e2806f7","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":403,"elapsedMs":15}
+
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"1178a784-f040-48e2-bde5-48a56d64ed09","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":16}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"3c2442d8-8e27-4e45-9408-0c9bc89d2d55","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":16}
+
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"768682c5-a65f-4ff5-872b-0740168c2c2b","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":14}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"4cf98841-f51b-4afc-92d8-24270822b617","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":409,"elapsedMs":13}
+
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"6879c604-581b-4f7e-a951-19501d28c60e","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":16}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"dc46a83b-40c8-4b69-9ae8-ce61a5bd1ab6","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":404,"elapsedMs":10}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"f37f229b-f135-47e4-b774-d0b1d93fb4ac","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":30}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"326a7f2c-5451-467d-956a-675b7944925f","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":404,"elapsedMs":15}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"451e60b0-4372-4ae6-81b7-eabf4f7498d9","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":14}
+
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"7a41d745-5e48-4e18-b36d-faafebfc1a1a","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":80}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"0adc2cdd-2243-47ee-b261-97a025c6204d","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":23}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"38d7aec4-3f29-4211-8121-a166c6edc003","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":6}
+
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"9dd3b8af-707b-48ea-8f52-1432e2d0e201","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":24}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"dd28a3b8-1d20-4ea0-932e-420679b08ac3","method":"GET","route":"/api/v1/purchase-orders","status":422,"elapsedMs":4}
+
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"e5ad118b-2ddd-4cb1-b1ff-9959701c04c0","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":11}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > replays concurrent receipt once with one lot, ledger and queue event
+{"requestId":"bfb271e2-7523-45dc-9f8c-b00bd5766d0d","method":"POST","route":"/api/v1/receipts","status":409,"elapsedMs":15}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > replays concurrent receipt once with one lot, ledger and queue event
+{"requestId":"a128183d-34e2-4e01-9da6-2c6bb2402a77","method":"POST","route":"/api/v1/receipts","status":404,"elapsedMs":20}
+
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"9ce40af4-005f-4237-ad9c-47035b03852e","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":24}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"e70bcefa-986d-4e84-b3bf-233b97fcd824","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":42}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > replays concurrent receipt once with one lot, ledger and queue event
+{"requestId":"95e8e916-6c6a-4c5d-b8f4-a7161e65f834","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":46}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > replays concurrent receipt once with one lot, ledger and queue event
+{"requestId":"4f6e025c-b337-4783-bdf3-943f86f1c026","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":49}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > replays concurrent receipt once with one lot, ledger and queue event
+{"requestId":"d4b47ebb-9dee-4b57-a6d5-f99ed1dc117e","method":"POST","route":"/api/v1/receipts","status":409,"elapsedMs":6}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"1a9c2551-a04b-4a0f-bc08-de4ced8053e2","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":24}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"469f2f03-4cd9-4fb3-b726-68014de97884","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":21}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock
+{"requestId":"dd42bd50-a79d-42f9-b1fe-bf1ee8f1fd4f","method":"POST","route":"/api/v1/boms","status":422,"elapsedMs":19}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock
+{"requestId":"1ba9bbcd-c941-4c6c-a52b-07442aac4fa3","method":"POST","route":"/api/v1/boms","status":200,"elapsedMs":22}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"aafa58cb-fbea-46e9-9007-3b3c5f25d024","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":33}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"c2b9b431-b0b6-4d24-9ea2-8863f87e9629","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":6}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock
+{"requestId":"04229d7f-4a45-4cbe-aec3-b786a8af81ef","method":"POST","route":"/api/v1/boms","status":409,"elapsedMs":24}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"f191d04b-d75c-4eb8-af4b-7c4006d929da","method":"POST","route":"/api/v1/receipts","status":409,"elapsedMs":8}
+
+ ✓ test/incidents.test.ts (5 tests) 1246ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock
+{"requestId":"3e2d5181-a9f6-46c3-adb7-bb0e03ebd3eb","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":72}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock
+{"requestId":"92a90c54-0796-456e-91e2-2755853fba58","method":"POST","route":"/api/v1/planning","status":422,"elapsedMs":7}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock
+{"requestId":"4e8d5d2e-841e-4548-92cd-284f0a059d0d","method":"POST","route":"/api/v1/planning","status":403,"elapsedMs":3}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger
+{"requestId":"be850cce-2c66-42bb-b5e0-2953ba662029","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":28}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger
+{"requestId":"461d82a4-b6b6-48fb-a527-7c0f9c067a01","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":31}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger
+{"requestId":"2de2f2b4-1b4f-47e2-90c1-7461c3bc372d","method":"POST","route":"/api/v1/work-orders/:id/release","status":409,"elapsedMs":16}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger
+{"requestId":"f99f31e0-27a0-4f36-bd15-f69766a02661","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":28}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger
+{"requestId":"41d7d8c7-3f41-4cfa-9b96-1f7da6df9d55","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":409,"elapsedMs":36}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger
+{"requestId":"73f20c29-1d24-4ab9-879d-6f7bda7fe924","method":"GET","route":"/api/v1/inventory/reconciliation","status":200,"elapsedMs":7}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation
+{"requestId":"0ef9e416-0b74-480a-a32f-49f4a60c4771","method":"POST","route":"/api/v1/boms","status":200,"elapsedMs":22}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation
+{"requestId":"d99e4d14-2168-4c63-9473-46bbef7f420c","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":17}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation
+{"requestId":"ac9593eb-c3a9-4b0a-89d1-d4dc911b25ff","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":409,"elapsedMs":25}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation
+{"requestId":"7dd314f3-c524-495c-9ae9-4a1190d21abd","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":16}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation
+{"requestId":"4ce8ef7c-34a9-4c5d-a348-431df0a2d9f3","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":34}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation
+{"requestId":"29e32ef3-3e6d-4a2e-b00e-c973008e3669","method":"POST","route":"/api/v1/work-orders/:id/cancel","status":200,"elapsedMs":29}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"00afd5a8-afd2-46d0-980b-13b0c46d9e54","method":"POST","route":"/api/v1/work-orders/:id/consume","status":409,"elapsedMs":13}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"141ba206-95c3-411f-a2e8-9cff92c4d2eb","method":"POST","route":"/api/v1/work-orders/:id/release","status":200,"elapsedMs":19}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"8b93e8b2-0ea6-4426-a0b3-8e433e39d4c4","method":"POST","route":"/api/v1/work-orders/:id/downtime","status":200,"elapsedMs":30}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"918039e6-d8e0-4f2c-98cd-f9f55e7c82fd","method":"POST","route":"/api/v1/work-orders/:id/consume","status":200,"elapsedMs":21}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"f96e247a-c4c6-4952-94c3-f22c0faf1200","method":"POST","route":"/api/v1/work-orders/:id/output","status":409,"elapsedMs":15}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"e50651d6-5d44-451b-8f30-d8eab4b3e52e","method":"POST","route":"/api/v1/work-orders/:id/output","status":200,"elapsedMs":25}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"ccd7ca51-5c3c-4201-9f0e-a826a21b44bc","method":"POST","route":"/api/v1/batches/:id/dispatch","status":409,"elapsedMs":16}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"e3ebc8d6-44f5-4860-b7dc-7489a0f8603d","method":"POST","route":"/api/v1/batches/:id/release","status":409,"elapsedMs":18}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"ca429f86-b573-46a8-b8f5-6b66f7ae092a","method":"POST","route":"/api/v1/batches/:id/inspections","status":200,"elapsedMs":22}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"64439446-1023-4429-9796-5d271339123b","method":"POST","route":"/api/v1/batches/:id/release","status":409,"elapsedMs":14}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"b843360b-9bbb-4164-ae99-bb2d396bb7b6","method":"POST","route":"/api/v1/batches/:id/inspections","status":200,"elapsedMs":20}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"50700ea6-b46c-438b-b8bb-ccf9bbdc6b7d","method":"POST","route":"/api/v1/batches/:id/release","status":200,"elapsedMs":17}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"a236824d-6c6d-40b6-921b-f1e4e84549b0","method":"POST","route":"/api/v1/batches/:id/hold","status":200,"elapsedMs":16}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"8613c013-9ee7-410e-903e-b0490e2cc534","method":"POST","route":"/api/v1/batches/:id/dispatch","status":409,"elapsedMs":10}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"67b3fff2-1a68-49dc-b4c5-5d4da0dedd2a","method":"POST","route":"/api/v1/batches/:id/inspections","status":200,"elapsedMs":19}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"aaee15bb-33e4-4c7b-bd8f-d2ccb1fa2bc2","method":"POST","route":"/api/v1/batches/:id/release","status":200,"elapsedMs":25}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"280c0e58-0eab-4de0-946d-2bec832fdec2","method":"POST","route":"/api/v1/batches/:id/dispatch","status":200,"elapsedMs":31}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"c1d3113c-4fee-4462-8aa0-7aee624d2979","method":"POST","route":"/api/v1/batches/:id/dispatch","status":409,"elapsedMs":12}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"1f5e13b3-302d-4363-8af9-b352d887f834","method":"GET","route":"/api/v1/batches/:id/trace","status":200,"elapsedMs":16}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"4e99e0f1-7700-428e-af32-986661a10d6c","method":"GET","route":"/api/v1/batches/:id/trace","status":404,"elapsedMs":6}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"84336b37-582c-44a8-869f-80170edb70b2","method":"POST","route":"/api/v1/inventory/adjustments","status":409,"elapsedMs":12}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"10b434fd-712f-45e0-bb40-c383d506501e","method":"POST","route":"/api/v1/inventory/adjustments","status":200,"elapsedMs":18}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"e1cde232-08d5-40fc-afc5-f4265e920e05","method":"GET","route":"/api/v1/inventory/reconciliation","status":200,"elapsedMs":6}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"0c5c01a3-1d72-4452-8ae0-a1fa61bd2ddb","method":"GET","route":"/api/v1/integrations/scan","status":200,"elapsedMs":8}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"403e1e4b-a3f8-49bb-94ab-6897b9e27f06","method":"GET","route":"/api/v1/integrations/scan","status":200,"elapsedMs":7}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"dcf8b1a1-1432-4027-a431-dba49b3e03a5","method":"GET","route":"/api/v1/integrations/scan","status":404,"elapsedMs":6}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"5efc6b69-1c09-4cc8-84ca-107bf63c9eda","method":"GET","route":"/api/v1/analytics","status":200,"elapsedMs":32}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"aa589352-72e8-4e6d-b414-c8484d1d5365","method":"POST","route":"/api/v1/integrations/suppliers/import","status":422,"elapsedMs":14}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"b26d4e2a-aa88-47d3-9f13-359611ea0468","method":"POST","route":"/api/v1/integrations/suppliers/import","status":200,"elapsedMs":18}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"695fb14a-637f-40af-8200-d3672f5af7df","method":"POST","route":"/api/v1/integrations/suppliers/import","status":200,"elapsedMs":15}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"cfb5528e-73d5-416e-822c-da6bc795b6ea","method":"GET","route":"/api/v1/integrations/suppliers/export","status":200,"elapsedMs":6}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"5fbb0f55-e735-492d-93d5-dddb261afbbc","method":"GET","route":"/api/v1/integrations/suppliers/export","status":200,"elapsedMs":4}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"041cd77b-c157-4156-a3ec-468654397ea9","method":"POST","route":"/api/v1/webhooks/supplier","status":401,"elapsedMs":1}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"95a15eac-de37-463b-80ba-50044ae485a6","method":"POST","route":"/api/v1/webhooks/supplier","status":403,"elapsedMs":4}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"41fdb14b-2ff5-410f-84a3-55318bc5ae10","method":"POST","route":"/api/v1/webhooks/supplier","status":200,"elapsedMs":6}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"f062a59b-f8cf-4f32-bfa6-c939a793f134","method":"POST","route":"/api/v1/webhooks/supplier","status":200,"elapsedMs":5}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"c8d40f49-efba-4e72-836d-c3109be5d414","method":"POST","route":"/api/v1/webhooks/supplier","status":409,"elapsedMs":4}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"0f7b4042-5803-4c4f-9124-2c6223d5f7d7","method":"POST","route":"/api/v1/webhooks/supplier","status":200,"elapsedMs":7}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > processes persisted jobs exactly once and serves documentation
+{"requestId":"095f77c7-de87-4595-b056-07c1f1c4c679","method":"GET","route":"/api/v1/openapi.json","status":200,"elapsedMs":2}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > processes persisted jobs exactly once and serves documentation
+{"requestId":"e994d78e-d8a3-4840-b5f4-07532049bbb5","method":"GET","route":"unmatched","status":200,"elapsedMs":1}
+
+ ✓ test/operations.test.ts (11 tests) 2680ms
+     ✓ enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage  420ms
+     ✓ processes persisted jobs exactly once and serves documentation  416ms
+
+ Test Files  2 passed (2)
+      Tests  16 passed (16)
+   Start at  11:57:33
+   Duration  3.45s (transform 350ms, setup 0ms, import 1.21s, tests 3.93s, environment 0ms)
+
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

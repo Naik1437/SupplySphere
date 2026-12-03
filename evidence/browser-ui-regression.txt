@@ -1,0 +1,20 @@
+
+> supplysphere@1.0.0 test:browser
+> playwright test
+
+
+Running 3 tests using 1 worker
+
+npm.cmd : (node:8444) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+At line:5 char:1
++ npm.cmd run test:browser *> evidence/browser-ui-regression.txt
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ((node:8444) War... env being set.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 test\browser\workflows.spec.ts:30:1 › auth errors, keyboard, and mobile operations dashboard (1.7s)
+  ✓  2 test\browser\workflows.spec.ts:62:1 › six role UI journeys from purchase order through released dispatch (4.9s)
+  ✓  3 test\browser\workflows.spec.ts:146:1 › supplier integration workspace and keyboard scanner resolve both formats (1.9s)
+
+  3 passed (11.3s)

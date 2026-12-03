@@ -1,21 +1,6 @@
-powershell :  Container supplysphere-worker-1 Stopping
-At line:2 char:1
-+ powershell -NoProfile -ExecutionPolicy Bypass -File ops/queue-drill.p ...
-+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: ( Container supp...ker-1 Stopping :String) [], RemoteException
-    + FullyQualifiedErrorId : NativeCommandError
-
- Container supplysphere-worker-1 Stopped
+Worker backlog | source commit 6086a5bd4ac8 | 2026-12-03T20:11:56+0530
+Command: powershell ops/queue-drill.ps1
 INSERT 0 1
-Queue incident 83c7b3e6-2344-4ad9-8a76-f7d48254a054 detected: publisher stopped, database outbox state PENDING.
- Container supplysphere-db-1 Waiting
- Container supplysphere-redis-1 Waiting
- Container supplysphere-db-1 Healthy
- Container supplysphere-migrate-1 Starting
- Container supplysphere-redis-1 Healthy
- Container supplysphere-migrate-1 Started
- Container supplysphere-migrate-1 Waiting
- Container supplysphere-migrate-1 Exited
- Container supplysphere-worker-1 Starting
- Container supplysphere-worker-1 Started
+Queue incident 80aa2032-1d4b-41b1-aef8-2bcaa8c0b8eb detected: publisher stopped, database outbox state PENDING.
 Worker restarted; the durable event reached DONE with exactly one processing audit.
+exit=0

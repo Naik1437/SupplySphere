@@ -1,0 +1,13 @@
+Graceful shutdown drill | source commit 6086a5bd4ac8 | 2026-12-03T20:12:06+0530
+Command: bash ops/shutdown-drill.sh
+== api ==
+stopped in 1.55s, exit code 0
+{"event":"shutdown_started","signal":"SIGTERM"}
+{"event":"shutdown_complete","afterMs":4}
+api restarted healthy
+== worker ==
+stopped in 1.52s, exit code 0
+{"event":"shutdown_started","signal":"SIGTERM"}
+{"event":"shutdown_complete","afterMs":6}
+worker restarted healthy
+exit=0

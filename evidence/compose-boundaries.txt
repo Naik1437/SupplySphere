@@ -1,0 +1,23 @@
+Compose boundary checks | source commit 6086a5bd4ac8 | 2026-12-03T20:13:53+0530
+Command: node scripts/check-compose.mjs
+ok   local: only the gateway is published, on loopback (gateway:127.0.0.1:8115)
+ok   local: PostgreSQL and Redis publish no ports
+ok   local: every long-running service has a health check
+ok   local: api is read-only, drops all capabilities and cannot gain privileges
+ok   local: worker is read-only, drops all capabilities and cannot gain privileges
+ok   local: web is read-only, drops all capabilities and cannot gain privileges
+ok   local: planning is read-only, drops all capabilities and cannot gain privileges
+ok   local: analytics is read-only, drops all capabilities and cannot gain privileges
+ok   local: no privileged container and no Docker socket mount
+ok   local: the API trusts exactly the gateway hop
+ok   local: runtime uses supply_app and only migrations use the schema owner
+ok   local: the API gets 30 seconds to drain
+ok   production: the gateway publishes 80 and 443
+ok   production: secure cookies on, Swagger off
+ok   production: every long-running service restarts on failure
+ok   production: PostgreSQL and Redis publish no ports
+ok   staging: production-like with Swagger on
+ok   a missing secret stops Compose with a message that names scripts/init-env.mjs
+ok   production refuses to start without a verified APP_DOMAIN
+
+All compose boundary checks passed

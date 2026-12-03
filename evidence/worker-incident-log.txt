@@ -1,0 +1,15 @@
+Worker log lines for the invalid-release incident | source commit 6086a5bd4ac8 | 2026-12-03T20:13:59+0530
+Command: docker compose logs worker | grep job_failed
+{"event":"worker_ready"}
+{"event":"job_failed","jobId":"c319c564-ca56-4707-9903-c7962447ad2c","attempt":1,"type":"Error"}
+{"event":"job_failed","jobId":"c319c564-ca56-4707-9903-c7962447ad2c","attempt":2,"type":"Error"}
+{"event":"job_failed","jobId":"c319c564-ca56-4707-9903-c7962447ad2c","attempt":3,"type":"Error"}
+{"event":"shutdown_started","signal":"SIGTERM"}
+{"event":"shutdown_complete","afterMs":17}
+{"event":"worker_ready"}
+{"event":"shutdown_started","signal":"SIGTERM"}
+{"event":"shutdown_complete","afterMs":6}
+{"event":"worker_ready"}
+{"event":"job_failed","jobId":"00d7545c-f51c-4c92-aac7-016b981d5925","attempt":1,"type":"Error"}
+{"event":"job_failed","jobId":"00d7545c-f51c-4c92-aac7-016b981d5925","attempt":2,"type":"Error"}
+{"event":"job_failed","jobId":"00d7545c-f51c-4c92-aac7-016b981d5925","attempt":3,"type":"Error"}

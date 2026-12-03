@@ -1,0 +1,50 @@
+Query plans at volume, without the list-order indexes (before migration 202612030006) | source commit 6086a5bd4ac8 | 2026-12-03T20:12:41+0530
+Command: cat ops/query-plans.sh | docker compose exec -T db sh -s without-list-indexes
+== list-order indexes dropped in the copy ==
+
+-- GET /inventory (newest 40 lots in a warehouse)
+        Sort Method: top-N heapsort  Memory: 30kB
+              ->  Seq Scan on "Lot" l (actual time=0.004..2.279 rows=20087 loops=1)
+                    ->  Seq Scan on "Bin" b (actual time=0.003..0.003 rows=2 loops=1)
+Execution Time: 6.575 ms
+
+-- GET /ledger (newest 40 movements in a warehouse)
+        Sort Method: top-N heapsort  Memory: 30kB
+              ->  Seq Scan on "Ledger" m (actual time=0.004..4.261 rows=40337 loops=1)
+                          ->  Seq Scan on "Lot" l (actual time=0.006..2.880 rows=20087 loops=1)
+                                ->  Seq Scan on "Bin" b (actual time=0.003..0.004 rows=2 loops=1)
+Execution Time: 25.948 ms
+
+-- GET /purchase-orders?status=APPROVED
+        Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+        ->  Index Scan Backward using "PurchaseOrder_warehouseId_departmentId_createdAt_idx" on "PurchaseOrder" (actual time=0.180..0.305 rows=13 loops=1)
+Execution Time: 0.439 ms
+
+-- GET /receipts (scoped through the order)
+        Sort Method: top-N heapsort  Memory: 26kB
+              ->  Seq Scan on "Receipt" r (actual time=0.012..1.533 rows=20062 loops=1)
+                    ->  Seq Scan on "PurchaseOrder" po (actual time=0.014..2.920 rows=20082 loops=1)
+Execution Time: 12.990 ms
+
+-- GET /work-orders?status=RELEASED
+        Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+        ->  Index Scan Backward using "WorkOrder_warehouseId_departmentId_createdAt_idx" on "WorkOrder" (actual time=0.063..0.159 rows=13 loops=1)
+Execution Time: 0.327 ms
+
+-- Worker outbox poll (pending events)
+        Sort Method: quicksort  Memory: 25kB
+        ->  Index Scan using "Outbox_status_createdAt_idx" on "Outbox" (actual time=0.064..0.183 rows=10 loops=1)
+Execution Time: 0.294 ms
+
+-- Reconciliation (all lots in scope, aggregate)
+                    ->  Index Scan using "Lot_pkey" on "Lot" l (actual time=0.013..5.674 rows=20087 loops=1)
+                                ->  Seq Scan on "Warehouse" w (actual time=0.005..0.005 rows=1 loops=1)
+                                ->  Seq Scan on "Bin" b (actual time=0.004..0.004 rows=4 loops=1)
+              ->  Index Scan using "Ledger_lotId_createdAt_idx" on "Ledger" m (actual time=0.002..0.002 rows=2 loops=20085)
+Execution Time: 67.192 ms
+
+-- Session check on every request
+Index Scan using "Session_family_idx" on "Session" (actual time=0.078..0.078 rows=0 loops=1)
+Execution Time: 0.117 ms
+
+Rows: lots=20087 ledger=40337 orders=20084 work orders=5090

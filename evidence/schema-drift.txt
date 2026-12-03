@@ -1,0 +1,5 @@
+Schema and migrations agree | source commit 6086a5bd4ac8 | 2026-12-03T20:10:47+0530
+Command: bash ops/schema-drift.sh
+No difference detected.
+
+Schema and migrations agree.

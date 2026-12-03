@@ -1,0 +1,61 @@
+Production overlay run locally | source commit a5a455d4e783 | 2026-12-03T20:28:11+0530
+Command: docker compose -p supplysphere-prodcheck -f compose.yaml -f compose.production.yaml -f <loopback port override> up -d --build --wait (APP_DOMAIN=localhost, Caddy internal CA, throwaway secrets and volumes)
+Scope: this exercises the production overlay on this machine. It is not a hosted deployment: no public DNS name, no publicly trusted certificate.
+ Container supplysphere-prodcheck-redis-1 Healthy 
+ Container supplysphere-prodcheck-analytics-1 Healthy 
+ Container supplysphere-prodcheck-planning-1 Healthy 
+ Container supplysphere-prodcheck-db-1 Healthy 
+ Container supplysphere-prodcheck-web-1 Healthy 
+ Container supplysphere-prodcheck-migrate-1 Exited 
+ Container supplysphere-prodcheck-api-1 Healthy 
+ Container supplysphere-prodcheck-migrate-1 Exited 
+ Container supplysphere-prodcheck-db-1 Healthy 
+ Container supplysphere-prodcheck-planning-1 Healthy 
+ Container supplysphere-prodcheck-worker-1 Healthy 
+ Container supplysphere-prodcheck-web-1 Healthy 
+ Container supplysphere-prodcheck-analytics-1 Healthy 
+ Container supplysphere-prodcheck-redis-1 Healthy 
+ Container supplysphere-prodcheck-api-1 Healthy 
+ Container supplysphere-prodcheck-gateway-1 Healthy 
+--- restart policies
+/supplysphere-prodcheck-api-1 unless-stopped
+/supplysphere-prodcheck-worker-1 unless-stopped
+/supplysphere-prodcheck-web-1 unless-stopped
+/supplysphere-prodcheck-planning-1 unless-stopped
+/supplysphere-prodcheck-analytics-1 unless-stopped
+/supplysphere-prodcheck-db-1 unless-stopped
+/supplysphere-prodcheck-redis-1 unless-stopped
+/supplysphere-prodcheck-gateway-1 unless-stopped
+--- seed (throwaway database)
+Synthetic SupplySphere data seeded
+--- HTTPS through the gateway
+GET /api/v1/ready -> 200 (https, TLS 0=unverified chain expected for the internal CA)
+HTTP/1.1 200 OK
+Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+Referrer-Policy: strict-origin-when-cross-origin
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+X-Content-Type-Options: nosniff
+--- HTTP redirects to HTTPS
+HTTP/1.1 308 Permanent Redirect
+Location: https://localhost/
+--- Swagger is off in production
+GET /api/v1/docs/ -> 404
+--- internal endpoints are not routed by the gateway
+GET /internal/metrics -> 404
+--- request body limit at the proxy
+POST 100 KB to /api/v1/auth/login -> 413
+--- sign-in sets a secure refresh cookie
+HTTP/1.1 200 OK
+Set-Cookie: ss_refresh=<redacted>; Max-Age=604800; Path=/api/v1/auth; Expires=Thu, 10 Dec 2026 15:01:07 GMT; HttpOnly; Secure; SameSite=Strict
+--- database and Redis are not published
+analytics 
+api 
+db 5432/tcp
+planning 
+redis 6379/tcp
+web 
+worker 
+--- restart policy recovers a crashed API (the server process is killed with SIGKILL from inside; docker kill would count as a manual stop)
+api after crash: status=running restarts=1 policy=unless-stopped started=2026-12-03T15:01:11.804043611Z
+GET /api/v1/ready after the crash -> 200 (after 1 check(s))
+api Up 10 seconds (healthy)

@@ -2,25 +2,25 @@
 
 Source: Project 15 v1.0. The complete 12-page text under the private reference directory was read in original page order. The independent atomic tracking total remains 477. Scores use the official 30/25/15/15/15 rubric, and only the evaluator can award marks.
 
-Verified implementation source: `737e4f8f6201ddc19f467337fe28be788ae32443`. Local results: 355/477 atomic rows verified. 59 partial, 4 implemented, 42 blocked and 17 pending. No assessment is fully verified across all required environments.
+Implementation source for the evidence: `6086a5bd4ac8` (runtime code) and `a5a455d4e783` (seed exit and production-overlay run); see [evidence/README.md](evidence/README.md). Local results: 403/477 atomic rows verified locally. 15 partial, 0 implemented, 42 blocked and 17 pending. No assessment is fully verified across all required environments.
 
 | ID | Assessment | Pages | Verified locally | Other rows | GitHub CI | Hosted/provider | Local evidence and gap |
 |---|---|---|---:|---:|---|---|---|
-| A01 | Manufacturing frontend | 3–4 | 29 | 4 | Unverified | — | Role dashboards and desktop/mobile browser evidence. [browser-ui-regression.txt](evidence/browser-ui-regression.txt), [static-checks.txt](evidence/static-checks.txt), [compose-final-start.txt](evidence/compose-final-start.txt) |
-| A02 | Manufacturing backend APIs | 4 | 32 | 3 | Unverified | — | REST workflow, pagination and errors. [postgres-final.txt](evidence/postgres-final.txt), [postman.txt](evidence/postman.txt) |
-| A03 | Supply chain database | 4–5 | 33 | 5 | Unverified | — | PostgreSQL constraints, locking and reconciliation. [postgres-final.txt](evidence/postgres-final.txt), [runtime-monitoring.txt](evidence/runtime-monitoring.txt) |
-| A04 | Industrial authorization | 5 | 29 | 2 | Unverified | — | Role, plant, warehouse, department and supplier tests. [postgres-final.txt](evidence/postgres-final.txt) |
-| A05 | Python MRP and planning | 5–6 | 25 | 2 | Unverified | — | MRP, reorder, forecast, capacity, shortage and dependency recovery. [python-final.txt](evidence/python-final.txt), [postgres-final.txt](evidence/postgres-final.txt), [operational-probes.txt](evidence/operational-probes.txt) |
-| A06 | FastAPI operations analytics | 6 | 24 | 2 | Unverified | — | Five metrics from live scoped data and numeric fixtures. [python-final.txt](evidence/python-final.txt), [postgres-final.txt](evidence/postgres-final.txt) |
-| A07 | Production workflow engine | 6–7 | 28 | 3 | Unverified | — | Concurrent stock reservation, quality gates and lineage. [postgres-final.txt](evidence/postgres-final.txt), [browser-ui-regression.txt](evidence/browser-ui-regression.txt) |
-| A08 | Supply chain integrations | 7 | 29 | 7 | Unverified | Blocked | Local mock, CSV/EDI and scanner checks. EasyPost sandbox blocked. [browser-ui-regression.txt](evidence/browser-ui-regression.txt), [postgres-final.txt](evidence/postgres-final.txt), [operational-probes.txt](evidence/operational-probes.txt) |
-| A09 | Docker manufacturing stack | 7–8 | 31 | 8 | Unverified | — | All eight long running containers, retry and restart. [runtime-monitoring.txt](evidence/runtime-monitoring.txt), [queue-incident.txt](evidence/queue-incident.txt), [restore-and-restart.txt](evidence/restore-and-restart.txt) |
-| A10 | Git domain governance | 8 | 2 | 22 | Unverified | — | Ownership file and local commits. Remote protections and review blocked. [runtime-monitoring.txt](evidence/runtime-monitoring.txt) |
-| A11 | Manufacturing CI/CD | 8–9 | 5 | 22 | Unverified | Blocked | Workflow definitions and local checks. Hosted runs and approval blocked. [static-checks.txt](evidence/static-checks.txt), [compose-final-start.txt](evidence/compose-final-start.txt), [npm-audit-after.json](evidence/npm-audit-after.json) |
-| A12 | Inventory and production testing | 9 | 31 | 2 | Unverified | — | PostgreSQL, Supertest, Playwright and calculation suites. [postgres-final.txt](evidence/postgres-final.txt), [python-final.txt](evidence/python-final.txt), [browser-ui-regression.txt](evidence/browser-ui-regression.txt), [static-checks.txt](evidence/static-checks.txt) |
-| A13 | Manufacturing API documentation | 9 | 19 | 7 | Unverified | — | Swagger and executable Postman workflow. [postman.txt](evidence/postman.txt), [operational-probes.txt](evidence/operational-probes.txt) |
-| A14 | Manufacturing deployment | 10 | 6 | 27 | Unverified | Blocked | Local private services, backup and restore. Hosted DNS/HTTPS and release blocked. [restore-and-restart.txt](evidence/restore-and-restart.txt), [runtime-monitoring.txt](evidence/runtime-monitoring.txt), [postgres-final.txt](evidence/postgres-final.txt) |
-| A15 | Manufacturing incident simulation | 10–11 | 32 | 6 | Unverified | — | Six controlled synthetic incidents and fault recovery. [postgres-final.txt](evidence/postgres-final.txt), [queue-incident.txt](evidence/queue-incident.txt) |
+| A01 | Manufacturing frontend | 3–4 | 30 | 3 | Unverified | — | Role dashboards with actual-quantity issue, scrap, need-by planning, reporting window and key rotation; component, workflow and Edge tests. [browser-ui-regression.txt](evidence/browser-ui-regression.txt), [postgres-final.txt](evidence/postgres-final.txt) |
+| A02 | Manufacturing backend APIs | 4 | 33 | 2 | Unverified | — | REST workflow, pagination, per-user limits and typed errors. [postgres-final.txt](evidence/postgres-final.txt), [postman.txt](evidence/postman.txt) |
+| A03 | Supply chain database | 4–5 | 36 | 2 | Unverified | — | Constraints, append-only history, locking, reconciliation, measured query plans, no N+1. [postgres-final.txt](evidence/postgres-final.txt), [query-plans.txt](evidence/query-plans.txt), [schema-drift.txt](evidence/schema-drift.txt) |
+| A04 | Industrial authorization | 5 | 29 | 2 | Unverified | — | Roles, scopes, lockout, rate limits, rotation and replay revocation, per-supplier webhook secrets. [postgres-final.txt](evidence/postgres-final.txt) |
+| A05 | Python MRP and planning | 5–6 | 25 | 2 | Unverified | — | Time-phased MRP, suggested orders, reorder, trend forecast, capacity, benchmarks. [python-final.txt](evidence/python-final.txt), [postgres-final.txt](evidence/postgres-final.txt) |
+| A06 | FastAPI operations analytics | 6 | 24 | 2 | Unverified | — | Five metrics with windows, truncation flag, scrap and downtime reasons, numeric fixtures and a benchmark. [python-final.txt](evidence/python-final.txt), [postgres-final.txt](evidence/postgres-final.txt) |
+| A07 | Production workflow engine | 6–7 | 28 | 3 | Unverified | — | Concurrent reservation, issue with variance, scrap, quality gates and lineage. [postgres-final.txt](evidence/postgres-final.txt), [browser-ui-regression.txt](evidence/browser-ui-regression.txt) |
+| A08 | Supply chain integrations | 7 | 32 | 4 | Unverified | Blocked | Local supplier mock, signed webhooks, CSV/EDI, scanner, fault-injected provider handling. EasyPost sandbox blocked. [postgres-final.txt](evidence/postgres-final.txt), [operational-probes.txt](evidence/operational-probes.txt) |
+| A09 | Docker manufacturing stack | 7–8 | 36 | 3 | Unverified | — | Eight containers, read-only and capability-dropped, graceful shutdown, production overlay run locally. [runtime-monitoring.txt](evidence/runtime-monitoring.txt), [shutdown-drill.txt](evidence/shutdown-drill.txt), [production-overlay-local-run.txt](evidence/production-overlay-local-run.txt) |
+| A10 | Git domain governance | 8 | 15 | 9 | Unverified | — | Ownership, rulesets, migration discipline and contributing rules, tested locally. Remote protections, independent review and tags blocked. [postgres-final.txt](evidence/postgres-final.txt), [schema-drift.txt](evidence/schema-drift.txt) |
+| A11 | Manufacturing CI/CD | 8–9 | 14 | 13 | Unverified | Blocked | Workflows, deploy scripts and release gates tested as definitions. No hosted run, staging deployment or approval gate. [postgres-final.txt](evidence/postgres-final.txt), [static-checks.txt](evidence/static-checks.txt) |
+| A12 | Inventory and production testing | 9 | 31 | 2 | Unverified | — | PostgreSQL, Supertest, Playwright, unit and calculation suites with coverage 87% statements, 90% lines. [postgres-final.txt](evidence/postgres-final.txt), [coverage-summary.json](evidence/coverage-summary.json) |
+| A13 | Manufacturing API documentation | 9 | 24 | 2 | Unverified | — | Typed OpenAPI from live contracts, contract tests and an executable Postman workflow. [postman.txt](evidence/postman.txt), [postgres-final.txt](evidence/postgres-final.txt) |
+| A14 | Manufacturing deployment | 10 | 14 | 19 | Unverified | Blocked | Private services, backup and restore, production overlay locally with HTTPS via a local CA. No host, public DNS or certificate. [restore-and-restart.txt](evidence/restore-and-restart.txt), [production-overlay-local-run.txt](evidence/production-overlay-local-run.txt) |
+| A15 | Manufacturing incident simulation | 10–11 | 32 | 6 | Unverified | — | Six drills with request IDs, root causes and recovery, queue and worker failure paths. [incident-rca-run.txt](evidence/incident-rca-run.txt), [queue-incident.txt](evidence/queue-incident.txt), [docs/incidents.md](docs/incidents.md) |
 
 ## Atomic tracking
 
@@ -31,7 +31,7 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [x] **A01.001** Procurement dashboard with supplier and PO creation/approval actions · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.002** Supplier dashboard with own orders and acknowledgment · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.003** Warehouse dashboard with receiving, bins, ledger and material issue · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A01.004** Production planning dashboard with MRP, reservations and capacity · p3–4 §6 01 objective · LOCAL · **PARTIAL**. MRP and reservation were verified in the planner's Planning and Work Orders views respectively.
+- [ ] **A01.004** Production planning dashboard with MRP, reservations and capacity · p3–4 §6 01 objective · LOCAL · **PARTIAL**. The planner dashboard shows MRP, suggested orders, capacity and utilization (evidence/browser-ui-regression.txt, test/ui.workspaces.test.tsx). Reservations are actioned in the separate Work orders view, not on the planning page.
 - [x] **A01.005** Work order dashboard with release, consumption and output receipt · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.006** Quality inspection dashboard with batch disposition and hold/release · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.007** Dispatch dashboard with readiness and shipment action · p3–4 §6 01 objective · LOCAL · **VERIFIED LOCALLY**.
@@ -46,7 +46,7 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [x] **A01.016** Error state · p11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.017** Responsive layout · p11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.018** Use clear module boundaries and readable names · p3–4 §6 01 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A01.019** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p3–4 §6 01 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A01.019** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p3–4 §6 01 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.020** Automated main success-path test · p3–4 §6 01 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.021** Automated invalid-input test · p3–4 §6 01 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A01.022** Automated authorization or boundary test · p3–4 §6 01 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
@@ -82,7 +82,7 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [x] **A02.016** Request IDs and correlation · p3 §5; 11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A02.017** Versioned API · p3 §5 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A02.018** Server-side untrusted input validation · p3 §5; 11 §8 · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A02.019** Least privilege and sensitive record log redaction · p11 §8 · LOCAL · **PARTIAL**. Scope denials and structured logs verified; expanded deployment privilege review remains.
+- [x] **A02.019** Least privilege and sensitive record log redaction · p11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A02.020** Use clear module boundaries and readable names · p4 §6 02 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A02.021** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p4 §6 02 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A02.022** Automated main success-path test · p4 §6 02 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
@@ -120,9 +120,9 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [x] **A03.016** PostgreSQL and documented ORM/query-layer justification · p2 §4 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A03.017** Foreign-key, unique and check constraints · p3 §5; 11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A03.018** Atomic transactions and documented concurrency control · p3 §5 · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A03.019** Indexes based on query patterns · p11 §8 · LOCAL · **IMPLEMENTED**. Indexes and bounded relation queries exist. Query plans and query-count profiling remain.
-- [ ] **A03.020** Avoid N+1 queries · p11 §8 · LOCAL · **IMPLEMENTED**. Indexes and bounded relation queries exist. Query plans and query-count profiling remain.
-- [ ] **A03.021** Evidence for significant performance claims · p11 §8 · LOCAL · **PARTIAL**. Planning benchmark completed. No PostgreSQL optimization claims or DB-load evidence.
+- [x] **A03.019** Indexes based on query patterns · p11 §8 · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A03.020** Avoid N+1 queries · p11 §8 · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A03.021** Evidence for significant performance claims · p11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A03.022** Explicit state transitions and important audit history · p11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A03.023** Use clear module boundaries and readable names · p4–5 §6 03 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A03.024** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p4–5 §6 03 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
@@ -246,7 +246,7 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [x] **A07.008** Dispatch readiness · p6–7 §6 07 objective · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A07.009** Capstone: stock ledger accuracy · p6–7 §6 07 objective; p11 §7 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A07.010** Capstone: batch traceability · p6–7 §6 07 objective; p11 §7 · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A07.011** Capstone: controlled evaluator edge case · p6–7 §6 07 objective; p11 §7 · LOCAL · **PARTIAL**. Controlled stock race and incident rehearsals passed. Evaluator-led challenge is still pending.
+- [ ] **A07.011** Capstone: controlled evaluator edge case · p6–7 §6 07 objective; p11 §7 · LOCAL · **PARTIAL**. Controlled races (reservations, issue, cancel), incident drills and a reproduce-fix-regress rehearsal passed. The evaluator-led edge case has not happened.
 - [x] **A07.012** Concurrency control where relevant · p6–7 §6 07 checklist · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A07.013** Duplicate requests/events where relevant · p6–7 §6 07 checklist · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A07.014** Transaction boundaries where relevant · p6–7 §6 07 checklist · LOCAL · **VERIFIED LOCALLY**.
@@ -282,13 +282,13 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [x] **A08.010** Duplicate requests/events where relevant · p7 §6 08 checklist · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A08.011** Transaction boundaries where relevant · p7 §6 08 checklist · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A08.012** Safe retry behavior where relevant · p7 §6 08 checklist · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A08.013** Integration timeouts · p2 §3; 11 §8 · LOCAL · **IMPLEMENTED**. Bounded provider adapter is implemented. A provider-side timeout and retry were not exercised.
-- [ ] **A08.014** Integration retries · p2 §3; 11 §8 · LOCAL · **IMPLEMENTED**. Bounded provider adapter is implemented. A provider-side timeout and retry were not exercised.
+- [x] **A08.013** Integration timeouts · p2 §3; 11 §8 · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A08.014** Integration retries · p2 §3; 11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A08.015** Integration authentication · p2 §3 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A08.016** Webhook verification · p2 §3 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A08.017** Idempotency · p2 §3; 11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A08.018** Duplicate events · p11 §8 · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A08.019** Dependency outage handling · p11 §8 · LOCAL · **PARTIAL**. A real internal planning outage was exercised. Provider outage test requires sandbox access.
+- [x] **A08.019** Dependency outage handling · p11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A08.020** Do not blindly retry non-idempotent calls · p11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A08.021** Use clear module boundaries and readable names · p7 §6 08 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A08.022** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p7 §6 08 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
@@ -299,7 +299,7 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [x] **A08.027** Document setup/configuration · p7 §6 08 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A08.028** Document design decisions and usage · p7 §6 08 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A08.029** Runnable demonstration from documented setup · p7 §6 08 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A08.030** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p7 §6 08 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [ ] **A08.030** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p7 §6 08 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Import validation, signed webhooks, scanning and exchange are enforced and tested by the backend. The shipping provider behaviour is unverified until an authorized EasyPost test key and tracker exist.
 - [x] **A08.031** Passing automated tests with captured results · p7 §6 08 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [ ] **A08.032** Explain design, demonstrate and make a small requested change · p7 §6 08 checklist/acceptance/evidence · DEMONSTRATION · **PENDING**. Learner demonstration or evaluator participation still required.
 - [ ] **A08.033** Meaningful source commits in designated repository · p7 §6 08 checklist/acceptance/evidence · GITHUB · **BLOCKED**. Authenticated GitHub as Naik1437. The designated repository returned 404 and no origin is configured. Remote publishing, independent review, protections and workflow runs remain unverified.
@@ -319,8 +319,8 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [x] **A09.008** Container health checks · p7–8 §6 09 objective · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.009** Persistent storage · p7–8 §6 09 objective · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.010** Reproducible local configuration · p7–8 §6 09 checklist · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A09.011** Reproducible staging configuration · p7–8 §6 09 checklist · LOCAL · **PARTIAL**. Production overlay parsed locally. No hosted environment in scope has been exercised.
-- [ ] **A09.012** Reproducible production-like configuration · p7–8 §6 09 checklist · LOCAL · **PARTIAL**. Production overlay parsed locally. No hosted environment in scope has been exercised.
+- [ ] **A09.011** Reproducible staging configuration · p7–8 §6 09 checklist · LOCAL · **PARTIAL**. compose.staging.yaml exists and is validated by docker compose config and scripts/check-compose.mjs. It has not been started; only the production overlay it builds on was run locally.
+- [x] **A09.012** Reproducible production-like configuration · p7–8 §6 09 checklist · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.013** No committed secrets · p7–8 §6 09 checklist · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.014** Redis and BullMQ or suitable Python job mechanism · p2–3 §4 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.015** Retry-safe idempotent background jobs · p3 §5 · LOCAL · **VERIFIED LOCALLY**.
@@ -328,15 +328,15 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [x] **A09.017** Health/readiness endpoints · p3 §5 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.018** Structured logs · p3 §5; 11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.019** Basic actionable metrics and errors · p3 §5; 11 §8 · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A09.020** Graceful shutdown · p3 §5 · LOCAL · **PARTIAL**. Worker stop/start was exercised. Graceful drain during active work needs dedicated measurement.
+- [x] **A09.020** Graceful shutdown · p3 §5 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.021** Process restart recovery · p11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.022** Safe .env.example only; no secrets committed · p3 §5; 12 §11–12 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.023** Typed contracts, lint/format and documented configuration · p11 §8 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.024** Use clear module boundaries and readable names · p7–8 §6 09 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A09.025** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p7–8 §6 09 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A09.025** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p7–8 §6 09 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.026** Automated main success-path test · p7–8 §6 09 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A09.027** Automated invalid-input test · p7–8 §6 09 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A09.028** Automated authorization or boundary test · p7–8 §6 09 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A09.027** Automated invalid-input test · p7–8 §6 09 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A09.028** Automated authorization or boundary test · p7–8 §6 09 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.029** Automated failure-path test · p7–8 §6 09 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.030** Document setup/configuration · p7–8 §6 09 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A09.031** Document design decisions and usage · p7–8 §6 09 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
@@ -359,22 +359,22 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [ ] **A10.006** Release tags · p8 §6 10 objective · GITHUB · **BLOCKED**. Authenticated GitHub as Naik1437. The designated repository returned 404 and no origin is configured. Remote publishing, independent review, protections and workflow runs remain unverified.
 - [ ] **A10.007** Git and GitHub source with meaningful history · p3 §4; 11 §9; 12 §12 · GITHUB · **BLOCKED**. Authenticated GitHub as Naik1437. The designated repository returned 404 and no origin is configured. Remote publishing, independent review, protections and workflow runs remain unverified.
 - [ ] **A10.008** No secrets or original company confidential files on public repo · p12 §11–13; directive §5 · GITHUB · **BLOCKED**. Authenticated GitHub as Naik1437. The designated repository returned 404 and no origin is configured. Remote publishing, independent review, protections and workflow runs remain unverified.
-- [ ] **A10.009** Use clear module boundaries and readable names · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A10.010** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A10.011** Automated main success-path test · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A10.012** Automated invalid-input test · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A10.013** Automated authorization or boundary test · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A10.014** Automated failure-path test · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A10.009** Use clear module boundaries and readable names · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A10.010** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A10.011** Automated main success-path test · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A10.012** Automated invalid-input test · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A10.013** Automated authorization or boundary test · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A10.014** Automated failure-path test · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A10.015** Document setup/configuration · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A10.016** Document design decisions and usage · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A10.017** Runnable demonstration from documented setup · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A10.018** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A10.019** Passing automated tests with captured results · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A10.016** Document design decisions and usage · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A10.017** Runnable demonstration from documented setup · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A10.018** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A10.019** Passing automated tests with captured results · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [ ] **A10.020** Explain design, demonstrate and make a small requested change · p8 §6 10 checklist/acceptance/evidence · DEMONSTRATION · **PENDING**. Learner demonstration or evaluator participation still required.
 - [ ] **A10.021** Meaningful source commits in designated repository · p8 §6 10 checklist/acceptance/evidence · GITHUB · **BLOCKED**. Authenticated GitHub as Naik1437. The designated repository returned 404 and no origin is configured. Remote publishing, independent review, protections and workflow runs remain unverified.
-- [ ] **A10.022** Assessment-specific README/documentation · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A10.023** Automated test files and captured test run or CI result · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A10.024** Assessment-appropriate screenshots, recording, collection, logs or live URL · p8 §6 10 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A10.022** Assessment-specific README/documentation · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A10.023** Automated test files and captured test run or CI result · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A10.024** Assessment-appropriate screenshots, recording, collection, logs or live URL · p8 §6 10 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 
 ### A11 · Manufacturing CI/CD
 
@@ -385,26 +385,26 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [ ] **A11.005** Staging deployment · p8–9 §6 11 objective · HOSTED · **BLOCKED**. No authorized, eligible full-stack ₹0 host with DNS/HTTPS and release approval was established. Evidence listed is local.
 - [ ] **A11.006** Approval-based releases · p8–9 §6 11 objective · GITHUB · **BLOCKED**. Authenticated GitHub as Naik1437. The designated repository returned 404 and no origin is configured. Remote publishing, independent review, protections and workflow runs remain unverified.
 - [x] **A11.007** Reproducible local configuration · p8–9 §6 11 checklist · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A11.008** Reproducible staging configuration · p8–9 §6 11 checklist · LOCAL · **PARTIAL**. Overlay parsed locally. Staging/production runs remain blocked.
-- [ ] **A11.009** Reproducible production-like configuration · p8–9 §6 11 checklist · LOCAL · **PARTIAL**. Overlay parsed locally. Staging/production runs remain blocked.
+- [ ] **A11.008** Reproducible staging configuration · p8–9 §6 11 checklist · LOCAL · **PARTIAL**. The staging overlay and deploy path are defined and checked locally; no staging environment has been deployed.
+- [x] **A11.009** Reproducible production-like configuration · p8–9 §6 11 checklist · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A11.010** No committed secrets · p8–9 §6 11 checklist · LOCAL · **VERIFIED LOCALLY**.
 - [ ] **A11.011** GitHub Actions workflow files and CI/CD run evidence · p11 §9 · GITHUB · **BLOCKED**. Authenticated GitHub as Naik1437. The designated repository returned 404 and no origin is configured. Remote publishing, independent review, protections and workflow runs remain unverified.
-- [ ] **A11.012** Use clear module boundaries and readable names · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A11.013** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A11.014** Automated main success-path test · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A11.015** Automated invalid-input test · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A11.016** Automated authorization or boundary test · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A11.017** Automated failure-path test · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A11.012** Use clear module boundaries and readable names · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A11.013** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A11.014** Automated main success-path test · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A11.015** Automated invalid-input test · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A11.016** Automated authorization or boundary test · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A11.017** Automated failure-path test · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A11.018** Document setup/configuration · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A11.019** Document design decisions and usage · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A11.020** Runnable demonstration from documented setup · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A11.021** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A11.022** Passing automated tests with captured results · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [ ] **A11.020** Runnable demonstration from documented setup · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Workflow definitions and deploy scripts are tested locally; no GitHub Actions run, staging deployment or approval gate has been exercised.
+- [ ] **A11.021** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Workflow definitions and deploy scripts are tested locally; no GitHub Actions run, staging deployment or approval gate has been exercised.
+- [x] **A11.022** Passing automated tests with captured results · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [ ] **A11.023** Explain design, demonstrate and make a small requested change · p8–9 §6 11 checklist/acceptance/evidence · DEMONSTRATION · **PENDING**. Learner demonstration or evaluator participation still required.
 - [ ] **A11.024** Meaningful source commits in designated repository · p8–9 §6 11 checklist/acceptance/evidence · GITHUB · **BLOCKED**. Authenticated GitHub as Naik1437. The designated repository returned 404 and no origin is configured. Remote publishing, independent review, protections and workflow runs remain unverified.
 - [x] **A11.025** Assessment-specific README/documentation · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A11.026** Automated test files and captured test run or CI result · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A11.027** Assessment-appropriate screenshots, recording, collection, logs or live URL · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A11.026** Automated test files and captured test run or CI result · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [ ] **A11.027** Assessment-appropriate screenshots, recording, collection, logs or live URL · p8–9 §6 11 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Workflow definitions and deploy scripts are tested locally; no GitHub Actions run, staging deployment or approval gate has been exercised.
 
 ### A12 · Inventory and production testing
 
@@ -455,15 +455,15 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [x] **A13.009** OpenAPI/Swagger · p3 §4; 11 §9 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A13.010** Postman collection · p3 §4; 11 §9 · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A13.011** Use clear module boundaries and readable names · p9 §6 13 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A13.012** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p9 §6 13 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A13.012** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p9 §6 13 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A13.013** Automated main success-path test · p9 §6 13 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A13.014** Automated invalid-input test · p9 §6 13 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A13.015** Automated authorization or boundary test · p9 §6 13 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A13.016** Automated failure-path test · p9 §6 13 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A13.014** Automated invalid-input test · p9 §6 13 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A13.015** Automated authorization or boundary test · p9 §6 13 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A13.016** Automated failure-path test · p9 §6 13 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A13.017** Document setup/configuration · p9 §6 13 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A13.018** Document design decisions and usage · p9 §6 13 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A13.019** Runnable demonstration from documented setup · p9 §6 13 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A13.020** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p9 §6 13 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A13.020** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p9 §6 13 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A13.021** Passing automated tests with captured results · p9 §6 13 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [ ] **A13.022** Explain design, demonstrate and make a small requested change · p9 §6 13 checklist/acceptance/evidence · DEMONSTRATION · **PENDING**. Learner demonstration or evaluator participation still required.
 - [ ] **A13.023** Meaningful source commits in designated repository · p9 §6 13 checklist/acceptance/evidence · GITHUB · **BLOCKED**. Authenticated GitHub as Naik1437. The designated repository returned 404 and no origin is configured. Remote publishing, independent review, protections and workflow runs remain unverified.
@@ -484,28 +484,28 @@ The CSV includes the same row statuses, expected verification method, evidence, 
 - [ ] **A14.009** HTTPS · p10 §6 14 objective · HOSTED · **BLOCKED**. No authorized, eligible full-stack ₹0 host with DNS/HTTPS and release approval was established. Evidence listed is local.
 - [ ] **A14.010** Reverse proxy · p10 §6 14 objective · HOSTED · **BLOCKED**. No authorized, eligible full-stack ₹0 host with DNS/HTTPS and release approval was established. Evidence listed is local.
 - [x] **A14.011** Reproducible local configuration · p10 §6 14 checklist · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A14.012** Reproducible staging configuration · p10 §6 14 checklist · LOCAL · **PARTIAL**. Local overlay validation and restore completed. Hosted reproducibility has not been observed.
-- [ ] **A14.013** Reproducible production-like configuration · p10 §6 14 checklist · LOCAL · **PARTIAL**. Local overlay validation and restore completed. Hosted reproducibility has not been observed.
+- [ ] **A14.012** Reproducible staging configuration · p10 §6 14 checklist · LOCAL · **PARTIAL**. Staging and production-like overlays are defined, validated and (production) run locally with a local CA. Hosted reproduction is not possible without a host.
+- [ ] **A14.013** Reproducible production-like configuration · p10 §6 14 checklist · LOCAL · **PARTIAL**. Staging and production-like overlays are defined, validated and (production) run locally with a local CA. Hosted reproduction is not possible without a host.
 - [x] **A14.014** No committed secrets · p10 §6 14 checklist · LOCAL · **VERIFIED LOCALLY**.
 - [ ] **A14.015** Live application URL and API base URL · p11 §9 · HOSTED · **BLOCKED**. No authorized, eligible full-stack ₹0 host with DNS/HTTPS and release approval was established. Evidence listed is local.
 - [ ] **A14.016** Deployment notes and DNS/HTTPS evidence · p11 §9 · HOSTED · **BLOCKED**. No authorized, eligible full-stack ₹0 host with DNS/HTTPS and release approval was established. Evidence listed is local.
 - [x] **A14.017** Backup/restore evidence · p11 §9; 11 §8 · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A14.018** Use clear module boundaries and readable names · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A14.019** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A14.020** Automated main success-path test · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A14.021** Automated invalid-input test · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A14.022** Automated authorization or boundary test · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A14.023** Automated failure-path test · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A14.018** Use clear module boundaries and readable names · p10 §6 14 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A14.019** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p10 §6 14 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A14.020** Automated main success-path test · p10 §6 14 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A14.021** Automated invalid-input test · p10 §6 14 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A14.022** Automated authorization or boundary test · p10 §6 14 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [x] **A14.023** Automated failure-path test · p10 §6 14 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A14.024** Document setup/configuration · p10 §6 14 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [x] **A14.025** Document design decisions and usage · p10 §6 14 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A14.026** Runnable demonstration from documented setup · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A14.027** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A14.028** Passing automated tests with captured results · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [ ] **A14.026** Runnable demonstration from documented setup · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. The deployment is demonstrated only on this machine. Hosted private database access, restore on the host, monitoring and HTTPS with a public certificate remain unverified.
+- [ ] **A14.027** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. The deployment is demonstrated only on this machine. Hosted private database access, restore on the host, monitoring and HTTPS with a public certificate remain unverified.
+- [x] **A14.028** Passing automated tests with captured results · p10 §6 14 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
 - [ ] **A14.029** Explain design, demonstrate and make a small requested change · p10 §6 14 checklist/acceptance/evidence · DEMONSTRATION · **PENDING**. Learner demonstration or evaluator participation still required.
 - [ ] **A14.030** Meaningful source commits in designated repository · p10 §6 14 checklist/acceptance/evidence · GITHUB · **BLOCKED**. Authenticated GitHub as Naik1437. The designated repository returned 404 and no origin is configured. Remote publishing, independent review, protections and workflow runs remain unverified.
 - [x] **A14.031** Assessment-specific README/documentation · p10 §6 14 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
-- [ ] **A14.032** Automated test files and captured test run or CI result · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
-- [ ] **A14.033** Assessment-appropriate screenshots, recording, collection, logs or live URL · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. Relevant local code or category evidence exists. This exact acceptance step has not been verified.
+- [x] **A14.032** Automated test files and captured test run or CI result · p10 §6 14 checklist/acceptance/evidence · LOCAL · **VERIFIED LOCALLY**.
+- [ ] **A14.033** Assessment-appropriate screenshots, recording, collection, logs or live URL · p10 §6 14 checklist/acceptance/evidence · LOCAL · **PARTIAL**. The deployment is demonstrated only on this machine. Hosted private database access, restore on the host, monitoring and HTTPS with a public certificate remain unverified.
 
 ### A15 · Manufacturing incident simulation
 

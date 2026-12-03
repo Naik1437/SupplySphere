@@ -1,0 +1,56 @@
+Incident rehearsal run with request IDs | source commit 6086a5bd4ac8 | 2026-12-03T20:13:38+0530
+Command: docker compose -f compose.yaml -f compose.test.yaml run -T --build --rm --no-deps api npm test -- --reporter=verbose test/incidents.test.ts
+> supplysphere@1.0.0 test
+> vitest run --configLoader runner --no-cache --no-color --reporter=verbose test/incidents.test.ts
+ RUN  v4.1.12 /app
+{"requestId":"617a0918-b6a0-4f4a-9dc0-7e87d94bc6fa","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":56}
+{"requestId":"a27677f6-4dbf-4fe4-ba20-ea112fbd375d","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":26}
+{"requestId":"cfa8d810-3547-4057-ab29-0020318bc4b4","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":20}
+{"requestId":"d00f409e-1b08-402f-80a7-af26a86da348","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":42}
+{"requestId":"c4931ca7-c884-4a93-bb2a-d2464fceaf03","method":"POST","route":"/api/v1/boms","status":200,"elapsedMs":23}
+{"requestId":"6655719d-f2dd-4fa7-a7be-4d05c7e00250","method":"GET","route":"/api/v1/inventory/reconciliation","status":200,"elapsedMs":11}
+Stock mismatch found through reconciliation: stored 21, ledger 20; source is intentional balance-only update.
+{"requestId":"d4bd124f-eb1f-4ff4-bdb4-e58173a36780","method":"GET","route":"/api/v1/inventory/reconciliation","status":200,"elapsedMs":6}
+Controlled balance-only update reverted; mismatch cleared.
+{"requestId":"6769a129-8cd5-450d-927b-c012407c3c3b","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":18}
+{"requestId":"aee9e548-5b64-4292-8bb6-5c08badb4453","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":409,"elapsedMs":22}
+{"requestId":"c7b33715-e650-46de-a079-b27e289bbc89","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":21}
+ ✓ test/incidents.test.ts > stock mismatch: detect a controlled balance-only error and restore ledger-supported count 29ms
+{"requestId":"22306cfb-c837-49fa-8844-607175865d21","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":16}
+{"requestId":"e5dda795-aaf5-4553-ae7f-cae88bc1002b","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":14}
+{"requestId":"c25fd041-62bf-4bbb-86ea-a819c0f9e906","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":21}
+{"requestId":"725d3711-1a04-49db-ab50-063abd003b15","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":26}
+{"requestId":"4606d0fc-4480-4d0c-b2e4-386f799c1fdc","method":"POST","route":"/api/v1/work-orders/:id/release","status":200,"elapsedMs":23}
+{"requestId":"093cd7c4-a479-49a1-b60b-7c3ccc9f0f15","method":"POST","route":"/api/v1/work-orders/:id/cancel","status":200,"elapsedMs":22}
+ ✓ test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt 211ms
+{"requestId":"5e1a16fd-4789-4f07-909d-cacb5d407385","method":"POST","route":"/api/v1/boms","status":422,"elapsedMs":8}
+{"requestId":"11315927-6338-4098-aa92-3bb504ebd9e2","method":"POST","route":"/api/v1/boms","status":200,"elapsedMs":15}
+{"requestId":"7de455a4-3a70-4f49-8d71-17d7696a2861","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":15}
+{"requestId":"2ea46564-2a60-498c-a44a-1fac9007756f","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":14}
+{"requestId":"063ef279-c19f-4c22-bc32-d55c7ec4bba8","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":16}
+ ✓ test/incidents.test.ts > incorrect BOM: reject a unit mismatch and preserve the previous revision 30ms
+{"requestId":"ce624948-fbe4-4830-95c1-f02086ab4936","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":68}
+{"requestId":"cf423d7d-6cc4-4a0d-b152-6d65c9da3bbe","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":26}
+{"requestId":"f56fc6aa-018c-47fe-9b69-7542e82bae71","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":16}
+{"requestId":"97dffa10-0b02-4c92-a205-9d7f2a24d231","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":25}
+ ✓ test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date 212ms
+{"requestId":"75f271ca-dfec-4a2e-a78b-25b96bc1e7b0","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":33}
+{"requestId":"fea403a3-1de3-4683-88e3-67717650840a","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":18}
+{"requestId":"a4e0ec0d-76be-41e5-ac37-7d47d738f01f","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":16}
+{"requestId":"ab741024-99eb-42f2-a935-06c68028c212","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":26}
+{"requestId":"e3a78853-62b3-4ded-b6b5-021000cceb51","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":6}
+{"requestId":"36372859-f699-447e-8572-6965b6168c27","method":"POST","route":"/api/v1/receipts","status":409,"elapsedMs":7}
+ ✓ test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals 124ms
+{"requestId":"60393db1-f41f-4d73-98ea-d198b9a5b16b","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":15}
+{"requestId":"f1aaff54-c030-47a0-a216-9a0c34a6faa1","method":"GET","route":"/api/v1/jobs","status":200,"elapsedMs":9}
+{"requestId":"7d31228d-21b6-4aa1-b215-0901e2a37ec5","method":"POST","route":"/api/v1/jobs/:id/retry","status":403,"elapsedMs":8}
+{"requestId":"32c99b4b-b163-4bfc-9709-66f96abd6074","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":39}
+{"requestId":"3a0b9521-c4e5-41eb-bac6-1e364fdad856","method":"POST","route":"/api/v1/work-orders/:id/release","status":200,"elapsedMs":26}
+{"requestId":"050465d9-39ae-4b90-8bec-3989fbd7cea1","method":"POST","route":"/api/v1/jobs/:id/retry","status":200,"elapsedMs":17}
+{"requestId":"71f47af4-e698-41f3-997a-e18e99333cdb","method":"POST","route":"/api/v1/work-orders/:id/cancel","status":200,"elapsedMs":26}
+ ✓ test/incidents.test.ts > worker exhausts retries for an invalid draft release and recovers after correction 5476ms
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+   Start at  14:43:43
+   Duration  7.69s (transform 429ms, setup 0ms, import 883ms, tests 6.67s, environment 0ms)
+exit=0

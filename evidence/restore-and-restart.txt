@@ -1,10 +1,9 @@
-SupplySphere restore and restart | 2026-12-03T17:36:43.4483515+05:30
-Command: docker compose exec -T db sh -s < ops/backup-restore.sh
-Source lot count:on-hand:reserved = 18:86522:0
-Restored lot count:on-hand:reserved = 18:86522:0
+Restore and restart | source commit 6086a5bd4ac8 | 2026-12-03T20:12:50+0530
+Command: docker compose exec -T db sh -s < ops/backup-restore.sh; docker compose restart db redis
+Command: backup, restore into a separate database, compare, mismatch count
+Source lot count:on-hand:reserved = 87:100843:0
+Restored lot count:on-hand:reserved = 87:100843:0
 Restored ledger mismatches = 0
-Command: docker compose restart db redis
-Lot count before restart=18 after=18
+Lot count before restart=87 after=87
 PONG
-Production overlay schema check passed with local example hostname.
-Gateway readiness passed after restart; request ID 44d6ffe5-cfe9-4d56-a070-ba2ca21ed660.
+Gateway readiness after restart: X-Request-Id: dd2b9268-08e7-4752-beca-5c0a5afa236a

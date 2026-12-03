@@ -1,23 +1,34 @@
 # Verification evidence
 
-Implementation and test source commit `737e4f8f6201ddc19f467337fe28be788ae32443`. All listed service results are from the local SupplySphere project. The links point to actual output. Times use the workstation clock at capture.
+Every file below is output captured from the local SupplySphere project on synthetic data. Runtime code and tests were captured at commit `6086a5bd4ac8`, and the seed fix and production-overlay run at `a5a455d4e783` (the only change between them is `prisma/seed.ts`). The working tree was clean at capture; each file's header names its commit and time. Times use the workstation clock (UTC+05:30). Files overwritten from the first round of evidence are in Git history.
 
-| Check | Command | Result | Evidence | Output time |
-|---|---|---|---|---|
-| Static checks | `prisma validate, npm.cmd run check, npm.cmd run lint, npm.cmd test -- --no-color test/ui.test.tsx` | Schema, typecheck and lint passed. Two component tests passed. | [static-checks.txt](static-checks.txt) | 2026-12-03T17:32:22+05:30 |
-| Compose build and launch | `docker compose --progress plain up -d --build --wait` | Production Next.js compiled. Eight services reached healthy. | [compose-final-start.txt](compose-final-start.txt) | 2026-12-03T17:32:50+05:30 |
-| Final service state | `docker compose ps --all, docker compose logs migrate, private /internal/metrics` | All eight services healthy, three migrations, private database and Redis. | [runtime-monitoring.txt](runtime-monitoring.txt) | 2026-12-03T17:39:31+05:30 |
-| PostgreSQL and worker | `docker compose -f compose.yaml -f compose.test.yaml run -T --rm --no-deps api npm test -- --configLoader runner --no-cache --no-color test/operations.test.ts test/incidents.test.ts` | 17 passed with real PostgreSQL and BullMQ. | [postgres-final.txt](postgres-final.txt) | 2026-12-03T17:33:30+05:30 |
-| Planning and analytics | `docker compose exec -T planning python -m pytest -q -s -p no:cacheprovider services/test_analysis.py` | Five passed. 2,000 planning calls in 0.0050 seconds in the container. One library deprecation warning. | [python-final.txt](python-final.txt) | 2026-12-03T17:33:25+05:30 |
-| End-to-end in Edge | `npm.cmd run test:browser` | Three passed, with screenshots. Six roles drove the real workflow. Loading, retry, invalid input, hold/release, stock adjustment and scanning were exercised. | [browser-ui-regression.txt](browser-ui-regression.txt) | 2026-12-03T17:43:53+05:30 |
-| API collection | `node scripts/postman.mjs` | 29 requests, 56 assertions, zero failures. | [postman.txt](postman.txt) | 2026-12-03T17:36:07+05:30 |
-| Worker backlog | `powershell -NoProfile -ExecutionPolicy Bypass -File ops/queue-drill.ps1` | Pending outbox event recovered with one processing audit. | [queue-incident.txt](queue-incident.txt) | 2026-12-03T17:35:47+05:30 |
-| Restore and restart | `Get-Content -Raw ops/backup-restore.sh \| docker compose exec -T db sh -s; docker compose restart db redis` | 18 lots before/after and zero restored ledger mismatches. | [restore-and-restart.txt](restore-and-restart.txt) | 2026-12-03T17:36:57+05:30 |
-| Operational probes | `node scripts/operational-probe.mjs ready/outage/restored with docker compose stop/up planning` | API, Swagger, expected sandbox blocker, 503 during outage, and 200 after recovery. | [operational-probes.txt](operational-probes.txt) | 2026-12-03T17:37:47+05:30 |
-| Runtime dependency audit | `npm.cmd audit --omit=dev --audit-level=high --cache .npm-cache --json` | Zero findings in the final runtime dependency scan after patching. | [npm-audit-after.json](npm-audit-after.json) | 2026-12-03T17:26:37+05:30 |
+| Check | Command | Result | Evidence |
+|---|---|---|---|
+| Compose boundaries | `node scripts/check-compose.mjs` | 19 checks passed: only the loopback gateway published, private data stores, hardening flags, missing secrets refused | [compose-boundaries.txt](compose-boundaries.txt) |
+| Production overlay, run locally | `docker compose -p supplysphere-prodcheck -f compose.yaml -f compose.production.yaml ...` with APP_DOMAIN=localhost | HTTPS through Caddy with a local CA, HSTS, CSP, HTTP to HTTPS redirect, Swagger off, internal endpoints unrouted, 413 on 100 KB, Secure cookie, restart after a crash. Not a hosted deployment | [production-overlay-local-run.txt](production-overlay-local-run.txt) |
+| Static checks | `prisma validate`, `check-migrations`, `npm run check`, `npm run lint`, `ruff check`, `compose config` for local, production and staging | All passed | [static-checks.txt](static-checks.txt) |
+| Compose build and launch | `docker compose up -d --build --wait` | Eight long-running services healthy, six migrations applied | [compose-final-start.txt](compose-final-start.txt) |
+| Schema drift | `bash ops/schema-drift.sh` | Schema and migrations agree (the first run found SQL-only foreign keys missing from the Prisma schema; they are now modelled) | [schema-drift.txt](schema-drift.txt) |
+| API, unit, UI suites with coverage | `docker compose -f compose.yaml -f compose.test.yaml run ... npm run test:coverage test` | 209 tests in 16 files passed against real PostgreSQL, Redis and BullMQ (API, unit, React, governance, CI-definition and deploy-script tests). Coverage 87.1% statements, 80.9% branches, 80.1% functions, 90.2% lines | [postgres-final.txt](postgres-final.txt), [coverage-summary.json](coverage-summary.json) |
+| Planning and analytics | `pytest` in the planning container | 19 passed | [python-final.txt](python-final.txt) |
+| End-to-end in Edge | `npm run test:browser` | 3 passed against the production Next.js build with CSP, no policy violations | [browser-ui-regression.txt](browser-ui-regression.txt) |
+| API collection | `node scripts/postman.mjs` | 32 requests, 69 assertions, 0 failures | [postman.txt](postman.txt) |
+| Query plans | `ops/query-plans.sh` with and without the list-order indexes | Inventory 7.3 to 0.19 ms, ledger 24.7 to 0.81 ms, receipts 12.2 to 0.14 ms at 20,000 rows | [query-plans.txt](query-plans.txt), [query-plans-before-list-indexes.txt](query-plans-before-list-indexes.txt) |
+| Graceful shutdown | `bash ops/shutdown-drill.sh` | API and worker log `shutdown_started` and `shutdown_complete` and exit 0 | [shutdown-drill.txt](shutdown-drill.txt) |
+| Worker backlog | `ops/queue-drill.ps1` | Pending event recovered with one processing audit | [queue-incident.txt](queue-incident.txt) |
+| Incident rehearsals | `test/incidents.test.ts` verbose, plus worker log | Six incidents with request IDs and retry attempts; used by [docs/incidents.md](../docs/incidents.md) | [incident-rca-run.txt](incident-rca-run.txt), [worker-incident-log.txt](worker-incident-log.txt) |
+| Restore and restart | `backup-restore.sh`, `docker compose restart db redis` | Lot counts and totals match, zero ledger mismatches, readiness after restart | [restore-and-restart.txt](restore-and-restart.txt) |
+| Runtime state | `docker compose ps`, migration log, `/internal/metrics`, `docker inspect` | Services healthy, read-only, capabilities dropped, only the loopback gateway published | [runtime-monitoring.txt](runtime-monitoring.txt) |
+| Operational probes | `scripts/operational-probe.mjs` with the planning service stopped and restarted | 200, expected sandbox blocker, 503 during outage in under the probe timeout, 200 after recovery | [operational-probes.txt](operational-probes.txt) |
+| Runtime dependency audit | `npm audit --omit=dev --audit-level=high` | Zero findings | [npm-audit-after.json](npm-audit-after.json) |
+| Synthetic seed | `docker compose --profile demo run --rm seed` | Seeded | [seed.txt](seed.txt) |
 
-Screenshots: [executive mobile](screenshots/executive-mobile.png), [planning desktop](screenshots/planning-desktop.png), [dispatch desktop](screenshots/dispatch-desktop.png). These show synthetic rows from a real Edge run.
+Screenshots: [executive mobile](screenshots/executive-mobile.png), [planning desktop](screenshots/planning-desktop.png), [dispatch desktop](screenshots/dispatch-desktop.png), regenerated by the final browser run from a real Edge session with synthetic rows.
 
-Initial diagnostics include the reset npm build, the Vitest config permission failure, and the browser supplier form and selector failures. The final rows refer to their successful reruns.
+## What this evidence does not show
 
-The authenticated GitHub connector identified Naik1437 and returned HTTP 404 for Naik1437/SupplySphere. The workspace had no GitHub origin. No authorized test shipment or hosted environment was configured. The sandbox absence is also evidenced by the operational probe.
+- No GitHub repository exists (`Naik1437/SupplySphere` returned 404 and no origin is configured), so no workflow in `.github/` has run, no branch ruleset is applied, and no independent review has happened.
+- No hosted environment, public DNS, publicly trusted certificate or external monitor exists. The production overlay was run on this machine with a local CA; the staging overlay was only validated by `docker compose config` and the boundary check, not started.
+- No authorized EasyPost test key or tracker was available, so the shipping provider was never contacted. The adapter's failure handling is verified against a stub, not the provider.
+- The unrelated early diagnostics (`browser-tests.txt`, `docker-build*.txt`, `postgres-tests*.txt` and similar) are earlier failed attempts kept for transparency; the files above are their successful reruns.
+- Learner demonstration, evaluator edge case and live review are human steps.

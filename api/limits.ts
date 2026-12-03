@@ -62,13 +62,20 @@ export class ResilientStore implements CounterStore {
 }
 
 let connection: Redis | undefined;
-function createStore(): CounterStore {
-  if (!process.env.REDIS_URL || process.env.LIMITER_STORE === 'memory') return new MemoryStore();
+let store: CounterStore | undefined;
+/** Connects on first use, so importing this module (seed script, unit tests, tooling) never opens a socket. */
+function activeStore(): CounterStore {
+  if (store) return store;
+  if (!process.env.REDIS_URL || process.env.LIMITER_STORE === 'memory') return (store = new MemoryStore());
   connection = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 1, enableOfflineQueue: false, connectTimeout: 1000 });
   connection.on('error', () => {});
-  return new ResilientStore(new RedisStore(connection));
+  return (store = new ResilientStore(new RedisStore(connection)));
 }
-export const limiterStore: CounterStore = createStore();
+export const limiterStore: CounterStore = {
+  increment: (key, windowSeconds) => activeStore().increment(key, windowSeconds),
+  read: key => activeStore().read(key),
+  clear: key => activeStore().clear(key)
+};
 export async function closeLimiter() { await connection?.quit().catch(() => connection?.disconnect()); }
 
 export type Rule = { name: string; key: string; max: number; windowSeconds: number };

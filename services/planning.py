@@ -125,7 +125,8 @@ def calculate(plan: Plan):
             "Quantities use item base units and subtract existing reservations.",
             "Gross requirement is units times BOM quantity and falls due on the need-by day.",
             "Incoming counts approved or acknowledged outstanding quantities due within thirty days, on their due day.",
-            "Need-by shortage counts on-time inbound only. Horizon shortage counts all inbound; covered-by day shows when receipts close it.",
+            "Need-by shortage counts on-time inbound only. Horizon shortage counts all inbound; "
+            "covered-by day shows when receipts close it.",
             "Suggested orders also restore safety stock and must be placed one lead time before the need-by day.",
             "Reorder point is observed thirty-day consumption per day times lead time plus safety stock.",
             "Forecast is the average of up to three completed weekly dispatch buckets; trend is a least-squares extension.",

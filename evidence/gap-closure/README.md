@@ -23,3 +23,5 @@ The follow-up ran the same application in the separate `supplysphere-assessment-
 - [Upgrade](final-upgrade.txt) applied the eighth migration to the earlier synthetic stack, backfilled 12 cancellation timestamps and found zero ledger mismatches. [Schema replay](final-schema.txt) found no drift.
 - [Edge](final-browser.txt), [Newman](final-newman.txt), and [FastAPI](final-python.txt) passed four journeys, 69 assertions, and 20 tests respectively.
 - [Fresh startup](final-startup.txt) and [seed](final-seed.txt) show the clean stack and demo fixture provisioning. The [existing PR checks](https://github.com/Naik1437/SupplySphere/pull/18/checks) track the published revision.
+
+The [first hosted Verify run](https://github.com/Naik1437/SupplySphere/actions/runs/47189818512) reported one overlength Python line. The follow-up wraps the string and preserves its value. Ruff 0.17.6 and all 20 local pytest cases passed after the change.

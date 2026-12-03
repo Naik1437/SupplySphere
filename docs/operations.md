@@ -7,7 +7,7 @@ Use `docker compose` in this workspace. PostgreSQL, Redis, the worker, Express, 
 PostgreSQL is private. Migrations use a separate schema owner credential. Runtime uses the DML account. Keep the host environment file outside the source checkout, use a strong app/database credential, and do not seed synthetic demo accounts on a production host. Provision real scoped users through a controlled administrative import. The host deploy script builds before migration and captures a pre-migration backup. Restore into a fresh database to verify schema, records and ledger balances before any recovery cutover.
 
 ```powershell
-docker compose exec -T db sh -s < ops/backup-restore.sh  # POSIX host shell
+Get-Content -Raw ops/backup-restore.sh | docker compose exec -T db sh -c "tr -d '\r' | sh"
 ```
 
 In PowerShell, use `Get-Content -Raw ops/backup-restore.sh | docker compose exec -T db sh -s`. The drill uses a separate database and drops it when done. It prints aggregate lot totals and mismatch count only. Schedule encrypted backups to storage authorized for the deployment and test restoration; no backup copy should be published as evidence.

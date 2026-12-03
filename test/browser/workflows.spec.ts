@@ -37,6 +37,23 @@ test('auth errors, keyboard, and mobile operations dashboard',async({page})=>{
   await login(page,'finance');
   await expect(page.getByRole('heading',{name:'Operations overview'})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Inventory aging'})).toBeVisible();
+  let allowRequest!: () => void;
+  const held = new Promise<void>(resolve => { allowRequest=resolve; });
+  await page.route('**/api/v1/purchase-orders?**', async route => {
+    await held;
+    await route.continue();
+  }, { times: 1 });
+  await page.getByRole('button',{name:'Procurement',exact:true}).click();
+  await page.getByRole('combobox',{name:'Filter status'}).selectOption('RECEIVED');
+  await expect(page.getByText('Loading records…',{exact:true})).toBeVisible();
+  allowRequest();
+  await expect(page.getByRole('columnheader',{name:'Order',exact:true})).toBeVisible();
+  await page.route('**/api/v1/analytics', route => route.abort('failed'), { times: 1 });
+  await page.getByRole('button',{name:'Executive',exact:true}).click();
+  await page.getByRole('button',{name:'Refresh',exact:true}).click();
+  await expect(page.getByRole('alert').filter({hasText:/fetch|network/i})).toBeVisible();
+  await page.getByRole('button',{name:'Retry',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Inventory aging'})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await screenshot(page,'executive-mobile');
   await page.getByRole('button',{name:'Sign out'}).click();
@@ -49,6 +66,9 @@ test('six role UI journeys from purchase order through released dispatch',async(
   await procurement.getByRole('button',{name:'New purchase order'}).click();
   const order=procurement.getByRole('dialog');
   await order.getByRole('combobox',{name:'Supplier',exact:true}).selectOption('NORTHSTAR');
+  await order.getByLabel('Lines: item code, base quantity, unit price in ₹').fill('BR-021,-9,111.73');
+  await order.getByRole('button',{name:'Create purchase order',exact:true}).click();
+  await expect(order.getByRole('alert')).toBeVisible();
   await order.getByLabel('Lines: item code, base quantity, unit price in ₹').fill('BR-021,9,111.73');
   await confirm(procurement,'Create purchase order');
   const poRow=procurement.getByRole('row').filter({hasText:'₹1,005.57'}).first();
@@ -102,6 +122,17 @@ test('six role UI journeys from purchase order through released dispatch',async(
   await row(quality,batchRef).getByRole('button',{name:'Release',exact:true}).click();
   await quality.getByRole('dialog').getByLabel('Reason').fill('Dimensions and pressure are within tolerance');
   await confirm(quality,'Release batch');
+  await row(quality,batchRef).getByRole('button',{name:'Hold',exact:true}).click();
+  await quality.getByRole('dialog').getByLabel('Reason').fill('Retest before dispatch');
+  await confirm(quality,'Hold batch');
+  await expect(row(quality,batchRef)).toContainText(/hold/i);
+  await row(quality,batchRef).getByRole('button',{name:'Inspect',exact:true}).click();
+  await quality.getByRole('dialog').getByRole('combobox',{name:'Result',exact:true}).selectOption('PASS');
+  await quality.getByRole('dialog').getByLabel('Inspection notes').fill('Packaging retest passed');
+  await confirm(quality,'Record inspection');
+  await row(quality,batchRef).getByRole('button',{name:'Release',exact:true}).click();
+  await quality.getByRole('dialog').getByLabel('Reason').fill('Retest accepted');
+  await confirm(quality,'Release batch');
   await warehouse.getByRole('button',{name:'Refresh',exact:true}).click();
   await row(warehouse,batchRef).getByRole('button',{name:'Dispatch',exact:true}).click();
   await warehouse.getByRole('dialog').getByLabel('Destination or customer reference').fill('Synthetic customer, Pune');
@@ -144,4 +175,20 @@ test('supplier integration workspace and keyboard scanner resolve both formats',
   await scan.fill('SS:LOT-AL-001-PUN-RAW');
   await scan.press('Enter');
   await expect(warehouse.getByRole('status').filter({hasText:'Aluminium billet'})).toContainText('on hand');
+  const inventory = warehouse.getByRole('heading', { name: 'Inventory by lot', exact: true }).locator('xpath=../..');
+  let stock=inventory.getByRole('row').filter({hasText:'LOT-AL-001-PUN-RAW'});
+  while (await stock.count()===0) {
+    const next=inventory.getByRole('button',{name:'Next page',exact:true});
+    if (await next.isDisabled()) break;
+    const loaded=warehouse.waitForResponse(response=>response.url().includes('/api/v1/inventory?'));
+    await next.click();
+    await loaded;
+    await expect(inventory.getByRole('columnheader',{name:'Lot',exact:true})).toBeVisible();
+    stock=inventory.getByRole('row').filter({hasText:'LOT-AL-001-PUN-RAW'});
+  }
+  await stock.getByRole('button',{name:'Adjust',exact:true}).click();
+  await warehouse.getByRole('dialog').getByLabel('Quantity change').fill('1');
+  await warehouse.getByRole('dialog').getByLabel('Reason').fill('Browser cycle count');
+  await confirm(warehouse,'Adjust stock');
+  await expect(warehouse.getByRole('row').filter({hasText:'Browser cycle count'}).first()).toContainText('ADJUSTMENT');
 });

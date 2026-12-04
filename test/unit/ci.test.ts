@@ -95,7 +95,7 @@ describe('static analysis and dependency updates', () => {
 describe.skipIf(process.platform === 'win32')('release gate execution with synthetic Git and GitHub responses', () => {
   const sha = 'a'.repeat(40);
   function gate(env: Record<string, string | undefined> = {}) {
-    const dir = mkdtempSync(join(tmpdir(), 'release-gate-'));
+    const dir = mkdtempSync(join(process.env.EXEC_TMP || tmpdir(), 'release-gate-'));
     try {
       const output = join(dir, 'output');
       const git = join(dir, 'git');

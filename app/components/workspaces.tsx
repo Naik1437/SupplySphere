@@ -310,7 +310,7 @@ export function Batches({workspace,mode}: {workspace:Workspace;mode:'quality'|'d
 }
 function ShippingLookup({request}: {request:Requester}) {
   const [tracker,setTracker]=useState('');
-  return <Panel title="Shipping sandbox"><div className="panel-body"><label className="form single">EasyPost test tracker ID<input value={tracker} onChange={e=>setTracker(e.target.value)} placeholder="trk_…"/></label>
+  return <Panel title="Shipping sandbox"><div className="panel-body"><label className="form single">Test tracker ID (EasyPost or Shippo)<input value={tracker} onChange={e=>setTracker(e.target.value)} placeholder="trk_… or SHIPPO_TRANSIT"/></label>
     {/^[a-zA-Z0-9_]+$/.test(tracker)?<OneLookup key={tracker} request={request} path={'/integrations/shipping-sandbox/'+tracker} label="Check test tracker"/>:null}
   </div></Panel>;
 }

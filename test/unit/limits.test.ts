@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { assertNotLocked, clearFailures, consume, loginRules, MemoryStore, recordFailure, ResilientStore, type CounterStore } from '../../api/limits';
+import type Redis from 'ioredis';
+import { bullPrefix, redisKey, redisNamespace } from '../../api/redis-namespace';
+import { assertNotLocked, clearFailures, consume, loginRules, MemoryStore, recordFailure, RedisStore, ResilientStore, type CounterStore } from '../../api/limits';
 
 describe('fixed-window counters', () => {
   it('counts within a window and starts a new one after it expires', async () => {
@@ -59,5 +61,27 @@ describe('resilient store', () => {
     expect(await store.increment('k', 60)).toBe(2);
     expect(log).toHaveBeenCalledTimes(1);
     log.mockRestore();
+  });
+});
+
+describe('shared Redis namespace', () => {
+  it('isolates the rate-limit keys and both BullMQ endpoints', async () => {
+    const client = { incr: vi.fn().mockResolvedValue(1), expire: vi.fn().mockResolvedValue(1), get: vi.fn().mockResolvedValue('1'), del: vi.fn().mockResolvedValue(1) };
+    const store = new RedisStore(client as unknown as Redis, 'supplysphere-demo');
+    await store.increment('rl:login:x', 30);
+    await store.read('fail:login:y');
+    await store.clear('fail:login:y');
+    expect(client.incr).toHaveBeenCalledWith('supplysphere-demo:rl:login:x');
+    expect(client.expire).toHaveBeenCalledWith('supplysphere-demo:rl:login:x', 30);
+    expect(client.get).toHaveBeenCalledWith('supplysphere-demo:fail:login:y');
+    expect(client.del).toHaveBeenCalledWith('supplysphere-demo:fail:login:y');
+    expect(bullPrefix('supplysphere-demo')).toBe('supplysphere-demo:bull');
+  });
+  it('rejects glob injection, delimiter injection, whitespace and unsafe names', () => {
+    for (const bad of ['*', 'foo:*', 'foo bar', 'Foo', 'a', 'a'.repeat(49)]) expect(() => redisNamespace(bad)).toThrow('Invalid REDIS_NAMESPACE');
+    expect(redisNamespace('')).toBeUndefined();
+    expect(redisNamespace('supplysphere-demo')).toBe('supplysphere-demo');
+    expect(redisKey('rl:example', '')).toBe('rl:example');
+    expect(bullPrefix('')).toBe('bull');
   });
 });

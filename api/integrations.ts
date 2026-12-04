@@ -209,8 +209,29 @@ export async function createShippingTestTracker() {
   });
   return parseTestTracker(value);
 }
+const shippoFixtureStatuses = {
+  SHIPPO_PRE_TRANSIT: 'PRE_TRANSIT', SHIPPO_TRANSIT: 'TRANSIT',
+  SHIPPO_DELIVERED: 'DELIVERED', SHIPPO_RETURNED: 'RETURNED',
+  SHIPPO_FAILURE: 'FAILURE', SHIPPO_UNKNOWN: 'UNKNOWN'
+} as const;
+export async function fetchShippoTestTracker(trackingNumber: string) {
+  const key = process.env.SHIPPO_TEST_API_KEY;
+  requireThat(key?.startsWith('shippo_test_') && key.length > 'shippo_test_'.length, 503, 'SANDBOX_NOT_CONFIGURED', 'An authorized Shippo test key is required.');
+  requireThat(Object.hasOwn(shippoFixtureStatuses, trackingNumber), 422, 'INVALID_TRACKER', 'Enter a documented Shippo test tracking number.');
+  const expected = shippoFixtureStatuses[trackingNumber as keyof typeof shippoFixtureStatuses];
+  // Synthetic carrier and an explicit allowlist: no real carrier or tracking number can be queried.
+  const value = await callProvider('Shippo test provider', 'https://api.goshippo.com/tracks/shippo/' + trackingNumber, {
+    authorization: 'ShippoToken ' + key
+  });
+  const result = z.object({ carrier: z.string(), tracking_number: z.string(), test: z.boolean(), tracking_status: z.object({ status: z.string() }) }).safeParse(value);
+  requireThat(result.success, 502, 'INTEGRATION_BAD_RESPONSE', 'Shipping provider returned an unexpected tracker.');
+  requireThat(result.data.test === true, 502, 'INVALID_PROVIDER_MODE', 'Provider response was not in test mode.');
+  requireThat(result.data.carrier === 'shippo' && result.data.tracking_number === trackingNumber && result.data.tracking_status.status === expected, 502, 'INTEGRATION_BAD_RESPONSE', 'Shipping provider returned an unexpected test tracker.');
+  return { id: trackingNumber, status: expected === 'TRANSIT' ? 'in_transit' : expected.toLowerCase(), mode: 'test' as const };
+}
 export async function shippingSandbox(actor: Actor, trackerId: string) {
   allow(actor, 'WAREHOUSE');
+  if (trackerId.startsWith('SHIPPO_')) return fetchShippoTestTracker(trackerId);
   return fetchShippingTestTracker(trackerId);
 }
 export async function retryJob(tx: Tx, actor: Actor, jobId: string) {

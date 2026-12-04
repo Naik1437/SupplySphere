@@ -13,15 +13,15 @@ The remediation rounds were verified on the branch based on `bbccf17`. Follow th
 | A05 Python MRP and planning | 16 | 2 | 7 | 1 | 0 | 1 | 91 |
 | A06 FastAPI operations analytics | 16 | 2 | 6 | 1 | 0 | 1 | 94 |
 | A07 Production workflow engine | 22 | 2 | 4 | 1 | 0 | 2 | 95 |
-| A08 Supply chain integrations | 24 | 2 | 4 | 4 | 1 | 1 | 78 |
+| A08 Supply chain integrations | 28 | 2 | 4 | 1 | 0 | 1 | 78 |
 | A09 Docker manufacturing stack | 20 | 4 | 13 | 1 | 0 | 1 | 91 |
 | A10 Git domain governance | 2 | 5 | 4 | 10 | 2 | 1 | 66 |
 | A11 Manufacturing CI/CD | 4 | 7 | 4 | 10 | 1 | 1 | 75 |
 | A12 Inventory and production testing | 19 | 2 | 10 | 1 | 0 | 1 | 95 |
 | A13 Manufacturing API documentation | 18 | 2 | 4 | 1 | 0 | 1 | 93 |
-| A14 Manufacturing deployment | 10 | 3 | 4 | 14 | 1 | 1 | 54 |
+| A14 Manufacturing deployment | 12 | 3 | 4 | 12 | 1 | 1 | 54 |
 | A15 Manufacturing incident simulation | 18 | 3 | 11 | 4 | 0 | 2 | 88 |
-| **Total** | **256** | **42** | **105** | **52** | **5** | **17** | **1,288/1,500 (85.9%; pre-hosting estimate)** |
+| **Total** | **262** | **42** | **105** | **47** | **4** | **17** | **1,288/1,500 (85.9%; pre-hosting estimate)** |
 
 ## Atomic requirements
 
@@ -272,7 +272,7 @@ A checked row has execution or live GitHub evidence for its stated scope. Source
 ### A08 · Supply chain integrations
 
 - [x] **A08.001** Supplier API mock (mock explicitly required) · p7 §6 08 objective · **VERIFIED RUNTIME**.
-- [ ] **A08.002** Real shipping provider sandbox · p7 §6 08 objective · **BLOCKED**.
+- [x] **A08.002** Real shipping provider sandbox · p7 §6 08 objective · **VERIFIED RUNTIME**. evidence/a08-shippo-live-20261204.md | Authenticated external Shippo GET for official SHIPPO_TRANSIT and SHIPPO_DELIVERED returned normalized in_transit/delivered with mode=test on live be96635. No real label or shipment.
 - [x] **A08.003** Barcode scanning interface · p7 §6 08 objective · **VERIFIED RUNTIME**.
 - [x] **A08.004** QR scanning interface · p7 §6 08 objective · **VERIFIED RUNTIME**.
 - [x] **A08.005** CSV import · p7 §6 08 objective · **VERIFIED RUNTIME**.
@@ -285,11 +285,11 @@ A checked row has execution or live GitHub evidence for its stated scope. Source
 - [x] **A08.012** Safe retry behavior where relevant · p7 §6 08 checklist · **VERIFIED RUNTIME**.
 - [x] **A08.013** Integration timeouts · p2 §3; 11 §8 · **VERIFIED LOCALLY**. evidence\gap-closure\postgres.txt | Provider tests confirm an oversized body is canceled mid-stream, bounded timeouts still map to safe errors, and retry deadlines hold. Real EasyPost authentication is tracked separately.
 - [x] **A08.014** Integration retries · p2 §3; 11 §8 · **VERIFIED LOCALLY**.
-- [ ] **A08.015** Integration authentication · p2 §3 · **PARTIAL**.
+- [x] **A08.015** Integration authentication · p2 §3 · **VERIFIED LOCALLY**. evidence/a08-shippo-live-20261204.md | Shared provider tests map 401/403; Shippo tests reject missing/live key and unauthorized roles; two real authorized Shippo test responses on live be96635.
 - [x] **A08.016** Webhook verification · p2 §3 · **VERIFIED RUNTIME**.
 - [x] **A08.017** Idempotency · p2 §3; 11 §8 · **VERIFIED RUNTIME**.
 - [x] **A08.018** Duplicate events · p11 §8 · **VERIFIED RUNTIME**.
-- [ ] **A08.019** Dependency outage handling · p11 §8 · **PARTIAL**.
+- [x] **A08.019** Dependency outage handling · p11 §8 · **VERIFIED LOCALLY**. evidence/a14-valkey-live-20261204.md | test/unit/integrations.test.ts | Injected persistent Shippo 503 produced bounded retries, redacted 502, then fresh successful lookup; actual sandbox success independently confirmed. Real provider outage not simulated as actual.
 - [x] **A08.020** Do not blindly retry non-idempotent calls · p11 §8 · **VERIFIED LOCALLY**.
 - [ ] **A08.021** Use clear module boundaries and readable names · p7 §6 08 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
 - [x] **A08.022** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p7 §6 08 checklist/acceptance/evidence · **VERIFIED RUNTIME**.
@@ -300,7 +300,7 @@ A checked row has execution or live GitHub evidence for its stated scope. Source
 - [ ] **A08.027** Document setup/configuration · p7 §6 08 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
 - [ ] **A08.028** Document design decisions and usage · p7 §6 08 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
 - [x] **A08.029** Runnable demonstration from documented setup · p7 §6 08 checklist/acceptance/evidence · **VERIFIED RUNTIME**.
-- [ ] **A08.030** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p7 §6 08 checklist/acceptance/evidence · **PARTIAL**.
+- [x] **A08.030** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p7 §6 08 checklist/acceptance/evidence · **VERIFIED RUNTIME**. evidence/a08-shippo-live-20261204.md | Prior local scanner/exchange evidence plus live server-validated Shippo test responses on be96635 establish backend-enforced behavior.
 - [x] **A08.031** Passing automated tests with captured results · p7 §6 08 checklist/acceptance/evidence · **VERIFIED ON GITHUB**.
 - [ ] **A08.032** Explain design, demonstrate and make a small requested change · p7 §6 08 checklist/acceptance/evidence · **PENDING**.
 - [ ] **A08.033** Meaningful source commits in designated repository · p7 §6 08 checklist/acceptance/evidence · **PARTIAL**.
@@ -475,10 +475,10 @@ A checked row has execution or live GitHub evidence for its stated scope. Source
 ### A14 · Manufacturing deployment
 
 - [x] **A14.001** Deploy to cloud VM or managed hosting · p10 §6 14 objective · **VERIFIED RUNTIME**. evidence/cloud-demo-20261204.md | Render free managed service deployed exact d5ca5f9. HTTPS browser login, seeded PostgreSQL records, Caddy and both Python probes succeeded; worker readiness required before ingress.
-- [ ] **A14.002** Private database access · p10 §6 14 objective · **PARTIAL**. evidence/cloud-demo-20261204.md | Hosted runtime uses restricted PostgreSQL role and TLS; only Caddy gateway binds public port and other app processes use loopback. Neon uses a TLS-authenticated public endpoint, not an independently verified private network. Remaining: Private network/isolation and externally tested private ports remain unverified.
+- [ ] **A14.002** Private database access · p10 §6 14 objective · **PARTIAL**. evidence/a14-valkey-live-20261204.md | evidence/cloud-demo-20261204.md | Hosted PostgreSQL restricted role and TLS; external Valkey TLS and narrow namespace ACL, including actual outside-key denial. Private managed network and external port scan unverified. Remaining: Private networking and externally tested private ports remain unverified.
 - [ ] **A14.003** Backup · p10 §6 14 objective · **PARTIAL**. evidence/cloud-demo-20261204.md | Encrypted AES-256-GCM logical export of hosted synthetic demo verified decryption; 25 table datasets and 8 migration files, no password hashes or sessions. Provider recovery branch verified. Separate private copy retained. Remaining: Automated scheduled backups, retention policy, full pg_dump and separately controlled production backup target remain outstanding.
 - [x] **A14.004** Restore · p10 §6 14 objective · **VERIFIED RUNTIME**. evidence/cloud-demo-20261204.md | Separate Neon recovery branch matched 26 source table counts and business checksums. Decrypted 25-table logical export re-imported 75 rows into an isolated rehearsal schema; 25/25 checksums matched, zero ledger mismatches, no sessions restored.
-- [ ] **A14.005** Monitoring · p10 §6 14 objective · **PARTIAL**. evidence/cloud-demo-20261204.md | Render live application/build logs, memory metrics (about 305 MiB of 512 MiB), public readiness and health probes observed. Remaining: Continuous external availability monitoring, alert/failure/recovery evidence and backup freshness monitoring remain outstanding.
+- [ ] **A14.005** Monitoring · p10 §6 14 objective · **PARTIAL**. evidence/a14-valkey-live-20261204.md | evidence/cloud-demo-20261204.md | Render application logs/metrics, startup readiness recovery and two actual successful GitHub external uptime checks; 30-minute schedule configured. Remaining: Alert delivery, sustained uptime, production monitoring and backup freshness not independently verified.
 - [ ] **A14.006** Secure supplier integrations · p10 §6 14 objective · **BLOCKED**.
 - [ ] **A14.007** Controlled migrations · p10 §6 14 objective · **PARTIAL**. evidence/cloud-demo-20261204.md | Eight migrations applied successfully before API/worker readiness and gateway ingress on Render. Existing local failure tests preserve old release pointer. Remaining: Formal approval-gated production promotion and hosted failed-migration recovery remain unverified.
 - [x] **A14.008** DNS · p10 §6 14 objective · **VERIFIED RUNTIME**. evidence/cloud-demo-20261204.md | Render-assigned public hostname resolved in browser and served the intended SupplySphere application over HTTPS.
@@ -492,11 +492,11 @@ A checked row has execution or live GitHub evidence for its stated scope. Source
 - [ ] **A14.016** Deployment notes and DNS/HTTPS evidence · p11 §9 · **PARTIAL**. evidence/cloud-demo-20261204.md | Provider, plan, hostname, HTTPS URL, exact commit and observed live readiness are recorded in cloud evidence. Remaining: Specific certificate metadata and approved production deployment DNS records are not captured.
 - [x] **A14.017** Backup/restore evidence · p11 §9; 11 §8 · **VERIFIED RUNTIME**.
 - [ ] **A14.018** Use clear module boundaries and readable names · p10 §6 14 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
-- [ ] **A14.019** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
-- [ ] **A14.020** Automated main success-path test · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
+- [ ] **A14.019** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence/a14-valkey-live-20261204.md | evidence/gap-closure/postgres.txt | Hosted auth failure rejected startup with redacted phase and command; corrected configuration then deployed and passed readiness. Existing local tests cover failed migration. Remaining: Hosted failed migration and approval-based promotion remain unverified.
+- [x] **A14.020** Automated main success-path test · p10 §6 14 checklist/acceptance/evidence · **VERIFIED RUNTIME**. evidence/a14-valkey-live-20261204.md | api/redis-host-check.ts | ops/render-start.sh | Automated CI and actual hosted startup check processed a real synthetic BullMQ job; worker and public readiness passed on the live demo. Formal production promotion remains separate.
 - [ ] **A14.021** Automated invalid-input test · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
-- [ ] **A14.022** Automated authorization or boundary test · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
-- [ ] **A14.023** Automated failure-path test · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
+- [x] **A14.022** Automated authorization or boundary test · p10 §6 14 checklist/acceptance/evidence · **VERIFIED RUNTIME**. evidence/a14-valkey-live-20261204.md | ops/redis-acl-commands.txt | api/redis-host-check.ts | Automated boundary test denied a synthetic outside-namespace key in isolated CI and on the TLS host. Prior local network boundary tests passed; private managed-network scope remains separate.
+- [ ] **A14.023** Automated failure-path test · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence/a14-valkey-live-20261204.md | evidence/gap-closure/postgres.txt | Initial hosted Redis authentication failure was fail-closed; identical diagnostic commit passed after correct credential. Local controlled failed-migration tests remain recorded. Remaining: Hosted controlled migration/rollback drill remains unverified.
 - [ ] **A14.024** Document setup/configuration · p10 §6 14 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
 - [ ] **A14.025** Document design decisions and usage · p10 §6 14 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
 - [x] **A14.026** Runnable demonstration from documented setup · p10 §6 14 checklist/acceptance/evidence · **VERIFIED RUNTIME**. evidence/cloud-demo-20261204.md | Deployed application successfully opened and procurement demo sign-in loaded five purchase orders and two suppliers from seeded cloud PostgreSQL.

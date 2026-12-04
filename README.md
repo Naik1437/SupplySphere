@@ -10,6 +10,11 @@ SupplySphere handles supplier orders, goods receipt, inventory, production plann
 - [API readiness](https://supplysphere-portfolio-demo.onrender.com/api/v1/ready)
 - [Exact deployed revision verification and recovery evidence](evidence/cloud-demo-20261204.md)
 
+- [CI verification on the merged main revision](https://github.com/Naik1437/SupplySphere/actions/runs/47277885156)
+- [Hosted demo image CI](https://github.com/Naik1437/SupplySphere/actions/runs/47277885142)
+
+The existing free Render service now deploys from `main`; the merged revision `34247a2` was verified live on 4 December 2026. The GitHub App is authorized for this repository and **After CI Checks Pass** is configured. A subsequent GitHub-triggered deployment must be verified in Render history before claiming end-to-end CD proof.
+
 Free Render service with Neon PostgreSQL, synthetic data, and ephemeral Redis; the free instance may sleep. Demo credentials are supplied privately, never committed. This is a preview, not the approval-gated production release.
 
 ## Start the local workspace

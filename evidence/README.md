@@ -37,6 +37,6 @@ Screenshots: [executive mobile](screenshots/executive-mobile.png), [planning des
 
 - The [main CI run](https://github.com/Naik1437/SupplySphere/actions/runs/47165834116) and [PR #18 CI run](https://github.com/Naik1437/SupplySphere/actions/runs/47172347026) are prior GitHub verification. Active main and tag rulesets were read back. Independent code-owner review and hosted release evidence remain outstanding.
 - No hosted environment, public DNS, publicly trusted certificate or external monitor exists. The production overlay was run on this machine with a local CA; the staging overlay was only validated by `docker compose config` and the boundary check, not started.
-- No authorized EasyPost test key or tracker was available, so the shipping provider was never contacted. The adapter's failure handling is verified against a stub, not the provider.
+- Earlier runs did not contact EasyPost. On 4 December 2026 the alternate Shippo test-only adapter was verified against the actual external provider on the live demo: [A08 live evidence](a08-shippo-live-20261204.md). Real provider outage/recovery remains unverified; injected failure handling is tested.
 - The unrelated early diagnostics (`browser-tests.txt`, `docker-build*.txt`, `postgres-tests*.txt` and similar) are earlier failed attempts kept for transparency; the files above are their successful reruns.
 - Learner demonstration, evaluator edge case and live review are human steps.

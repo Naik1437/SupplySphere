@@ -13,7 +13,7 @@ The remediation rounds were verified on the branch based on `bbccf17`. Follow th
 | A05 Python MRP and planning | 16 | 2 | 7 | 1 | 0 | 1 | 91 |
 | A06 FastAPI operations analytics | 16 | 2 | 6 | 1 | 0 | 1 | 94 |
 | A07 Production workflow engine | 22 | 2 | 4 | 1 | 0 | 2 | 95 |
-| A08 Supply chain integrations | 24 | 2 | 4 | 4 | 1 | 1 | 78 |
+| A08 Supply chain integrations | 27 | 2 | 4 | 2 | 0 | 1 | 78 |
 | A09 Docker manufacturing stack | 20 | 4 | 13 | 1 | 0 | 1 | 91 |
 | A10 Git domain governance | 2 | 5 | 4 | 10 | 2 | 1 | 66 |
 | A11 Manufacturing CI/CD | 4 | 7 | 4 | 10 | 1 | 1 | 75 |
@@ -21,7 +21,7 @@ The remediation rounds were verified on the branch based on `bbccf17`. Follow th
 | A13 Manufacturing API documentation | 18 | 2 | 4 | 1 | 0 | 1 | 93 |
 | A14 Manufacturing deployment | 10 | 3 | 4 | 14 | 1 | 1 | 54 |
 | A15 Manufacturing incident simulation | 18 | 3 | 11 | 4 | 0 | 2 | 88 |
-| **Total** | **256** | **42** | **105** | **52** | **5** | **17** | **1,288/1,500 (85.9%; pre-hosting estimate)** |
+| **Total** | **259** | **42** | **105** | **50** | **4** | **17** | **1,288/1,500 (85.9%; pre-hosting estimate)** |
 
 ## Atomic requirements
 
@@ -272,7 +272,7 @@ A checked row has execution or live GitHub evidence for its stated scope. Source
 ### A08 · Supply chain integrations
 
 - [x] **A08.001** Supplier API mock (mock explicitly required) · p7 §6 08 objective · **VERIFIED RUNTIME**.
-- [ ] **A08.002** Real shipping provider sandbox · p7 §6 08 objective · **BLOCKED**.
+- [x] **A08.002** Real shipping provider sandbox · p7 §6 08 objective · **VERIFIED RUNTIME**. evidence/a08-shippo-live-20261204.md | Authenticated external Shippo GET for official SHIPPO_TRANSIT and SHIPPO_DELIVERED returned normalized in_transit/delivered with mode=test on live be96635. No real label or shipment.
 - [x] **A08.003** Barcode scanning interface · p7 §6 08 objective · **VERIFIED RUNTIME**.
 - [x] **A08.004** QR scanning interface · p7 §6 08 objective · **VERIFIED RUNTIME**.
 - [x] **A08.005** CSV import · p7 §6 08 objective · **VERIFIED RUNTIME**.
@@ -285,11 +285,11 @@ A checked row has execution or live GitHub evidence for its stated scope. Source
 - [x] **A08.012** Safe retry behavior where relevant · p7 §6 08 checklist · **VERIFIED RUNTIME**.
 - [x] **A08.013** Integration timeouts · p2 §3; 11 §8 · **VERIFIED LOCALLY**. evidence\gap-closure\postgres.txt | Provider tests confirm an oversized body is canceled mid-stream, bounded timeouts still map to safe errors, and retry deadlines hold. Real EasyPost authentication is tracked separately.
 - [x] **A08.014** Integration retries · p2 §3; 11 §8 · **VERIFIED LOCALLY**.
-- [ ] **A08.015** Integration authentication · p2 §3 · **PARTIAL**.
+- [x] **A08.015** Integration authentication · p2 §3 · **VERIFIED LOCALLY**. evidence/a08-shippo-live-20261204.md | Shared provider tests map 401/403; Shippo tests reject missing/live key and unauthorized roles; two real authorized Shippo test responses on live be96635.
 - [x] **A08.016** Webhook verification · p2 §3 · **VERIFIED RUNTIME**.
 - [x] **A08.017** Idempotency · p2 §3; 11 §8 · **VERIFIED RUNTIME**.
 - [x] **A08.018** Duplicate events · p11 §8 · **VERIFIED RUNTIME**.
-- [ ] **A08.019** Dependency outage handling · p11 §8 · **PARTIAL**.
+- [ ] **A08.019** Dependency outage handling · p11 §8 · **PARTIAL**. evidence/a08-shippo-live-20261204.md | Provider failure and retry handling tested against injected responses; live authorized test success observed, but no real Shippo outage/recovery drill.
 - [x] **A08.020** Do not blindly retry non-idempotent calls · p11 §8 · **VERIFIED LOCALLY**.
 - [ ] **A08.021** Use clear module boundaries and readable names · p7 §6 08 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
 - [x] **A08.022** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p7 §6 08 checklist/acceptance/evidence · **VERIFIED RUNTIME**.
@@ -300,7 +300,7 @@ A checked row has execution or live GitHub evidence for its stated scope. Source
 - [ ] **A08.027** Document setup/configuration · p7 §6 08 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
 - [ ] **A08.028** Document design decisions and usage · p7 §6 08 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
 - [x] **A08.029** Runnable demonstration from documented setup · p7 §6 08 checklist/acceptance/evidence · **VERIFIED RUNTIME**.
-- [ ] **A08.030** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p7 §6 08 checklist/acceptance/evidence · **PARTIAL**.
+- [x] **A08.030** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p7 §6 08 checklist/acceptance/evidence · **VERIFIED RUNTIME**. evidence/a08-shippo-live-20261204.md | Prior local scanner/exchange evidence plus live server-validated Shippo test responses on be96635 establish backend-enforced behavior.
 - [x] **A08.031** Passing automated tests with captured results · p7 §6 08 checklist/acceptance/evidence · **VERIFIED ON GITHUB**.
 - [ ] **A08.032** Explain design, demonstrate and make a small requested change · p7 §6 08 checklist/acceptance/evidence · **PENDING**.
 - [ ] **A08.033** Meaningful source commits in designated repository · p7 §6 08 checklist/acceptance/evidence · **PARTIAL**.

@@ -1,8 +1,8 @@
 # SupplySphere Project 15 status
 
-The prior local remediation is based on `deploy/zero-cost-prep` at `bbccf17`. The live demo deploys `d5ca5f9` on `deploy/free-cloud-demo-20261204`. The [assessment matrix](ASSESSMENT_MATRIX.md), [requirements matrix](REQUIREMENTS_MATRIX.csv), and [independent audit](PROJECT15_ASSESSOR_AUDIT.csv) record evidence for all 477 requirements.
+The prior local remediation is based on `deploy/zero-cost-prep` at `bbccf17`. The live demo manually deploys A08 commit `be96635` on `assessment/a08-shippo-sandbox-20261204` (PR #20), with auto-deploy off. The [assessment matrix](ASSESSMENT_MATRIX.md), [requirements matrix](REQUIREMENTS_MATRIX.csv), and [independent audit](PROJECT15_ASSESSOR_AUDIT.csv) record evidence for all 477 requirements.
 
-The last estimated score before hosting was **1,288 / 1,500 (85.9%)**. No new score is assigned without reapplying the rubric. The current 477-row evidence ledger contains 256 runtime/local verified, 42 GitHub verified, 105 source-confirmed, 52 partial, 5 blocked, and 17 pending. The rubric weights assessments independently of row counts.
+The last estimated score before hosting was **1,288 / 1,500 (85.9%)**. No new score is assigned without reapplying the rubric. The current 477-row evidence ledger contains 259 runtime/local verified, 42 GitHub verified, 105 source-confirmed, 50 partial, 4 blocked, and 17 pending. The rubric weights assessments independently of row counts.
 
 ## Verified locally
 
@@ -29,9 +29,13 @@ The last estimated score before hosting was **1,288 / 1,500 (85.9%)**. No new sc
 - Hosted Neon recovery branch: 26/26 table comparisons matched. Encrypted independent logical export restored 75 records in 25 tables with 25/25 checksums and zero ledger mismatches; passwords/sessions excluded. No scheduled backup or full production restore claimed.
 - [Detailed cloud evidence and limits](evidence/cloud-demo-20261204.md). Auto deploy remains off and Redis is ephemeral; this is a synthetic preview, not approved production.
 
+## A08 live shipping provider (4 December 2026)
+
+- Shippo test-only external tracking returned in_transit and delivered for two official synthetic IDs through the hosted warehouse UI. All three exact-commit GitHub workflows passed. A08.002, A08.015 and A08.030 are closed within their stated scopes. [Live verification](evidence/a08-shippo-live-20261204.md). No production transaction, paid plan, real provider outage drill or learner demonstration is claimed.
+
 ## External gates
 
-- **A08.002, A08.015, A08.019, A08.030** Authorized EasyPost test credentials, a tracker, and redacted real sandbox evidence.
+- **A08.019** Real external provider outage/recovery is unverified; safe injected failure handling is tested. EasyPost is retained but not used for the verified Shippo sandbox.
 - **A10 and A11** Independent authorized code owner, approved inventory/ledger change, protected GitHub Environment approvals, and verification of the merged revision. Published commit history remains subject to evaluator judgment.
 - **A11 and A14** Independent approval, formal staged production promotion, durable external Redis, private DB networking, hosted supplier checks, continuous monitoring, scheduled production backups and full off-host production restore.
 - **All assessments and A07.011/A15.019** Learner demonstration and reviewer-requested change, including the evaluator-controlled scenario.

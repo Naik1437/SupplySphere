@@ -13,9 +13,9 @@ SupplySphere handles supplier orders, goods receipt, inventory, production plann
 - [CI verification on the merged main revision](https://github.com/Naik1437/SupplySphere/actions/runs/47277885156)
 - [Hosted demo image CI](https://github.com/Naik1437/SupplySphere/actions/runs/47277885142)
 
-The existing free Render service now deploys from `main`; the merged revision `34247a2` was verified live on 4 December 2026. The GitHub App is authorized for this repository and **After CI Checks Pass** is configured. A subsequent GitHub-triggered deployment must be verified in Render history before claiming end-to-end CD proof.
+**Deployment status (4 December 2026):** The free Render service is connected to `main`, but automatic deployment is currently **disabled**. A previous GitHub-triggered deployment of [`91d6c61`](https://github.com/Naik1437/SupplySphere/commit/91d6c61e0b2dbd5ed5202d435c9869fc33bb21f6) succeeded; Render currently reports a manually selected [`2ec86af`](https://github.com/Naik1437/SupplySphere/commit/2ec86afdc941b824515d557e5ec2908d48208c4a) as live. This is historical evidence of automatic CD, not a claim that automatic deployment is currently enabled or that the latest `main` commit is deployed. See [current GitHub Actions](https://github.com/Naik1437/SupplySphere/actions).
 
-Free Render service with Neon PostgreSQL, synthetic data, and ephemeral Redis; the free instance may sleep. Demo credentials are supplied privately, never committed. This is a preview, not the approval-gated production release.
+Free Render service with Neon PostgreSQL, synthetic data, and external TLS Aiven Valkey, as documented in the [hosted worker and monitoring evidence](https://github.com/Naik1437/SupplySphere/blob/2ec86afdc941b824515d557e5ec2908d48208c4a/evidence/a14-valkey-live-20261204.md); the free instance may sleep. Managed Valkey recovery and sustained availability remain unverified. Demo credentials are supplied privately, never committed. This is a preview, not the approval-gated production release.
 
 ## Start the local workspace
 

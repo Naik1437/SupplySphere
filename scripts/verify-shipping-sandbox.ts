@@ -1,10 +1,17 @@
-import { createShippingTestTracker, fetchShippingTestTracker } from '../api/integrations';
+import { createShippingTestTracker, fetchShippingTestTracker, fetchShippoTestTracker } from '../api/integrations';
 import { db, Problem } from '../api/core';
 
 async function main() {
-  if (process.argv.length !== 3 || process.argv[2] !== '--execute') {
-    console.error('Usage: node --import tsx scripts/verify-shipping-sandbox.ts --execute');
+  if (process.argv[2] !== '--execute' || (process.argv.length !== 3 && !(process.argv.length === 4 && process.argv[3] === '--shippo'))) {
+    console.error('Usage: node --import tsx scripts/verify-shipping-sandbox.ts --execute [--shippo]');
     process.exitCode = 2;
+    return;
+  }
+  if (process.argv[3] === '--shippo') {
+    for (const fixture of ['SHIPPO_TRANSIT', 'SHIPPO_DELIVERED']) {
+      const confirmed = await fetchShippoTestTracker(fixture);
+      console.log(JSON.stringify({ checkedAt: new Date().toISOString(), provider: 'Shippo', ...confirmed }));
+    }
     return;
   }
   const created = await createShippingTestTracker();

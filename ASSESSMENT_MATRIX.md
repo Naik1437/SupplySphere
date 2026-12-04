@@ -1,8 +1,8 @@
 # SupplySphere assessment matrix
 
-The company Project 15 v1.0 rubric has five dimensions worth 30, 25, 15, 15 and 15 points. Scores are evaluator estimates. The [assessment audit](PROJECT15_ASSESSOR_AUDIT.csv) preserves all 477 baseline decisions and adds current closure evidence. The [requirements matrix](REQUIREMENTS_MATRIX.csv) contains the matching current statuses.
+The company Project 15 v1.0 rubric has five dimensions worth 30, 25, 15, 15 and 15 points. Scores are historical evaluator estimates; the 4 December hosted evidence updates requirement status, not marks. The [assessment audit](PROJECT15_ASSESSOR_AUDIT.csv) preserves all 477 baseline decisions and adds current closure evidence. The [requirements matrix](REQUIREMENTS_MATRIX.csv) contains the matching current statuses.
 
-The remediation rounds were verified on the branch based on `bbccf17`. Follow the checks on [PR #18](https://github.com/Naik1437/SupplySphere/pull/18) for the published head. Runtime counts include the scope of the prior audit. GitHub counts refer to the repository settings and previously checked commits. Local staging proves the Compose overlay with a local CA. Hosting, independent review and learner demonstration have their own gates.
+The remediation rounds were verified on the branch based on `bbccf17`. Follow the checks on [PR #18](https://github.com/Naik1437/SupplySphere/pull/18) for the published head. Runtime counts include the scope of the prior audit. GitHub counts refer to the repository settings and previously checked commits. Local staging proves the Compose overlay with a local CA. A separate managed-hosting demo and backup drill are now documented in [cloud evidence](evidence/cloud-demo-20261204.md). Independent review, approved production promotion and learner demonstration gates remain distinct.
 
 | Assessment | Local or runtime evidence | GitHub evidence | Source confirmed | Partial | Blocked | Pending | Estimated marks |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -16,12 +16,12 @@ The remediation rounds were verified on the branch based on `bbccf17`. Follow th
 | A08 Supply chain integrations | 24 | 2 | 4 | 4 | 1 | 1 | 78 |
 | A09 Docker manufacturing stack | 20 | 4 | 13 | 1 | 0 | 1 | 91 |
 | A10 Git domain governance | 2 | 5 | 4 | 10 | 2 | 1 | 66 |
-| A11 Manufacturing CI/CD | 4 | 5 | 4 | 11 | 2 | 1 | 75 |
+| A11 Manufacturing CI/CD | 4 | 7 | 4 | 10 | 1 | 1 | 75 |
 | A12 Inventory and production testing | 19 | 2 | 10 | 1 | 0 | 1 | 95 |
 | A13 Manufacturing API documentation | 18 | 2 | 4 | 1 | 0 | 1 | 93 |
-| A14 Manufacturing deployment | 4 | 1 | 4 | 11 | 12 | 1 | 54 |
+| A14 Manufacturing deployment | 10 | 3 | 4 | 14 | 1 | 1 | 54 |
 | A15 Manufacturing incident simulation | 18 | 3 | 11 | 4 | 0 | 2 | 88 |
-| **Total** | **250** | **38** | **105** | **50** | **17** | **17** | **1,288/1,500 (85.9%)** |
+| **Total** | **256** | **42** | **105** | **52** | **5** | **17** | **1,288/1,500 (85.9%; pre-hosting estimate)** |
 
 ## Atomic requirements
 
@@ -383,7 +383,7 @@ A checked row has execution or live GitHub evidence for its stated scope. Source
 - [x] **A11.002** Schema checks · p8–9 §6 11 objective · **VERIFIED ON GITHUB**.
 - [x] **A11.003** Security scans · p8–9 §6 11 objective · **VERIFIED ON GITHUB**.
 - [x] **A11.004** Docker builds · p8–9 §6 11 objective · **VERIFIED ON GITHUB**.
-- [ ] **A11.005** Staging deployment · p8–9 §6 11 objective · **BLOCKED**.
+- [ ] **A11.005** Staging deployment · p8–9 §6 11 objective · **PARTIAL**. evidence/cloud-demo-20261204.md | A live HTTPS demonstration is independently reachable on Render with Neon, worker and both Python health probes. It is not an approved staging Environment. Remaining: Configure separate approved staging and production Environments and promotion.
 - [ ] **A11.006** Approval-based releases · p8–9 §6 11 objective · **BLOCKED**.
 - [x] **A11.007** Reproducible local configuration · p8–9 §6 11 checklist · **VERIFIED RUNTIME**.
 - [x] **A11.008** Reproducible staging configuration · p8–9 §6 11 checklist · **VERIFIED LOCALLY**. evidence\gap-closure\staging-local.txt | The staging overlays started as a separate local project with its own volumes and loopback HTTPS. Synthetic finance smoke, readiness recovery, and restore ran on this project. Hosted deployment is a separate gate.
@@ -400,11 +400,11 @@ A checked row has execution or live GitHub evidence for its stated scope. Source
 - [ ] **A11.019** Document design decisions and usage · p8–9 §6 11 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
 - [ ] **A11.020** Runnable demonstration from documented setup · p8–9 §6 11 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Local staging and an unprivileged release-script rehearsal ran. The stubbed migration failure preserved the previous release pointer. GitHub Environment approval and actual hosted promotion remain blocked.
 - [ ] **A11.021** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p8–9 §6 11 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Local staging and an unprivileged release-script rehearsal ran. The stubbed migration failure preserved the previous release pointer. GitHub Environment approval and actual hosted promotion remain blocked.
-- [ ] **A11.022** Passing automated tests with captured results · p8–9 §6 11 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Local staging and an unprivileged release-script rehearsal ran. The stubbed migration failure preserved the previous release pointer. GitHub Environment approval and actual hosted promotion remain blocked.
+- [x] **A11.022** Passing automated tests with captured results · p8–9 §6 11 checklist/acceptance/evidence · **VERIFIED ON GITHUB**. evidence/cloud-demo-20261204.md | Exact deployed commit d5ca5f9: all 6 checks passed; release gate positive/negative tests and 244 API/unit/UI tests, 20 Python tests, 4 browser journeys, 69 Newman assertions.
 - [ ] **A11.023** Explain design, demonstrate and make a small requested change · p8–9 §6 11 checklist/acceptance/evidence · **PENDING**.
 - [ ] **A11.024** Meaningful source commits in designated repository · p8–9 §6 11 checklist/acceptance/evidence · **PARTIAL**.
 - [ ] **A11.025** Assessment-specific README/documentation · p8–9 §6 11 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
-- [ ] **A11.026** Automated test files and captured test run or CI result · p8–9 §6 11 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Local staging and an unprivileged release-script rehearsal ran. The stubbed migration failure preserved the previous release pointer. GitHub Environment approval and actual hosted promotion remain blocked.
+- [x] **A11.026** Automated test files and captured test run or CI result · p8–9 §6 11 checklist/acceptance/evidence · **VERIFIED ON GITHUB**. evidence/cloud-demo-20261204.md | Exact deployed commit d5ca5f9 CI and cloud smoke succeeded; see linked Actions jobs.
 - [ ] **A11.027** Assessment-appropriate screenshots, recording, collection, logs or live URL · p8–9 §6 11 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Local staging and an unprivileged release-script rehearsal ran. The stubbed migration failure preserved the previous release pointer. GitHub Environment approval and actual hosted promotion remain blocked.
 
 ### A12 · Inventory and production testing
@@ -474,22 +474,22 @@ A checked row has execution or live GitHub evidence for its stated scope. Source
 
 ### A14 · Manufacturing deployment
 
-- [ ] **A14.001** Deploy to cloud VM or managed hosting · p10 §6 14 objective · **BLOCKED**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
-- [ ] **A14.002** Private database access · p10 §6 14 objective · **BLOCKED**.
-- [ ] **A14.003** Backup · p10 §6 14 objective · **BLOCKED**.
-- [ ] **A14.004** Restore · p10 §6 14 objective · **BLOCKED**.
-- [ ] **A14.005** Monitoring · p10 §6 14 objective · **BLOCKED**.
+- [x] **A14.001** Deploy to cloud VM or managed hosting · p10 §6 14 objective · **VERIFIED RUNTIME**. evidence/cloud-demo-20261204.md | Render free managed service deployed exact d5ca5f9. HTTPS browser login, seeded PostgreSQL records, Caddy and both Python probes succeeded; worker readiness required before ingress.
+- [ ] **A14.002** Private database access · p10 §6 14 objective · **PARTIAL**. evidence/cloud-demo-20261204.md | Hosted runtime uses restricted PostgreSQL role and TLS; only Caddy gateway binds public port and other app processes use loopback. Neon uses a TLS-authenticated public endpoint, not an independently verified private network. Remaining: Private network/isolation and externally tested private ports remain unverified.
+- [ ] **A14.003** Backup · p10 §6 14 objective · **PARTIAL**. evidence/cloud-demo-20261204.md | Encrypted AES-256-GCM logical export of hosted synthetic demo verified decryption; 25 table datasets and 8 migration files, no password hashes or sessions. Provider recovery branch verified. Separate private copy retained. Remaining: Automated scheduled backups, retention policy, full pg_dump and separately controlled production backup target remain outstanding.
+- [x] **A14.004** Restore · p10 §6 14 objective · **VERIFIED RUNTIME**. evidence/cloud-demo-20261204.md | Separate Neon recovery branch matched 26 source table counts and business checksums. Decrypted 25-table logical export re-imported 75 rows into an isolated rehearsal schema; 25/25 checksums matched, zero ledger mismatches, no sessions restored.
+- [ ] **A14.005** Monitoring · p10 §6 14 objective · **PARTIAL**. evidence/cloud-demo-20261204.md | Render live application/build logs, memory metrics (about 305 MiB of 512 MiB), public readiness and health probes observed. Remaining: Continuous external availability monitoring, alert/failure/recovery evidence and backup freshness monitoring remain outstanding.
 - [ ] **A14.006** Secure supplier integrations · p10 §6 14 objective · **BLOCKED**.
-- [ ] **A14.007** Controlled migrations · p10 §6 14 objective · **BLOCKED**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
-- [ ] **A14.008** DNS · p10 §6 14 objective · **BLOCKED**.
-- [ ] **A14.009** HTTPS · p10 §6 14 objective · **BLOCKED**.
-- [ ] **A14.010** Reverse proxy · p10 §6 14 objective · **BLOCKED**.
+- [ ] **A14.007** Controlled migrations · p10 §6 14 objective · **PARTIAL**. evidence/cloud-demo-20261204.md | Eight migrations applied successfully before API/worker readiness and gateway ingress on Render. Existing local failure tests preserve old release pointer. Remaining: Formal approval-gated production promotion and hosted failed-migration recovery remain unverified.
+- [x] **A14.008** DNS · p10 §6 14 objective · **VERIFIED RUNTIME**. evidence/cloud-demo-20261204.md | Render-assigned public hostname resolved in browser and served the intended SupplySphere application over HTTPS.
+- [ ] **A14.009** HTTPS · p10 §6 14 objective · **PARTIAL**. evidence/cloud-demo-20261204.md | HTTPS browser sign-in and readiness worked without a browser certificate warning; secure cookies enabled in startup configuration. Remaining: Separate certificate metadata and full hosted secure-cookie/header evidence remain unverified.
+- [ ] **A14.010** Reverse proxy · p10 §6 14 objective · **PARTIAL**. evidence/cloud-demo-20261204.md | Caddy started on port 10000 after readiness; same-origin HTTPS UI and /api/v1/ready worked. Internal processes bind loopback. Remaining: External private-port and private database network verification remain outstanding.
 - [x] **A14.011** Reproducible local configuration · p10 §6 14 checklist · **VERIFIED RUNTIME**.
 - [x] **A14.012** Reproducible staging configuration · p10 §6 14 checklist · **VERIFIED LOCALLY**. evidence\gap-closure\staging-local.txt | The staging overlays started as a separate local project with its own volumes and loopback HTTPS. Synthetic finance smoke, readiness recovery, and restore ran on this project. Hosted deployment is a separate gate.
 - [x] **A14.013** Reproducible production-like configuration · p10 §6 14 checklist · **VERIFIED RUNTIME**.
 - [x] **A14.014** No committed secrets · p10 §6 14 checklist · **VERIFIED ON GITHUB**.
-- [ ] **A14.015** Live application URL and API base URL · p11 §9 · **BLOCKED**.
-- [ ] **A14.016** Deployment notes and DNS/HTTPS evidence · p11 §9 · **BLOCKED**.
+- [x] **A14.015** Live application URL and API base URL · p11 §9 · **VERIFIED RUNTIME**. evidence/cloud-demo-20261204.md | Live application https://supplysphere-portfolio-demo.onrender.com/ and API readiness https://supplysphere-portfolio-demo.onrender.com/api/v1/ready independently observed ok=true, database=ready.
+- [ ] **A14.016** Deployment notes and DNS/HTTPS evidence · p11 §9 · **PARTIAL**. evidence/cloud-demo-20261204.md | Provider, plan, hostname, HTTPS URL, exact commit and observed live readiness are recorded in cloud evidence. Remaining: Specific certificate metadata and approved production deployment DNS records are not captured.
 - [x] **A14.017** Backup/restore evidence · p11 §9; 11 §8 · **VERIFIED RUNTIME**.
 - [ ] **A14.018** Use clear module boundaries and readable names · p10 §6 14 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
 - [ ] **A14.019** Validate inputs and handle expected failures; no stack traces/credentials/sensitive data to end user · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
@@ -499,14 +499,14 @@ A checked row has execution or live GitHub evidence for its stated scope. Source
 - [ ] **A14.023** Automated failure-path test · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
 - [ ] **A14.024** Document setup/configuration · p10 §6 14 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
 - [ ] **A14.025** Document design decisions and usage · p10 §6 14 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
-- [ ] **A14.026** Runnable demonstration from documented setup · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
+- [x] **A14.026** Runnable demonstration from documented setup · p10 §6 14 checklist/acceptance/evidence · **VERIFIED RUNTIME**. evidence/cloud-demo-20261204.md | Deployed application successfully opened and procurement demo sign-in loaded five purchase orders and two suppliers from seeded cloud PostgreSQL.
 - [ ] **A14.027** Expected business behavior enforced by service/backend, not simulated in UI (where applicable) · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
-- [ ] **A14.028** Passing automated tests with captured results · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
+- [x] **A14.028** Passing automated tests with captured results · p10 §6 14 checklist/acceptance/evidence · **VERIFIED ON GITHUB**. evidence/cloud-demo-20261204.md | Exact deployed commit d5ca5f9: 244 API/unit/UI, 20 Python tests, 4 browser journeys, 69 Newman assertions, scans and free cloud smoke passed.
 - [ ] **A14.029** Explain design, demonstrate and make a small requested change · p10 §6 14 checklist/acceptance/evidence · **PENDING**.
 - [ ] **A14.030** Meaningful source commits in designated repository · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**.
 - [ ] **A14.031** Assessment-specific README/documentation · p10 §6 14 checklist/acceptance/evidence · **SOURCE CONFIRMED**.
-- [ ] **A14.032** Automated test files and captured test run or CI result · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
-- [ ] **A14.033** Assessment-appropriate screenshots, recording, collection, logs or live URL · p10 §6 14 checklist/acceptance/evidence · **PARTIAL**. evidence\gap-closure\postgres.txt | evidence\gap-closure\staging-local.txt | Deployment lock and release pointers live under the deploy-owned environment directory. Linux tests exercise success and failed-migration behavior with Docker stubbed. Local staging ran and restored. Fresh remote provisioning and approval-based release evidence remain outstanding.
+- [x] **A14.032** Automated test files and captured test run or CI result · p10 §6 14 checklist/acceptance/evidence · **VERIFIED ON GITHUB**. evidence/cloud-demo-20261204.md | GitHub CI and cloud smoke capture exact deployed source revision; links in cloud evidence.
+- [x] **A14.033** Assessment-appropriate screenshots, recording, collection, logs or live URL · p10 §6 14 checklist/acceptance/evidence · **VERIFIED RUNTIME**. evidence/cloud-demo-20261204.md | Actual public HTTPS frontend and readiness endpoints and deployment identifier documented.
 
 ### A15 · Manufacturing incident simulation
 

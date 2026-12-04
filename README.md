@@ -4,6 +4,14 @@ Procurement, Warehouse, Production Planning & Quality Management Platform · Pro
 
 SupplySphere handles supplier orders, goods receipt, inventory, production planning, work orders, quality and dispatch. PostgreSQL records business state and movement history. The browser uses the same origin for Next.js and the Express API. Planning and analytics each run as a separate FastAPI process. A BullMQ worker processes durable outbox events.
 
+## Live cloud demonstration
+
+- [SupplySphere hosted demo](https://supplysphere-portfolio-demo.onrender.com/)
+- [API readiness](https://supplysphere-portfolio-demo.onrender.com/api/v1/ready)
+- [Exact deployed revision verification and recovery evidence](evidence/cloud-demo-20261204.md)
+
+Free Render service with Neon PostgreSQL, synthetic data, and ephemeral Redis; the free instance may sleep. Demo credentials are supplied privately, never committed. This is a preview, not the approval-gated production release.
+
 ## Start the local workspace
 
 Use Node 22, Docker Desktop with Docker Compose, and a browser. Run from this repository in PowerShell.
@@ -59,7 +67,7 @@ The API suites require the supplied synthetic seed and add synthetic purchase an
 - [Operational procedures, integration scope and release gates](docs/operations.md)
 - [Incident drills and recovery](docs/incidents.md)
 - [OpenAPI contract](docs/api/openapi.json) and [Postman collection](docs/api/SupplySphere.postman_collection.json)
-- [Contributing, ownership and migration rules](CONTRIBUTING.md) and the GitHub ruleset files in `.github/rulesets/` (not applied: no repository exists yet)
+- [Contributing, ownership and migration rules](CONTRIBUTING.md) and the GitHub ruleset files in `.github/rulesets/` (main and release-tag rulesets active; independent review pending)
 - [Project status](PROJECT_STATUS.md), [assessment matrix](ASSESSMENT_MATRIX.md), and [requirement matrix](REQUIREMENTS_MATRIX.csv)
 
 Local startup and testing are independent of GitHub publishing and cloud release. The shipping provider test depends on an existing authorized EasyPost test credential and tracker ID. The supplier API intentionally uses the protected mock documented above.

@@ -1,5 +1,6 @@
 import Redis from 'ioredis';
 import { Problem } from './core';
+import { redisKey, redisNamespace } from './redis-namespace';
 
 /** Fixed-window counter store. Redis is shared by all API replicas; memory is the degraded fallback. */
 export interface CounterStore {
@@ -31,14 +32,15 @@ export class MemoryStore implements CounterStore {
 }
 
 export class RedisStore implements CounterStore {
-  constructor(private redis: Redis) {}
+  constructor(private redis: Redis, private namespace = redisNamespace()) {}
   async increment(key: string, windowSeconds: number) {
+    key = redisKey(key, this.namespace);
     const count = await this.redis.incr(key);
     if (count === 1) await this.redis.expire(key, windowSeconds);
     return count;
   }
-  async read(key: string) { return Number(await this.redis.get(key)) || 0; }
-  async clear(key: string) { await this.redis.del(key); }
+  async read(key: string) { return Number(await this.redis.get(redisKey(key, this.namespace))) || 0; }
+  async clear(key: string) { await this.redis.del(redisKey(key, this.namespace)); }
 }
 
 /** Uses the primary store and degrades to memory (logging once per outage) when it fails. */

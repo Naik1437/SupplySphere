@@ -66,6 +66,14 @@ jobs:
       - run: npm ci
       - run: node scripts/init-env.mjs
       - run: docker compose up -d --build --wait
+      - name: Verify least-privilege Redis ACL and real BullMQ job
+        run: |
+          set -eu
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          read -r -a commands < ops/redis-acl-commands.txt
+          docker compose exec -T redis redis-cli ACL SETUSER supplysphere_ci reset on ">$password" '~supplysphere-ci:*' resetchannels "${commands[@]}"
+          docker compose run --rm --no-deps -e "REDIS_URL=redis://supplysphere_ci:$password@redis:6379" -e REDIS_NAMESPACE=supplysphere-ci api timeout 75s node_modules/.bin/tsx api/redis-host-check.ts
       - name: Schema matches migrations
         run: bash ops/schema-drift.sh
       - run: docker compose --profile demo run --rm seed

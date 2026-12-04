@@ -248,3 +248,18 @@ describe('Shippo free test tracking adapter', () => {
     }
   });
 });
+
+describe('Shippo adapter outage and recovery', () => {
+  it('returns a bounded, redacted error when the upstream fails, then recovers on a fresh lookup', async () => {
+    vi.stubEnv('SHIPPO_TEST_API_KEY', 'shippo_test_fixture');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ error: 'fictional confidential upstream detail' }, 503));
+    await expect(fetchShippoTestTracker('SHIPPO_TRANSIT')).rejects.toMatchObject({ status: 502, code: 'INTEGRATION_UNAVAILABLE', message: 'Shippo test provider is temporarily failing.' });
+    expect(request.mock.calls.length).toBeGreaterThan(1);
+    expect(request.mock.calls.length).toBeLessThanOrEqual(3);
+    request.mockClear();
+    request.mockResolvedValue(json({ carrier: 'shippo', tracking_number: 'SHIPPO_TRANSIT', test: true, tracking_status: { status: 'TRANSIT' } }));
+    await expect(fetchShippoTestTracker('SHIPPO_TRANSIT')).resolves.toEqual({ id: 'SHIPPO_TRANSIT', status: 'in_transit', mode: 'test' });
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+});

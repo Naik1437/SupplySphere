@@ -58,3 +58,8 @@ The shipping module only reads existing EasyPost **test** trackers and checks th
 ## Release gates
 
 `verify.yml` runs static checks, migration order, Prisma validation, dependency audits (npm and pip), a secret scan, Compose validation for every environment, the full build, schema drift, API/unit/UI suites with coverage, pytest, Playwright, Newman and image scans. `codeql.yml` analyses JavaScript/TypeScript and Python. None of these workflows has run on GitHub yet.
+
+
+### External Redis-compatible service for a hosted demo
+
+On a shared service, create a dedicated ACL user with only `supplysphere-demo:*` keys, no global key enumeration, no administrative or destructive global commands, and no unrestricted Pub/Sub. The allowlist is in `ops/redis-acl-commands.txt`. Set the private `REDIS_URL` to the user-specific TLS connection URI and `REDIS_NAMESPACE=supplysphere-demo`; disable `ALLOW_EPHEMERAL_REDIS`. Never reuse a shared administrator's password. The scoped rate limiter and BullMQ worker use the same namespace; the default local layout is unchanged. Startup checks TLS configuration, key ACL isolation, noeviction, and a randomly named synthetic queue job before proceeding. This is an isolated hosted preview, not a production SLA.

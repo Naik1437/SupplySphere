@@ -31,3 +31,13 @@ Not exercised, and therefore not claimed:
   - No deployment has happened. No hosted environment exists.
   - No independent reviewer account exists, so no reviewed pull request exists.
 Dependabot opened 13 update pull requests on first push (for example Node 25, Prisma 7, TypeScript 7, ESLint 10); none has been merged or evaluated.
+
+Governance applied on GitHub (2026-12-03, after the commit b71c600 recorded above):
+  - Annotated tag v1.0.0 created on b71c600 ("first source release; hosted CI and CodeQL passed; not deployed"). No release workflow has run and nothing is deployed.
+  - Ruleset "Protect release tags" (id 28679891, target tag refs/tags/v*, enforcement active, no bypass actors): deletion, non_fast_forward, update.
+  - Ruleset "Protect main" (id 28679894, default branch, enforcement active, no bypass actors): deletion, non_fast_forward, required_linear_history,
+    pull_request (1 approving review, code owner review required, stale reviews dismissed on push, last-push approval, conversation resolution),
+    required_status_checks (strict): "Static checks, schema and dependency scans" and "Build, migrate, test and scan images".
+  - Read back with the GitHub API: gh api repos/Naik1437/SupplySphere/rules/branches/main lists all five rule types as effective on main.
+  - Enforcement was NOT exercised by a rejected push or tag deletion: an attempt to test those was stopped by the session's safety classifier and was not retried. The evidence is the configuration read-back and the state of the pull request that carries this file.
+  - Repository collaborators: one (Naik1437). No second account exists, so no pull request can be approved by someone other than its author, and no reviewed change exists. Because the rules have no bypass, every further change to main now needs that second reviewer.

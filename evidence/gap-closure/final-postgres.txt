@@ -1,0 +1,1380 @@
+ Container supplysphere-assessment-final-api-run-0f232eff8aac Creating
+ Container supplysphere-assessment-final-api-run-0f232eff8aac Created
+
+> supplysphere@1.0.0 test:coverage
+> vitest run --coverage --configLoader runner --no-cache --no-color --reporter=verbose --coverage.reportsDirectory=/tmp/assessment-final-coverage test
+
+The `runner` config loader is deprecated and will be removed in Vite 9. Use `bundle` or `native` instead.
+
+ RUN  v4.1.12 /app
+      Coverage enabled with v8
+
+ ✓ test/unit/integrations.test.ts > supplier webhook signing > derives a distinct secret per supplier and per key version 38ms
+ ✓ test/unit/integrations.test.ts > supplier webhook signing > refuses to derive keys without a strong platform secret 5ms
+ ✓ test/unit/integrations.test.ts > supplier webhook signing > accepts only the exact signature over timestamp and raw body 2ms
+ ✓ test/unit/integrations.test.ts > service credentials > compares in constant time and requires long secrets 6ms
+ ✓ test/unit/integrations.test.ts > supplier exchange parsing > parses CSV and EDI segments to the same records 19ms
+ ✓ test/unit/integrations.test.ts > supplier exchange parsing > rejects wrong header with a validation error 3ms
+ ✓ test/unit/integrations.test.ts > supplier exchange parsing > rejects spreadsheet formula name with a validation error 3ms
+ ✓ test/unit/integrations.test.ts > supplier exchange parsing > rejects negative lead time with a validation error 2ms
+ ✓ test/unit/integrations.test.ts > supplier exchange parsing > rejects duplicate ids with a validation error 1ms
+ ✓ test/unit/integrations.test.ts > supplier exchange parsing > rejects bad segment with a validation error 0ms
+ ✓ test/unit/integrations.test.ts > supplier exchange parsing > rejects lowercase id with a validation error 1ms
+ ✓ test/unit/integrations.test.ts > provider calls > returns parsed JSON on success without retrying 55ms
+ ✓ test/unit/integrations.test.ts > provider calls > retries a transient 5xx once and then succeeds 9ms
+ ✓ test/unit/integrations.test.ts > provider calls > maps persistent 5xx to 502 after the bounded attempts 16ms
+ ✓ test/unit/integrations.test.ts > provider calls > does not retry client errors 1ms
+ ✓ test/unit/integrations.test.ts > provider calls > maps provider 404 to 404 INTEGRATION_NOT_FOUND without retry 1ms
+ ✓ test/unit/integrations.test.ts > provider calls > maps provider 401 to 502 INTEGRATION_AUTH_FAILED without retry 1ms
+ ✓ test/unit/integrations.test.ts > provider calls > maps provider 403 to 502 INTEGRATION_AUTH_FAILED without retry 2ms
+ ✓ test/unit/integrations.test.ts > provider calls > honours Retry-After on 429 and reports rate limiting when it persists 4ms
+ ✓ test/unit/integrations.test.ts > provider calls > reports a timeout distinctly from an unreachable provider 4ms
+ ✓ test/unit/integrations.test.ts > provider calls > really aborts a hung request at the timeout 53ms
+ ✓ test/unit/integrations.test.ts > provider calls > keeps the total wait inside the overall budget even when every attempt hangs 134ms
+ ✓ test/unit/integrations.test.ts > provider calls > still retries a fast failure inside the budget 3ms
+ ✓ test/unit/integrations.test.ts > provider calls > rejects unreadable and oversized bodies without leaking them 10ms
+ ✓ test/unit/integrations.test.ts > provider calls > cancels an oversized response before consuming the remaining stream 12ms
+ ✓ test/unit/integrations.test.ts > provider calls > never puts credentials or URLs in the error text 8ms
+ ✓ test/unit/integrations.test.ts > shipping sandbox adapter > refuses to call the provider without a test key 8ms
+ ✓ test/unit/integrations.test.ts > shipping sandbox adapter > validates the tracker id before any network call 1ms
+ ✓ test/unit/integrations.test.ts > shipping sandbox adapter > accepts only test-mode trackers and sends basic auth to the provider host 23ms
+ ✓ test/unit/integrations.test.ts > shipping sandbox adapter > only warehouse users may query the provider 1ms
+ ✓ test/unit/ops.test.ts > deployment scripts > ship the exact commit to the pinned host and check HTTPS health on success 82ms
+ ✓ test/unit/ops.test.ts > deployment scripts > refuses a missing deploy key before contacting any host 7ms
+ ✓ test/unit/ops.test.ts > deployment scripts > refuses a missing pinned host key before contacting any host 5ms
+ ✓ test/unit/ops.test.ts > deployment scripts > refuses a missing target environment before contacting any host 18ms
+ ✓ test/unit/ops.test.ts > deployment scripts > refuses an unknown environment before contacting any host 21ms
+ ✓ test/unit/ops.test.ts > deployment scripts > refuses a shell-injection target before contacting any host 5ms
+ ✓ test/unit/ops.test.ts > deployment scripts > refuses a short commit before contacting any host 13ms
+ ✓ test/unit/ops.test.ts > deployment scripts > refuses an uppercase or non-hex commit before contacting any host 7ms
+ ✓ test/unit/ops.test.ts > deployment scripts > refuses a plain HTTP health URL before contacting any host 9ms
+ ✓ test/unit/ops.test.ts > deployment scripts > refuses a health URL with a path before contacting any host 10ms
+ ✓ test/unit/ops.test.ts > deployment scripts > fails the release when the health check fails 32ms
+ ✓ test/unit/ops.test.ts > deployment scripts > the host script rejects arguments [] before touching Docker 12ms
+stdout | test/incidents.test.ts
+{"requestId":"a3905ecc-efe6-41a3-8d94-893a663cc12c","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":395}
+
+stdout | test/operations.test.ts
+{"requestId":"d68ee6c0-69d1-4eff-85bc-569f0dcf724f","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":367}
+
+stdout | test/hardening.test.ts
+{"requestId":"0ab38b79-6b77-4c60-ab44-52bdc92eabd5","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":403}
+
+stdout | test/workflow.test.ts
+{"requestId":"92101d8b-1fdc-4874-9904-bffbc8cf6186","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":490}
+
+stdout | test/incidents.test.ts
+{"requestId":"00d7045f-0fa4-4d79-bc28-7b081342ff45","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":55}
+
+ ✓ test/unit/ops.test.ts > deployment scripts > the host script rejects arguments ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"] before touching Docker 38ms
+ ✓ test/unit/ops.test.ts > deployment scripts > the host script rejects arguments ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","qa"] before touching Docker 15ms
+ ✓ test/unit/ops.test.ts > deployment scripts > the host script rejects arguments ["abc","staging"] before touching Docker 5ms
+ ✓ test/unit/ops.test.ts > deployment scripts > the host script rejects arguments ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","staging","extra"] before touching Docker 10ms
+ ✓ test/unit/ops.test.ts > deployment scripts > keeps staging and production apart on the host 21ms
+ ✓ test/unit/ops.test.ts > deployment scripts > runs a staged release under the writable environment directory and preserves the pointer on migration failure 117ms
+stdout | test/operations.test.ts
+{"requestId":"bb1ef82e-d88f-46f3-96e5-b345c4fed1b9","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":70}
+
+stdout | test/hardening.test.ts
+{"requestId":"5d574a53-6d00-48fe-977b-6f7d6ff38cbd","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":52}
+
+stdout | test/incidents.test.ts
+{"requestId":"7a7fdec4-c0f6-4f08-9fd7-ae1928394ff6","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":64}
+
+stdout | test/operations.test.ts
+{"requestId":"8bacd7b6-c145-4c92-89f6-94b1a1810baa","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":55}
+
+stdout | test/hardening.test.ts
+{"requestId":"1ff61632-e12d-4c45-a2d1-cfc80b78d808","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":54}
+
+ ✓ test/unit/ops.test.ts > deployment scripts > the forced SSH command runs only the release command with a full hash and a known environment 63ms
+ ✓ test/unit/ops.test.ts > deployment scripts > the bootstrap script rejects arguments [] before changing the host 5ms
+ ✓ test/unit/ops.test.ts > deployment scripts > the bootstrap script rejects arguments ["staging"] before changing the host 5ms
+ ✓ test/unit/ops.test.ts > deployment scripts > the bootstrap script rejects arguments ["qa","host.example.test","ssh-ed25519 AAAA"] before changing the host 4ms
+ ✓ test/unit/ops.test.ts > deployment scripts > the bootstrap script rejects arguments ["staging","10.0.0.1","ssh-ed25519 AAAA"] before changing the host 11ms
+ ✓ test/unit/ops.test.ts > deployment scripts > the bootstrap script rejects arguments ["staging","host.example.test","ssh-rsa AAAA"] before changing the host 13ms
+ ✓ test/unit/ops.test.ts > deployment scripts > the bootstrap script rejects arguments ["staging","host.example.test","ssh-ed25519 AAAA\nssh-ed25519 BBBB"] before changing the host 12ms
+stdout | test/operations.test.ts
+{"requestId":"82952b19-e007-4ad1-82a3-3b2a66c157a6","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":67}
+
+stdout | test/workflow.test.ts
+{"requestId":"81b97aa7-61a5-491f-a241-b6a9ee490928","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":127}
+
+stdout | test/incidents.test.ts
+{"requestId":"975a8a0a-b9b5-4027-9442-9589b30567c3","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":85}
+
+stdout | test/hardening.test.ts
+{"requestId":"60e2459c-5325-4a36-b8ff-cf6670e83dbd","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":73}
+
+stdout | test/operations.test.ts
+{"requestId":"d781b068-61f4-4519-8178-bb170cc1a0a9","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":65}
+
+stdout | test/incidents.test.ts
+{"requestId":"66a5af06-5c53-4d7c-80c2-93938a3e1a3a","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":51}
+
+stdout | test/workflow.test.ts
+{"requestId":"992bca1c-9e01-4a50-b5db-17e579952952","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":60}
+
+ ✓ test/unit/ops.test.ts > deployment scripts > the bootstrap script restricts the deploy key, generates secrets on the host and never seeds demo accounts 1ms
+ ✓ test/unit/ops.test.ts > deployment scripts > the off-box backup encrypts before upload and refuses a loose settings file 0ms
+ ✓ test/unit/ops.test.ts > deployment scripts > all operational shell scripts parse 83ms
+stdout | test/hardening.test.ts
+{"requestId":"cfed9084-9409-4494-981d-2053281cf7ef","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":58}
+
+stdout | test/operations.test.ts
+{"requestId":"1e85bf63-30da-4399-a2ef-3cf806d86351","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":50}
+
+stdout | test/workflow.test.ts
+{"requestId":"929132fe-fa43-4864-a155-57d9a4169439","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":53}
+
+stdout | test/operations.test.ts
+{"requestId":"83064e0e-092f-461d-8cec-8240565042bb","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":64}
+
+stdout | test/workflow.test.ts
+{"requestId":"fe035ac3-72ca-4bbc-8e51-f768a2a1708a","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":56}
+
+stdout | test/hardening.test.ts > login protection > locks an account after repeated failures from one address, even for the right password
+{"requestId":"71b5736f-cc44-45ad-8c5f-d5fb3b4a7c9e","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":70}
+
+stdout | test/workflow.test.ts
+{"requestId":"852bbc47-d7cf-4769-9d52-2a617600e770","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":50}
+
+stdout | test/hardening.test.ts > login protection > locks an account after repeated failures from one address, even for the right password
+{"requestId":"ef2dfb28-77f0-441f-ba20-64512b624867","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":51}
+
+stdout | test/operations.test.ts
+{"requestId":"6accb5eb-9394-4c32-b34d-98c725dc5bb9","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":95}
+
+stdout | test/hardening.test.ts > login protection > locks an account after repeated failures from one address, even for the right password
+{"requestId":"0cfa4472-e41d-462d-a7e4-7f85ca31bf30","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":47}
+
+stdout | test/operations.test.ts
+{"requestId":"27f5c12c-db33-4827-aa6e-be6cd814c703","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":57}
+
+stdout | test/hardening.test.ts > login protection > locks an account after repeated failures from one address, even for the right password
+{"requestId":"644e8aa8-0f54-473e-9e20-c1ba0fb3f208","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":52}
+
+stdout | test/incidents.test.ts
+{"requestId":"b7fef817-849b-4bf4-a5af-72865fa8574c","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":123}
+
+stdout | test/incidents.test.ts
+{"requestId":"d8a8d32b-12e6-46b8-90f1-e0baab3545dc","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":33}
+
+stdout | test/hardening.test.ts > login protection > locks an account after repeated failures from one address, even for the right password
+{"requestId":"d16c8978-39b5-4efe-883f-b3f1fe455186","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":57}
+
+stdout | test/hardening.test.ts > login protection > locks an account after repeated failures from one address, even for the right password
+{"requestId":"57ac380c-b7c7-4c86-a987-f2344aa64ffb","method":"POST","route":"/api/v1/auth/login","status":429,"elapsedMs":1}
+
+stdout | test/incidents.test.ts
+{"requestId":"0a007868-c100-40c2-a427-b4437e7bf368","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":37}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > procures and receives raw material
+{"requestId":"9d45a371-b3ad-49e4-b239-b003f16ac98d","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":80}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"f2cf9bd6-e080-4f79-ac0d-0ad7ef979348","method":"GET","route":"/api/v1/purchase-orders","status":401,"elapsedMs":3}
+
+stdout | test/hardening.test.ts > login protection > does not let one address lock the same account for everyone else
+{"requestId":"fcaf8ec7-057a-441b-85e2-17134a7900ed","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":63}
+
+stdout | test/incidents.test.ts
+{"requestId":"34f23a82-dd75-4691-8268-a5c5fe9faa3d","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":66}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > procures and receives raw material
+{"requestId":"15b28f6a-3629-45c7-b99d-b82c75b76b5b","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":34}
+
+stdout | test/incidents.test.ts
+{"requestId":"8b89ed40-6d6f-4b7e-964e-7bd28b73d26f","method":"POST","route":"/api/v1/boms","status":200,"elapsedMs":27}
+
+stdout | test/hardening.test.ts > login protection > does not let one address lock the same account for everyone else
+{"requestId":"5d057394-097b-4480-b0bc-4873445ba5d8","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":51}
+
+ ✓ test/hardening.test.ts > login protection > locks an account after repeated failures from one address, even for the right password 325ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"7ff7ce15-370d-4b85-a752-d91ffc8b645c","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":82}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > procures and receives raw material
+{"requestId":"c6bb2ce5-b786-4198-887e-20f739c8f809","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":80}
+
+stdout | test/incidents.test.ts > stock mismatch: reject a balance-only write and reconcile a valid adjustment
+{"requestId":"a120d3bf-1444-4f24-a596-29687c0371ba","method":"POST","route":"/api/v1/inventory/adjustments","status":200,"elapsedMs":46}
+
+stdout | test/hardening.test.ts > login protection > does not let one address lock the same account for everyone else
+{"requestId":"5fa22366-8654-4061-98bb-1be367056cfc","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":61}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"304a8721-1761-4b8f-8f51-c6d4a7fe344f","method":"GET","route":"/api/v1/inventory","status":200,"elapsedMs":60}
+
+stdout | test/incidents.test.ts > stock mismatch: reject a balance-only write and reconcile a valid adjustment
+{"requestId":"0876763c-7ec9-49be-bb4d-8d5c17eec42d","method":"POST","route":"/api/v1/inventory/adjustments","status":200,"elapsedMs":45}
+
+stdout | test/hardening.test.ts > login protection > does not let one address lock the same account for everyone else
+{"requestId":"6aae21c4-d092-4ff0-ad6f-861e3049c17c","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":51}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > procures and receives raw material
+{"requestId":"ae7538db-5807-424a-aa77-b8c11a66ca69","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":68}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"22b18d8c-ed87-4e0c-a047-c72eea7dda61","method":"GET","route":"/api/v1/integrations/scan","status":200,"elapsedMs":21}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > procures and receives raw material 294ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"512a2e43-862f-466b-bef7-2ec11f6743e6","method":"GET","route":"/api/v1/integrations/scan","status":404,"elapsedMs":22}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > creates a BOM and plans a shortfall with a dated, late suggested order
+{"requestId":"961133cf-4376-41d2-abf4-b27a1a7030e2","method":"POST","route":"/api/v1/boms","status":200,"elapsedMs":47}
+
+stdout | test/incidents.test.ts > stock mismatch: reject a balance-only write and reconcile a valid adjustment
+{"requestId":"410348cc-6272-4b6d-a240-5c59cc543cbb","method":"GET","route":"/api/v1/inventory/reconciliation","status":200,"elapsedMs":57}
+
+stdout | test/incidents.test.ts > stock mismatch: reject a balance-only write and reconcile a valid adjustment
+Runtime balance-only change rejected. Adjustments posted to the ledger and the lot reconciled.
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"75a9217d-747b-45d0-961f-0b7b7fc39c29","method":"GET","route":"/api/v1/inventory","status":200,"elapsedMs":55}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"d6665f30-dbc2-4dda-9825-a68dd03ece94","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":61}
+
+stdout | test/hardening.test.ts > login protection > does not let one address lock the same account for everyone else
+{"requestId":"c4afb8e5-7380-429b-8166-962ac5004df6","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":146}
+
+stdout | test/hardening.test.ts > login protection > does not let one address lock the same account for everyone else
+{"requestId":"a57f9629-9718-4536-a67c-a02e38993b9d","method":"POST","route":"/api/v1/auth/login","status":429,"elapsedMs":1}
+
+ ✓ test/ui.test.tsx > provides semantic table headers and a keyboard reachable scroll region 183ms
+ ✓ test/ui.test.tsx > renders errors, empty records, and a hold status with text 26ms
+ ✓ test/incidents.test.ts > stock mismatch: reject a balance-only write and reconcile a valid adjustment 199ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"87c2aab4-de87-47c9-aec8-8cd886bedb5c","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":32}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"634696bf-dd20-456b-923d-27afe08340b6","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":409,"elapsedMs":63}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"454e61f7-06c8-461f-be4f-94e7ceaa6ee6","method":"POST","route":"/api/v1/suppliers","status":403,"elapsedMs":41}
+
+stdout | test/hardening.test.ts > login protection > does not let one address lock the same account for everyone else
+{"requestId":"74877d42-0239-4344-95b7-fe122c5a80c9","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":98}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope
+{"requestId":"1e948144-8b16-4de5-a4b6-c5fc99d4f326","method":"POST","route":"/api/v1/purchase-orders","status":404,"elapsedMs":35}
+
+ ✓ test/operations.test.ts > Project 15 PostgreSQL acceptance > validates authentication and all six roles, with plant, warehouse and department scope 465ms
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"a2035517-d4f8-48ba-b430-65b77cffc279","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":69}
+
+ ✓ test/ui.test.tsx > data states > announces loading, shows an error with a working retry, then shows content 126ms
+ ✓ test/ui.test.tsx > data states > disables paging at the ends and uses accessible button names 53ms
+stdout | test/hardening.test.ts > login protection > does not let one address lock the same account for everyone else
+{"requestId":"b022eda2-f258-446c-b2c5-17438bffd5a7","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":77}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"b35df98e-cb23-4df9-bda7-1f4640298a9a","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":51}
+
+ ✓ test/unit/governance.test.ts > migration discipline > accepts ordered, uniquely numbered migrations and the repository itself 54ms
+ ✓ test/unit/governance.test.ts > migration discipline > rejects a badly named directory 1ms
+ ✓ test/unit/governance.test.ts > migration discipline > rejects a duplicate sequence number 12ms
+ ✓ test/unit/governance.test.ts > migration discipline > rejects an empty migration 1ms
+ ✓ test/unit/governance.test.ts > migration discipline > rejects an unreviewed destructive statement 1ms
+ ✓ test/unit/governance.test.ts > migration discipline > allows a destructive change that carries a review marker 1ms
+ ✓ test/unit/governance.test.ts > migration discipline > rejects a lock file for another database 2ms
+ ✓ test/unit/governance.test.ts > migration discipline > rejects edits to merged migrations but allows new ones 4ms
+ ✓ test/unit/governance.test.ts > code ownership and branch rules > maps every domain-critical path to an owner and points only at paths that exist 5ms
+ ✓ test/unit/governance.test.ts > code ownership and branch rules > the branch ruleset blocks force pushes and deletion and requires independent, code-owner review 10ms
+stdout | test/hardening.test.ts > login protection > resets the failure count after a successful sign-in
+{"requestId":"c48dfcd3-8c12-447c-a32f-70ec32ec6c7d","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":46}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > creates a BOM and plans a shortfall with a dated, late suggested order
+{"requestId":"efc9c63d-7325-4321-a9ae-d0fd6595f090","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":317}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"9c558996-8fa0-4d19-92fb-20128b0dec64","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":131}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"05098a0c-8f85-45b0-b5a4-a5971cf3ac0d","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":70}
+
+stdout | test/hardening.test.ts > login protection > resets the failure count after a successful sign-in
+{"requestId":"3eef5c69-c407-440e-86ee-54b75fc157b4","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":54}
+
+ ✓ test/hardening.test.ts > login protection > does not let one address lock the same account for everyone else 577ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"953c74e5-2f40-4182-9031-0ee21816b934","method":"POST","route":"/api/v1/auth/refresh","status":200,"elapsedMs":22}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > creates a BOM and plans a shortfall with a dated, late suggested order
+{"requestId":"191de3ce-eb24-46bf-897b-f2b38a35c673","method":"POST","route":"/api/v1/planning","status":422,"elapsedMs":21}
+
+ ✓ test/unit/governance.test.ts > code ownership and branch rules > required status checks are exactly the CI job names, so the ruleset cannot drift from the workflow 81ms
+ ✓ test/unit/governance.test.ts > code ownership and branch rules > release tags are immutable 1ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"31930289-4412-44e5-b909-893506ac239b","method":"POST","route":"/api/v1/auth/refresh","status":401,"elapsedMs":12}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"3cf04b69-0b48-4412-bec7-0a7f14549789","method":"GET","route":"/api/v1/catalog","status":401,"elapsedMs":4}
+
+ ✓ test/ui.test.tsx > action forms > shows a visible validation error and does not call the API 108ms
+ ✓ test/workflow.test.ts > typed contracts across the production chain > creates a BOM and plans a shortfall with a dated, late suggested order 478ms
+stdout | test/hardening.test.ts > login protection > resets the failure count after a successful sign-in
+{"requestId":"5f1cc128-3658-4f2f-95fb-1dfed86225e2","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":50}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"8e997059-1748-4eab-9fb9-85aeba179b68","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":91}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"710a8c2c-ea72-48b5-81b2-49ebb0182d87","method":"POST","route":"/api/v1/auth/logout","status":200,"elapsedMs":10}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"0e2a8d9a-c3d4-4bef-9cf1-14ee6a8358bf","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":159}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout
+{"requestId":"6847520b-9d0a-4400-be49-bbf9ee479522","method":"POST","route":"/api/v1/auth/refresh","status":401,"elapsedMs":15}
+
+ ✓ test/operations.test.ts > Project 15 PostgreSQL acceptance > rotates refresh and revokes the family on replay, and revokes on logout 335ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > aggregates 201 inbound lines by due day and uses a lead-time fallback without open orders
+{"requestId":"73e3721a-8af7-43e1-b2c3-345808a844e9","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":91}
+
+stdout | test/hardening.test.ts > login protection > resets the failure count after a successful sign-in
+{"requestId":"ca323189-0dee-4ef5-a311-90b0ec89e948","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":129}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"74acdb42-e81e-479b-ba85-c05eca7017d0","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":36}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"d28f2684-70c8-4a72-ad68-33413287fc77","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":57}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"02262040-6a62-4d8a-8d3b-0784673d7d77","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":403,"elapsedMs":17}
+
+stdout | test/hardening.test.ts > login protection > resets the failure count after a successful sign-in
+{"requestId":"d4207e58-c467-4d28-9215-8079ecbbc35c","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":60}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"38617d90-11ec-4768-bf70-79917d98ec95","method":"POST","route":"/api/v1/work-orders/:id/release","status":200,"elapsedMs":44}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"df0444d4-99b8-48ec-bf7a-be958f9a7f55","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":33}
+
+stdout | test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt
+{"requestId":"6dfa7048-41cf-495a-b726-24bc275e304a","method":"POST","route":"/api/v1/work-orders/:id/cancel","status":200,"elapsedMs":35}
+
+ ✓ test/incidents.test.ts > failed work order: inspect rolled-back shortage and recover after material receipt 685ms
+stdout | test/hardening.test.ts > login protection > resets the failure count after a successful sign-in
+{"requestId":"a0351c0e-d263-4388-80b2-8ae89aa8f27d","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":59}
+
+stdout | test/incidents.test.ts > incorrect BOM: reject a unit mismatch and preserve the previous revision
+{"requestId":"358786be-a7c3-4ffb-a65e-b8984dc67d66","method":"POST","route":"/api/v1/boms","status":422,"elapsedMs":14}
+
+stdout | test/incidents.test.ts > incorrect BOM: reject a unit mismatch and preserve the previous revision
+{"requestId":"a8b93e86-d127-4039-80b3-b91fc94d568d","method":"POST","route":"/api/v1/boms","status":200,"elapsedMs":18}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"63405529-1a1d-460d-acbd-fa497a55b194","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":409,"elapsedMs":89}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > aggregates 201 inbound lines by due day and uses a lead-time fallback without open orders
+{"requestId":"679562a2-ed4a-4508-a310-f01594fa7d4e","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":84}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > aggregates 201 inbound lines by due day and uses a lead-time fallback without open orders 315ms
+ ✓ test/ui.test.tsx > action forms > sends the payload with an idempotency key and reuses the key when the same payload is retried 316ms
+ ✓ test/ui.test.tsx > action forms > renders one number field per component for material issue 57ms
+stdout | test/hardening.test.ts > login protection > resets the failure count after a successful sign-in
+{"requestId":"2603eea8-1245-46ab-a7a7-1bf53ab961e4","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":53}
+
+ ✓ test/ui.workspaces.test.tsx > sign-in > validates before calling the API and shows server lockouts 780ms
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"ee4132d6-afbb-4163-b8dc-0031151f655e","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":26}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"58fb9bf9-e7d3-4c29-9af7-678426b713a7","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":404,"elapsedMs":33}
+
+ ✓ test/incidents.test.ts > incorrect BOM: reject a unit mismatch and preserve the previous revision 53ms
+stdout | test/hardening.test.ts > login protection > keys on the forwarded client address, not the proxy
+{"requestId":"46fb3848-9854-4aa4-b430-d8bf8865f243","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":64}
+
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"ad35ae90-a60a-4206-b6de-92de1fd1d28c","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":65}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"35d30173-24a3-49f6-8361-c0f788ca386b","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":59}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"d9c677ec-e2e5-4267-b2b5-3b3a36c78bff","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":404,"elapsedMs":15}
+
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"f6a79903-a379-4ed1-b1b3-bc53360b241c","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":33}
+
+stdout | test/hardening.test.ts > login protection > keys on the forwarded client address, not the proxy
+{"requestId":"0f9be318-1af5-41a5-b515-ff3abbd85d57","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":54}
+
+ ✓ test/hardening.test.ts > login protection > resets the failure count after a successful sign-in 489ms
+ ✓ test/ui.test.tsx > planning result > lists suggested orders with late timing, trend and assumptions 108ms
+ ✓ test/ui.test.tsx > planning result > says when nothing needs to be bought 42ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"a3380ff8-002a-4657-9eb7-7a6a92e91ed5","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":15}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"8617db90-8653-4485-a48a-e91ad38a943b","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":27}
+
+stdout | test/hardening.test.ts > login protection > keys on the forwarded client address, not the proxy
+{"requestId":"aea30cbc-54df-44b2-a8a3-54dd117252d2","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":74}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"8d2e5bd7-cea7-46ca-9d3a-59f23665633c","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":31}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination
+{"requestId":"4170e31f-e923-46fd-a9f0-38ac35bb8862","method":"GET","route":"/api/v1/purchase-orders","status":422,"elapsedMs":6}
+
+ ✓ test/operations.test.ts > Project 15 PostgreSQL acceptance > creates, approves and acknowledges a scoped purchase order with limits and pagination 440ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > pages through more than 100 scoped supplier and item choices and rejects a past due date
+{"requestId":"b5574111-5c35-47d9-9a3d-b57ccfe9a599","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":128}
+
+stdout | test/hardening.test.ts > login protection > keys on the forwarded client address, not the proxy
+{"requestId":"628ecd24-a85a-4f49-a32a-3a7da806eb4a","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":90}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > replays concurrent receipt once with one lot, ledger and queue event
+{"requestId":"49d881e5-8fe3-45f8-83d4-f2234a0ea0f1","method":"POST","route":"/api/v1/receipts","status":409,"elapsedMs":56}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > pages through more than 100 scoped supplier and item choices and rejects a past due date
+{"requestId":"df657083-75e0-4b5f-b1d7-fae62a6285ac","method":"GET","route":"/api/v1/suppliers","status":200,"elapsedMs":33}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > pages through more than 100 scoped supplier and item choices and rejects a past due date
+{"requestId":"5a45b018-cd74-4e53-ad04-4765d38795b7","method":"GET","route":"/api/v1/suppliers","status":200,"elapsedMs":12}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > replays concurrent receipt once with one lot, ledger and queue event
+{"requestId":"3702efb0-8cca-465a-abb7-f6699baeca5d","method":"POST","route":"/api/v1/receipts","status":404,"elapsedMs":57}
+
+stdout | test/hardening.test.ts > login protection > keys on the forwarded client address, not the proxy
+{"requestId":"1c709952-7d19-4c7b-9cdc-746fe3612785","method":"POST","route":"/api/v1/auth/login","status":401,"elapsedMs":63}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > pages through more than 100 scoped supplier and item choices and rejects a past due date
+{"requestId":"ece2fd64-9b53-477c-af7e-cc129b37f9ff","method":"GET","route":"/api/v1/items","status":200,"elapsedMs":22}
+
+stdout | test/hardening.test.ts > login protection > keys on the forwarded client address, not the proxy
+{"requestId":"8d1b4042-4ef1-4b21-b620-aa866e9ec22d","method":"POST","route":"/api/v1/auth/login","status":429,"elapsedMs":2}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > pages through more than 100 scoped supplier and item choices and rejects a past due date
+{"requestId":"0613dc44-91c5-4805-b0ff-bd0f62584066","method":"GET","route":"/api/v1/items","status":200,"elapsedMs":12}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > pages through more than 100 scoped supplier and item choices and rejects a past due date
+{"requestId":"7fbff369-5cd0-48ed-8e90-bd9e5f430c60","method":"GET","route":"/api/v1/items","status":403,"elapsedMs":14}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > pages through more than 100 scoped supplier and item choices and rejects a past due date
+{"requestId":"e5b996c8-32b5-497b-aea1-d4afd363cc9f","method":"POST","route":"/api/v1/purchase-orders","status":422,"elapsedMs":16}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > pages through more than 100 scoped supplier and item choices and rejects a past due date 458ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > replays concurrent receipt once with one lot, ledger and queue event
+{"requestId":"7670a556-47bd-4c36-81f4-7b084303fa19","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":84}
+
+ ✓ test/ui.test.tsx > executive dashboard > shows metrics, downtime reasons and a truncation warning, and applies the reporting window 295ms
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"70691567-0a98-4208-b8c3-7d2ed04a480b","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":348}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > issues less than reserved and returns the difference to free stock with a variance audit
+{"requestId":"d35ff131-ee8b-4277-84a3-a7dbfb64d1f8","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":33}
+
+stdout | test/hardening.test.ts > login protection > keys on the forwarded client address, not the proxy
+{"requestId":"89ef8a32-9cb2-43f9-adfd-28ce61f97998","method":"POST","route":"/api/v1/auth/login","status":200,"elapsedMs":93}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > replays concurrent receipt once with one lot, ledger and queue event
+{"requestId":"0b89d012-bc08-4af3-b041-ceb75f2758ea","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":126}
+
+stdout | test/hardening.test.ts > request rate limits > limits each client address across the API and says when to retry
+{"requestId":"c0f0fcc3-4f09-4fd5-ab41-6079d4d98c5b","method":"GET","route":"/api/v1/health","status":200,"elapsedMs":4}
+
+stdout | test/hardening.test.ts > request rate limits > limits each client address across the API and says when to retry
+{"requestId":"1d2e8852-5870-4526-b291-e79535d455e1","method":"GET","route":"/api/v1/health","status":200,"elapsedMs":1}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > replays concurrent receipt once with one lot, ledger and queue event
+{"requestId":"434e5ac7-febb-4719-998c-f7845f38bc9f","method":"POST","route":"/api/v1/receipts","status":409,"elapsedMs":8}
+
+stdout | test/hardening.test.ts > request rate limits > limits each client address across the API and says when to retry
+{"requestId":"39c11308-3199-457b-bbcb-8bd765b9bfa0","method":"GET","route":"/api/v1/health","status":200,"elapsedMs":12}
+
+ ✓ test/operations.test.ts > Project 15 PostgreSQL acceptance > replays concurrent receipt once with one lot, ledger and queue event 298ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > issues less than reserved and returns the difference to free stock with a variance audit
+{"requestId":"ade1f5d4-7336-4199-8471-fe9db4da7cd2","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":48}
+
+stdout | test/hardening.test.ts > request rate limits > limits each client address across the API and says when to retry
+{"requestId":"18dc5f77-a193-489c-aecc-e1a10a6cff4d","method":"GET","route":"unmatched","status":429,"elapsedMs":2}
+
+stdout | test/hardening.test.ts > request rate limits > limits each client address across the API and says when to retry
+{"requestId":"d393757d-ab8c-4762-be6b-2ea7ceab3890","method":"GET","route":"/api/v1/health","status":200,"elapsedMs":1}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock
+{"requestId":"21f3521b-9067-42df-bf53-04e37e83da7d","method":"POST","route":"/api/v1/boms","status":422,"elapsedMs":34}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > issues less than reserved and returns the difference to free stock with a variance audit
+{"requestId":"16eeb279-bd29-4581-9e56-0c0a40674b22","method":"POST","route":"/api/v1/work-orders/:id/release","status":200,"elapsedMs":29}
+
+ ✓ test/ui.workspaces.test.tsx > sign-in > opens only the workspaces for the role and signs out 467ms
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"31bf34a1-0bc6-46a4-97fb-fbaa3c505409","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":71}
+
+ ✓ test/hardening.test.ts > login protection > keys on the forwarded client address, not the proxy 495ms
+ ✓ test/hardening.test.ts > request rate limits > limits each client address across the API and says when to retry 65ms
+ ✓ test/ui.test.tsx > executive dashboard > shows an empty state when there is no itemised downtime 157ms
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"5b8ae560-8d4e-4c89-ae64-9c77ddae60ef","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":11}
+
+stdout | test/hardening.test.ts > request rate limits > limits business mutations per signed-in user
+{"requestId":"bd3388cb-e1ec-4717-9959-cc4e8c7c50bc","method":"POST","route":"/api/v1/suppliers","status":403,"elapsedMs":42}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock
+{"requestId":"774d7d6a-bfdc-4109-9692-c19c1fcc0d1a","method":"POST","route":"/api/v1/boms","status":200,"elapsedMs":38}
+
+stdout | test/hardening.test.ts > request rate limits > limits business mutations per signed-in user
+{"requestId":"11b882fb-dabe-4db6-ae0c-c6ff7d733ddd","method":"POST","route":"/api/v1/suppliers","status":403,"elapsedMs":20}
+
+stdout | test/hardening.test.ts > request rate limits > limits business mutations per signed-in user
+{"requestId":"2d3c6631-423c-4c90-afb5-b430610d6bdd","method":"POST","route":"/api/v1/suppliers","status":429,"elapsedMs":4}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > issues less than reserved and returns the difference to free stock with a variance audit
+{"requestId":"e917bd26-d88b-4aea-8a03-7121bb07e3cf","method":"POST","route":"/api/v1/work-orders/:id/consume","status":200,"elapsedMs":49}
+
+ ✓ test/unit/ci.test.ts > verification workflow > runs on pull requests and on main with read-only permissions and one run per ref 5ms
+ ✓ test/unit/ci.test.ts > verification workflow > covers tests, schema checks, security scans and Docker builds 1ms
+ ✓ test/unit/ci.test.ts > verification workflow > validates the staging and production Compose overlays, not only the local one 0ms
+ ✓ test/unit/ci.test.ts > verification workflow > only references scripts that exist in the repository 1ms
+ ✓ test/unit/ci.test.ts > verification workflow > pins actions to a version and never echoes secrets 2ms
+ ✓ test/unit/ci.test.ts > verification workflow > scans for vulnerabilities and fails the build on them 2ms
+ ✓ test/unit/ci.test.ts > release workflow > only promotes an existing semantic-version tag whose commit already passed verification on main 1ms
+ ✓ test/unit/ci.test.ts > release workflow > deploys to staging first and then production, each behind a named environment and the same verified commit 1ms
+ ✓ test/unit/ci.test.ts > release workflow > serializes releases and grants only read permissions 0ms
+ ✓ test/unit/ci.test.ts > static analysis and dependency updates > runs CodeQL for both languages on pull requests, main and a schedule 3ms
+ ✓ test/unit/ci.test.ts > static analysis and dependency updates > updates npm, pip, Docker and GitHub Actions dependencies 2ms
+stdout | test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date
+{"requestId":"1142ceb1-f901-41e9-977d-c956666529ca","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":39}
+
+ ✓ test/incidents.test.ts > supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date 658ms
+stdout | test/hardening.test.ts > request rate limits > limits business mutations per signed-in user
+{"requestId":"07273b74-3239-4a73-bd59-d906f62a83e6","method":"POST","route":"/api/v1/suppliers","status":403,"elapsedMs":9}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock
+{"requestId":"71f923f8-efdb-4a62-b92f-38fa2e3737a1","method":"POST","route":"/api/v1/boms","status":409,"elapsedMs":41}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > issues less than reserved and returns the difference to free stock with a variance audit
+{"requestId":"e1e3f7df-731a-414e-afdf-266abc220ee6","method":"GET","route":"/api/v1/inventory/reconciliation","status":200,"elapsedMs":8}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > issues less than reserved and returns the difference to free stock with a variance audit
+{"requestId":"f41eb86a-5c68-4858-bd42-f321b221c05c","method":"GET","route":"/api/v1/inventory/reconciliation","status":200,"elapsedMs":7}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > issues less than reserved and returns the difference to free stock with a variance audit 219ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects over-issue, unknown components and duplicate lines without touching stock
+{"requestId":"7190b3a1-503f-4df4-b2ec-22fa4684a44f","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":19}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"7a07e41b-a464-4e32-9642-dfc8286894ef","method":"POST","route":"/api/v1/purchase-orders","status":200,"elapsedMs":51}
+
+ ✓ test/ui.test.tsx > executive dashboard > surfaces an analytics failure with the request id and a retry 144ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects over-issue, unknown components and duplicate lines without touching stock
+{"requestId":"151c3ed3-c6c3-46ad-b161-2ef550050263","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":29}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"0a5fabb7-3d27-47de-bdc8-533fa5459597","method":"POST","route":"/api/v1/purchase-orders/:id/approve","status":200,"elapsedMs":31}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects over-issue, unknown components and duplicate lines without touching stock
+{"requestId":"b69bcf6a-9d42-414f-9109-9774fcdebc01","method":"POST","route":"/api/v1/work-orders/:id/release","status":200,"elapsedMs":22}
+
+ ✓ test/hardening.test.ts > request rate limits > limits business mutations per signed-in user 93ms
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"14597e36-f2e1-46ff-b933-d6d770309b6e","method":"POST","route":"/api/v1/purchase-orders/:id/acknowledge","status":200,"elapsedMs":25}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects over-issue, unknown components and duplicate lines without touching stock
+{"requestId":"df1f7d64-7744-435a-8d4b-0e7b38d205dd","method":"POST","route":"/api/v1/work-orders/:id/consume","status":422,"elapsedMs":13}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock
+{"requestId":"7183d605-e451-41b8-80f8-383339cc9e31","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":119}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects over-issue, unknown components and duplicate lines without touching stock
+{"requestId":"f44049a2-ec86-4c58-bbe9-9531b3de226a","method":"POST","route":"/api/v1/work-orders/:id/consume","status":422,"elapsedMs":15}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock
+{"requestId":"f9c6a0b5-3307-4c5b-aef7-7a121cae1468","method":"POST","route":"/api/v1/planning","status":422,"elapsedMs":8}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects over-issue, unknown components and duplicate lines without touching stock
+{"requestId":"1f2e078f-9cfa-4dee-b1a1-76197e759c01","method":"POST","route":"/api/v1/work-orders/:id/consume","status":422,"elapsedMs":4}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock
+{"requestId":"35827409-bafd-4a8c-b64f-cab3cbff75bb","method":"POST","route":"/api/v1/planning","status":403,"elapsedMs":3}
+
+ ✓ test/operations.test.ts > Project 15 PostgreSQL acceptance > converts BOM units, rejects invalid revisions, and calculates scoped MRP against actual stock 269ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects over-issue, unknown components and duplicate lines without touching stock
+{"requestId":"9d247dd3-5a59-496e-94a1-0d8969388b2d","method":"POST","route":"/api/v1/work-orders/:id/consume","status":422,"elapsedMs":4}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects over-issue, unknown components and duplicate lines without touching stock
+{"requestId":"80ce260d-b3d3-4104-8a87-9d6168b0077a","method":"POST","route":"/api/v1/work-orders/:id/consume","status":422,"elapsedMs":4}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"e6c8f592-3a5f-4a1e-8dee-5652160fa250","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":50}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects over-issue, unknown components and duplicate lines without touching stock
+{"requestId":"91bfa88a-e4b4-443c-9a80-3c9064da765b","method":"POST","route":"/api/v1/work-orders/:id/consume","status":403,"elapsedMs":7}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"38fb18fa-67de-428d-b447-3c9afe0fb299","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":9}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger
+{"requestId":"fe16d5a9-43e1-4f80-9014-69ad62771e04","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":31}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger
+{"requestId":"04526153-1eed-4f90-be56-01746adc4b7d","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":36}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"bb3b758e-d243-4b76-83b6-805a3b9057de","method":"POST","route":"/api/v1/receipts","status":409,"elapsedMs":16}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects over-issue, unknown components and duplicate lines without touching stock
+{"requestId":"dfec9de3-c3f2-4879-9379-3db82c8ae190","method":"POST","route":"/api/v1/work-orders/:id/consume","status":200,"elapsedMs":24}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > rejects over-issue, unknown components and duplicate lines without touching stock 184ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger
+{"requestId":"a55ef990-7c2a-4cdc-9e0a-f62c60498730","method":"POST","route":"/api/v1/work-orders/:id/release","status":409,"elapsedMs":19}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > issuing zero returns the whole reservation, and cancel releases a reservation
+{"requestId":"077c7976-9ce0-43cf-a957-a4ca13598e50","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":19}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"b54048ee-84d7-4e00-bcab-e46c39776e6d","method":"POST","route":"/api/v1/receipts","status":200,"elapsedMs":22}
+
+stdout | test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals
+{"requestId":"9778e12a-47ce-42b9-9c57-817acfe840fc","method":"POST","route":"/api/v1/receipts","status":409,"elapsedMs":21}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > issuing zero returns the whole reservation, and cancel releases a reservation
+{"requestId":"5bd3ae69-b40f-4062-920b-6a1ed7590ae2","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":29}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger
+{"requestId":"c099c8a8-9b08-4666-bb83-29bf5aa6ed8f","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":40}
+
+ ✓ test/incidents.test.ts > duplicate receipt: reject changed replay and preserve current lot and receipt totals 266ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger
+{"requestId":"f5aaa275-8ba2-4e05-a9bf-652ca836f04d","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":409,"elapsedMs":44}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > issuing zero returns the whole reservation, and cancel releases a reservation
+{"requestId":"43dc8991-96ad-4f27-895b-34f9c4d34752","method":"POST","route":"/api/v1/work-orders/:id/release","status":200,"elapsedMs":27}
+
+stdout | test/incidents.test.ts > worker exhausts retries for an invalid draft release and recovers after correction
+{"requestId":"68d06d57-1349-4a9c-9e6a-ef2ab2621236","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":24}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger
+{"requestId":"a30f6a46-ad0b-4a61-ae64-c570aec720df","method":"GET","route":"/api/v1/inventory/reconciliation","status":200,"elapsedMs":8}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > issuing zero returns the whole reservation, and cancel releases a reservation
+{"requestId":"41703de0-d4df-4b94-8417-f996a643a88d","method":"POST","route":"/api/v1/work-orders/:id/consume","status":200,"elapsedMs":26}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation
+{"requestId":"a5473355-4e53-42be-9d3a-d05e07e11942","method":"POST","route":"/api/v1/boms","status":200,"elapsedMs":27}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > issuing zero returns the whole reservation, and cancel releases a reservation
+{"requestId":"d2e3afdc-afb0-47b1-8035-c6afee0fcecd","method":"POST","route":"/api/v1/work-orders/:id/output","status":409,"elapsedMs":23}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation
+{"requestId":"75f09988-9bcc-4e52-b6b5-2c6eefea3e71","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":53}
+
+ ✓ test/operations.test.ts > Project 15 PostgreSQL acceptance > reserves all-or-none under simultaneous competing orders and reconciles the immutable ledger 144ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > issuing zero returns the whole reservation, and cancel releases a reservation
+{"requestId":"0e6ff1b5-d4ad-46fd-9f02-41c5ed6651c2","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":51}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation
+{"requestId":"c41255d8-8597-43c2-a186-c9db943099be","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":409,"elapsedMs":54}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > issuing zero returns the whole reservation, and cancel releases a reservation
+{"requestId":"99d41356-52dd-4ded-b955-4bbef26e5612","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":57}
+
+ ✓ test/ui.workspaces.test.tsx > warehouse > receives a purchase line into a bin with an idempotency key 692ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation
+{"requestId":"b05fe271-5b71-4fb7-8806-d8b34c24cab7","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":35}
+
+ ✓ test/unit/forms.test.ts > purchase line parsing > converts rupees to paise and trims input 11ms
+ ✓ test/unit/forms.test.ts > purchase line parsing > rejects "" with a line-specific message 5ms
+ ✓ test/unit/forms.test.ts > purchase line parsing > rejects "AL-001,5" with a line-specific message 1ms
+ ✓ test/unit/forms.test.ts > purchase line parsing > rejects "PUMP-02,5,1" with a line-specific message 0ms
+ ✓ test/unit/forms.test.ts > purchase line parsing > rejects "AL-001,5,1\nAL-001,6,1" with a line-specific message 1ms
+ ✓ test/unit/forms.test.ts > purchase line parsing > rejects "AL-001,0,1" with a line-specific message 1ms
+ ✓ test/unit/forms.test.ts > purchase line parsing > rejects "AL-001,1.5,1" with a line-specific message 1ms
+ ✓ test/unit/forms.test.ts > purchase line parsing > rejects "AL-001,5,0" with a line-specific message 1ms
+ ✓ test/unit/forms.test.ts > purchase line parsing > rejects "AL-001,5,abc" with a line-specific message 1ms
+ ✓ test/unit/forms.test.ts > purchase line parsing > rejects "AL-001,2000000,1" with a line-specific message 1ms
+ ✓ test/unit/forms.test.ts > purchase line parsing > limits lines to thirty 1ms
+ ✓ test/unit/forms.test.ts > BOM line parsing > accepts decimal quantities with units 1ms
+ ✓ test/unit/forms.test.ts > BOM line parsing > rejects "" 12ms
+ ✓ test/unit/forms.test.ts > BOM line parsing > rejects "AL-001,0.8" 0ms
+ ✓ test/unit/forms.test.ts > BOM line parsing > rejects "AL-001,-1,kg" 0ms
+ ✓ test/unit/forms.test.ts > BOM line parsing > rejects "AL-001,1,kg\nAL-001,2,kg" 0ms
+ ✓ test/unit/forms.test.ts > receipt date > accepts today and later 5ms
+ ✓ test/unit/forms.test.ts > receipt date > rejects the past and non-dates 2ms
+ ✓ test/unit/forms.test.ts > material issue payload > sends every component, including unchanged quantities 2ms
+ ✓ test/unit/forms.test.ts > material issue payload > rejects {"actual:AL-001":"801","actual:BR-021":"2"} 1ms
+ ✓ test/unit/forms.test.ts > material issue payload > rejects {"actual:AL-001":"-1","actual:BR-021":"2"} 1ms
+ ✓ test/unit/forms.test.ts > material issue payload > rejects {"actual:AL-001":"1.5","actual:BR-021":"2"} 1ms
+ ✓ test/unit/forms.test.ts > material issue payload > rejects {"actual:AL-001":"5"} 1ms
+ ✓ test/unit/forms.test.ts > material issue payload > allows issuing zero of a component 0ms
+ ✓ test/unit/forms.test.ts > output payload > requires a reason only when material is scrapped 1ms
+ ✓ test/unit/forms.test.ts > output payload > rejects totals above the plan and bad numbers 1ms
+ ✓ test/unit/forms.test.ts > analytics window > builds inclusive UTC bounds 0ms
+ ✓ test/unit/forms.test.ts > analytics window > rejects an inverted window 3ms
+ ✓ test/unit/forms.test.ts > validation messages > formats zod issues with their field and plain errors with their text 5ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > issuing zero returns the whole reservation, and cancel releases a reservation
+{"requestId":"cfd50edd-eaad-48f1-95e9-bed6eba22a24","method":"POST","route":"/api/v1/work-orders/:id/cancel","status":200,"elapsedMs":45}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation
+{"requestId":"3622407c-8f2c-401b-bc0c-ebe974446593","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":35}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > issuing zero returns the whole reservation, and cancel releases a reservation
+{"requestId":"49e8c146-d14f-4ba9-8834-cf9ea475c409","method":"POST","route":"/api/v1/work-orders/:id/cancel","status":409,"elapsedMs":21}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > issuing zero returns the whole reservation, and cancel releases a reservation 350ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > cancels a zero-issue order with a timestamp and rejects cancellation after physical issue
+{"requestId":"7207907a-481c-4dea-a202-7c8f005dc175","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":24}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation
+{"requestId":"2a530317-9aca-4e84-999c-9a75db92a43a","method":"POST","route":"/api/v1/work-orders/:id/cancel","status":200,"elapsedMs":47}
+
+ ✓ test/operations.test.ts > Project 15 PostgreSQL acceptance > rolls back a multi-component shortage and reverses a canceled reservation 298ms
+ ✓ test/unit/rules.test.ts > unit conversion > converts exact decimal quantities to whole base units 6ms
+ ✓ test/unit/rules.test.ts > unit conversion > rejects fractions, zero and oversize quantities with a 422 4ms
+ ✓ test/unit/rules.test.ts > unit conversion > uses decimal arithmetic, so 0.3 kg is exactly 300 g, but floating point noise is rejected 1ms
+ ✓ test/unit/rules.test.ts > purchase totals > sums line totals in integer paise 1ms
+ ✓ test/unit/rules.test.ts > reservation allocation > takes from lots in order and skips empty lots 1ms
+ ✓ test/unit/rules.test.ts > reservation allocation > reports the shortfall without over-allocating 1ms
+ ✓ test/unit/rules.test.ts > reservation allocation > handles no stock and exact fits 1ms
+ ✓ test/unit/rules.test.ts > issue splitting > consumes in order and releases the unused remainder 1ms
+ ✓ test/unit/rules.test.ts > issue splitting > issuing nothing releases everything, issuing everything releases nothing 1ms
+ ✓ test/unit/rules.test.ts > issue splitting > conserves quantity for every actual 3ms
+ ✓ test/unit/rules.test.ts > work order state machine > allows the documented path and nothing else 1ms
+ ✓ test/unit/rules.test.ts > work order state machine > blocks skipped or repeated steps 1ms
+ ✓ test/unit/rules.test.ts > work order state machine > cannot cancel once material is consumed or work is complete 2ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > cancels a zero-issue order with a timestamp and rejects cancellation after physical issue
+{"requestId":"708be6a5-0d68-4d78-aaff-28ad538050fc","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":29}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"9881d0a1-6212-41b7-9a6c-fb6dce3a2983","method":"POST","route":"/api/v1/work-orders/:id/consume","status":409,"elapsedMs":21}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > cancels a zero-issue order with a timestamp and rejects cancellation after physical issue
+{"requestId":"b281cc81-d68b-4a95-809e-8dbd2d45136c","method":"POST","route":"/api/v1/work-orders/:id/release","status":200,"elapsedMs":23}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"4c09a711-b28b-4870-b6ba-d3fd9f7bc021","method":"POST","route":"/api/v1/work-orders/:id/release","status":200,"elapsedMs":25}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > cancels a zero-issue order with a timestamp and rejects cancellation after physical issue
+{"requestId":"d6117b87-7c0b-4e3a-a96e-ec073c5fa921","method":"POST","route":"/api/v1/work-orders/:id/consume","status":200,"elapsedMs":24}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"ad5a0b1d-ed01-42b4-a93e-8b5622ba7162","method":"POST","route":"/api/v1/work-orders/:id/downtime","status":200,"elapsedMs":28}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > cancels a zero-issue order with a timestamp and rejects cancellation after physical issue
+{"requestId":"168b7fa4-c1ec-4d8b-a61b-e54682900856","method":"POST","route":"/api/v1/work-orders/:id/cancel","status":200,"elapsedMs":23}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"ec154405-89a3-4d64-91c8-0d4070ea0348","method":"POST","route":"/api/v1/work-orders/:id/consume","status":200,"elapsedMs":28}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > cancels a zero-issue order with a timestamp and rejects cancellation after physical issue
+{"requestId":"d6e9acf0-2456-43b6-b590-90aaa9064727","method":"POST","route":"/api/v1/work-orders/:id/cancel","status":409,"elapsedMs":22}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > cancels a zero-issue order with a timestamp and rejects cancellation after physical issue 173ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"0503b0a2-44f2-41e1-96ed-67550394007b","method":"POST","route":"/api/v1/work-orders/:id/output","status":409,"elapsedMs":32}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > gates legacy batch release and dispatch on recorded issue and preserves the finished lot
+{"requestId":"bdd66783-fcdc-463e-b265-c933f1941297","method":"POST","route":"/api/v1/batches/:id/inspections","status":200,"elapsedMs":24}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"bd5f46b3-67a1-4c8a-a6df-26bfbf0d5309","method":"POST","route":"/api/v1/work-orders/:id/output","status":200,"elapsedMs":43}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"7100bc1d-a2a5-4bdd-baf6-30be47658df7","method":"POST","route":"/api/v1/batches/:id/dispatch","status":409,"elapsedMs":31}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > gates legacy batch release and dispatch on recorded issue and preserves the finished lot
+{"requestId":"fded2c29-5b72-4a1c-baf2-f9ac8f1c2338","method":"POST","route":"/api/v1/batches/:id/release","status":409,"elapsedMs":37}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"fbc274b8-a86d-4baa-99da-b6b067dd39eb","method":"POST","route":"/api/v1/batches/:id/release","status":409,"elapsedMs":22}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > gates legacy batch release and dispatch on recorded issue and preserves the finished lot
+{"requestId":"9c0dc32f-0841-40fa-bbc4-b71ae485b9a4","method":"POST","route":"/api/v1/batches/:id/dispatch","status":409,"elapsedMs":21}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"5eecbf85-3fd4-4f88-a523-91bd070dee2f","method":"POST","route":"/api/v1/batches/:id/inspections","status":200,"elapsedMs":39}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"74319bea-7316-447d-acd8-65d3009cd5e7","method":"POST","route":"/api/v1/batches/:id/release","status":409,"elapsedMs":27}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"e14c1120-2061-4924-b913-48d962e39a35","method":"POST","route":"/api/v1/batches/:id/inspections","status":200,"elapsedMs":25}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses bounded SQL statements for a 43-lot issue and pages full receipt lineage
+{"requestId":"5fecac07-2b8c-49bd-9375-f95504afac6f","method":"POST","route":"/api/v1/boms","status":200,"elapsedMs":25}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > gates legacy batch release and dispatch on recorded issue and preserves the finished lot 129ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses bounded SQL statements for a 43-lot issue and pages full receipt lineage
+{"requestId":"edaaf7d2-2f07-4a37-bf42-51b8761ef764","method":"POST","route":"/api/v1/work-orders","status":200,"elapsedMs":23}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"5ccbaecb-73e7-4b3f-b188-dd886619ce59","method":"POST","route":"/api/v1/batches/:id/release","status":200,"elapsedMs":42}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"a624250c-64d2-456e-b697-47819bd5119b","method":"POST","route":"/api/v1/batches/:id/hold","status":200,"elapsedMs":42}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses bounded SQL statements for a 43-lot issue and pages full receipt lineage
+{"requestId":"149b055a-0018-49e6-9326-cb79d23cc2c5","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":50}
+
+ ✓ test/ui.workspaces.test.tsx > warehouse > issues materials with an editable actual quantity per component and blocks more than reserved 614ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"77628665-2af7-4ffb-a027-0c840ca2e6be","method":"POST","route":"/api/v1/batches/:id/dispatch","status":409,"elapsedMs":17}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"360fa805-0669-47cb-a986-57b90a6cb247","method":"POST","route":"/api/v1/batches/:id/inspections","status":200,"elapsedMs":16}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses bounded SQL statements for a 43-lot issue and pages full receipt lineage
+{"requestId":"224d6a94-13f8-47de-b937-58a22fdc2e99","method":"POST","route":"/api/v1/work-orders/:id/release","status":200,"elapsedMs":38}
+
+ ✓ test/unit/limits.test.ts > fixed-window counters > counts within a window and starts a new one after it expires 2ms
+ ✓ test/unit/limits.test.ts > fixed-window counters > rejects the call that exceeds the budget with 429 and Retry-After 3ms
+ ✓ test/unit/limits.test.ts > login lockout rules > locks one account from one address without locking the same account elsewhere 1ms
+ ✓ test/unit/limits.test.ts > login lockout rules > locks an account that is attacked from many addresses 1ms
+ ✓ test/unit/limits.test.ts > login lockout rules > locks a source address that sprays many accounts 3ms
+ ✓ test/unit/limits.test.ts > login lockout rules > a successful sign-in clears account counters 1ms
+ ✓ test/unit/limits.test.ts > resilient store > falls back to memory when the primary store fails and logs once 3ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"41afb38a-8bfd-4776-8318-b4185391eeed","method":"POST","route":"/api/v1/batches/:id/release","status":200,"elapsedMs":25}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses bounded SQL statements for a 43-lot issue and pages full receipt lineage
+{"requestId":"7ab3f48d-48e4-499a-bc70-ce8a68a413f5","method":"POST","route":"/api/v1/work-orders/:id/consume","status":200,"elapsedMs":52}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"00d176e1-56c7-4572-ae60-546a29c7d729","method":"POST","route":"/api/v1/batches/:id/dispatch","status":200,"elapsedMs":67}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"3dd6271a-5432-4475-9b81-c468c38b131b","method":"POST","route":"/api/v1/batches/:id/dispatch","status":409,"elapsedMs":19}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses bounded SQL statements for a 43-lot issue and pages full receipt lineage
+{"requestId":"f10aa09f-2ca3-4723-a94a-7a1c4bbfbe8e","method":"POST","route":"/api/v1/work-orders/:id/output","status":200,"elapsedMs":77}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses bounded SQL statements for a 43-lot issue and pages full receipt lineage
+{"requestId":"fcc74aa5-f8e9-461f-86eb-70f9e4b5f71e","method":"GET","route":"/api/v1/batches/:id/trace","status":200,"elapsedMs":17}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"ebe57bc5-8e34-4ddb-926b-b30683e2b6fc","method":"GET","route":"/api/v1/batches/:id/trace","status":200,"elapsedMs":42}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses bounded SQL statements for a 43-lot issue and pages full receipt lineage
+{"requestId":"2c271fab-3025-4b0b-afeb-949c66206daa","method":"GET","route":"/api/v1/batches/:id/trace","status":200,"elapsedMs":13}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses bounded SQL statements for a 43-lot issue and pages full receipt lineage
+43-lot regression: 18 reserve SQL statements, 19 issue SQL statements, and 40 + 3 trace rows.
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > uses bounded SQL statements for a 43-lot issue and pages full receipt lineage 403ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage
+{"requestId":"46dd2275-83f9-43a2-bfb3-f228988208ae","method":"GET","route":"/api/v1/batches/:id/trace","status":404,"elapsedMs":15}
+
+ ✓ test/operations.test.ts > Project 15 PostgreSQL acceptance > enforces release, issue, output, inspection, hold, dispatch and raw-to-finished lineage 676ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"74dfafd2-653b-478e-9225-e74394b4c16b","method":"POST","route":"/api/v1/inventory/adjustments","status":409,"elapsedMs":15}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > records itemised downtime and scrap with reasons
+{"requestId":"b4f19ef4-2730-4e0b-a840-8b28c8697615","method":"POST","route":"/api/v1/work-orders/:id/downtime","status":200,"elapsedMs":24}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"454d33d5-cf86-432e-98a4-7165aae8afb3","method":"POST","route":"/api/v1/inventory/adjustments","status":200,"elapsedMs":20}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > records itemised downtime and scrap with reasons
+{"requestId":"ab81c965-9c74-41e0-8dfb-33ceedcae538","method":"POST","route":"/api/v1/work-orders/:id/downtime","status":200,"elapsedMs":22}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"d74fd913-c471-4572-b201-49293747c421","method":"GET","route":"/api/v1/inventory/reconciliation","status":200,"elapsedMs":6}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > records itemised downtime and scrap with reasons
+{"requestId":"98efef93-2512-46a0-b431-4f42001b593b","method":"POST","route":"/api/v1/work-orders/:id/downtime","status":422,"elapsedMs":4}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > records itemised downtime and scrap with reasons
+{"requestId":"71e4226b-9aa1-427b-8fdc-3fff2d2f1f87","method":"POST","route":"/api/v1/work-orders/:id/output","status":422,"elapsedMs":3}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"8069f504-2c24-4308-9a34-6ed1935d3cbf","method":"GET","route":"/api/v1/integrations/scan","status":200,"elapsedMs":8}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"ff5a8d43-2717-472b-b63f-0dbeaa9f9423","method":"GET","route":"/api/v1/integrations/scan","status":200,"elapsedMs":8}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > records itemised downtime and scrap with reasons
+{"requestId":"70c75770-6668-4cdd-b706-1144e4800f90","method":"POST","route":"/api/v1/work-orders/:id/output","status":409,"elapsedMs":19}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"4486c854-59e2-46dd-a75c-4930f91f167c","method":"GET","route":"/api/v1/integrations/scan","status":404,"elapsedMs":9}
+
+stdout | test/hardening.test.ts > append-only history > rejects edits to audit records and to a completed idempotency record
+{"requestId":"ef8e8a38-d9cf-4f57-93b3-519b347af141","method":"POST","route":"/api/v1/suppliers","status":200,"elapsedMs":27}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > records itemised downtime and scrap with reasons
+{"requestId":"0bd730cf-e1f5-446f-b90b-25fe8240a43e","method":"POST","route":"/api/v1/work-orders/:id/output","status":409,"elapsedMs":19}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > records itemised downtime and scrap with reasons
+{"requestId":"3290a1c4-5bcd-47b9-a04f-1106d3dbd16f","method":"POST","route":"/api/v1/work-orders/:id/output","status":200,"elapsedMs":41}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics
+{"requestId":"20dcdcd2-aaa7-44dc-91d8-09fe201bfb01","method":"GET","route":"/api/v1/analytics","status":200,"elapsedMs":63}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > records itemised downtime and scrap with reasons 174ms
+ ✓ test/hardening.test.ts > request rate limits > keeps counters in Redis so every API replica shares them 1337ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"32f729d2-92e4-4631-94f4-350b79f9d498","method":"POST","route":"/api/v1/integrations/suppliers/import","status":422,"elapsedMs":24}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"5d0ad5d0-8526-4860-9b95-9c330abedbc2","method":"POST","route":"/api/v1/integrations/suppliers/import","status":200,"elapsedMs":44}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > calculates historical stock from ledger entries as of the cutoff, grouped by base unit
+{"requestId":"b5e30199-847d-4a5a-9a74-68f9e2242c8a","method":"GET","route":"/api/v1/analytics","status":200,"elapsedMs":49}
+
+ ✓ test/operations.test.ts > Project 15 PostgreSQL acceptance > checks adjustments, reconciliation, barcode and QR resolution, and live analytics 156ms
+ ✓ test/ui.workspaces.test.tsx > warehouse > shows a server conflict with its request id and keeps the dialog open 529ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > calculates historical stock from ledger entries as of the cutoff, grouped by base unit
+{"requestId":"b61dc8b1-a6cd-48d8-b663-e014296f1ebc","method":"GET","route":"/api/v1/analytics","status":200,"elapsedMs":23}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"c7e9984b-33f3-4d68-b144-f27df13b7bbc","method":"POST","route":"/api/v1/integrations/suppliers/import","status":200,"elapsedMs":32}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"3634dfcb-e0f5-42a5-8a7d-89da83aabdaa","method":"GET","route":"/api/v1/integrations/suppliers/export","status":200,"elapsedMs":11}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"49ebcd67-ee83-44ba-9cc5-cb015f40588a","method":"GET","route":"/api/v1/integrations/suppliers/export","status":200,"elapsedMs":16}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"1ab89e33-f189-4f3c-a5fc-fc30686f133f","method":"POST","route":"/api/v1/suppliers/:id/webhook-key/rotate","status":200,"elapsedMs":41}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > calculates historical stock from ledger entries as of the cutoff, grouped by base unit 110ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses cancellation cutoff and event dates for historical fulfillment and downtime
+{"requestId":"575eab67-e6d8-4c1c-b099-ba503fc028ae","method":"GET","route":"/api/v1/analytics","status":200,"elapsedMs":75}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"5a557523-eee9-42eb-a5a6-7707a66da7e9","method":"POST","route":"/api/v1/webhooks/supplier","status":401,"elapsedMs":5}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"ccf8c2ee-1cd3-4da3-96de-1766a9d24f7a","method":"POST","route":"/api/v1/webhooks/supplier","status":401,"elapsedMs":1}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"953083a4-12f2-4d3b-bc38-4b0c8d9bc2db","method":"POST","route":"/api/v1/webhooks/supplier","status":401,"elapsedMs":18}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"e59782ff-b2ad-4678-b7d8-00388f49542c","method":"POST","route":"/api/v1/webhooks/supplier","status":401,"elapsedMs":4}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"c14f2c18-f67d-4b49-8cf5-316997f36acc","method":"POST","route":"/api/v1/webhooks/supplier","status":401,"elapsedMs":1}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"49e8e446-2804-4c15-820a-1538e19dca82","method":"POST","route":"/api/v1/webhooks/supplier","status":403,"elapsedMs":4}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses cancellation cutoff and event dates for historical fulfillment and downtime
+{"requestId":"f82eb9af-50cf-42cd-8782-6276dc4b58b5","method":"GET","route":"/api/v1/analytics","status":200,"elapsedMs":36}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"e80c31ac-afbc-4669-b40a-ecad7dad2134","method":"POST","route":"/api/v1/webhooks/supplier","status":200,"elapsedMs":15}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"70a091b2-7655-4277-83f0-34e3222cb21b","method":"POST","route":"/api/v1/webhooks/supplier","status":200,"elapsedMs":8}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"ad4231c4-5431-4bf8-a64c-fcbb42d240b0","method":"POST","route":"/api/v1/webhooks/supplier","status":409,"elapsedMs":9}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses cancellation cutoff and event dates for historical fulfillment and downtime
+{"requestId":"4142d6c7-8373-4c2a-beae-e7603535014c","method":"GET","route":"/api/v1/analytics","status":200,"elapsedMs":22}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"d1615e50-d598-4245-befd-80521daad013","method":"POST","route":"/api/v1/webhooks/supplier","status":200,"elapsedMs":11}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > uses cancellation cutoff and event dates for historical fulfillment and downtime
+{"requestId":"584d43bf-40a7-481c-b749-57c8e1654f2c","method":"GET","route":"/api/v1/analytics","status":200,"elapsedMs":31}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"4fbc3739-d898-45ba-9521-ea9990d6a12e","method":"POST","route":"/api/v1/suppliers/:id/webhook-key/rotate","status":200,"elapsedMs":11}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > uses cancellation cutoff and event dates for historical fulfillment and downtime 225ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"a65090b4-2aca-4db8-a443-75024edc0cd7","method":"POST","route":"/api/v1/webhooks/supplier","status":401,"elapsedMs":3}
+
+ ✓ test/unit/contracts.test.ts > OpenAPI contract completeness > has a typed response schema for every documented route and no orphan schemas 2ms
+ ✓ test/unit/contracts.test.ts > OpenAPI contract completeness > publishes the response schema, not an empty object, for every operation 1ms
+ ✓ test/unit/contracts.test.ts > OpenAPI contract completeness > requires an Idempotency-Key on every business mutation and documents safe errors 14ms
+ ✓ test/unit/contracts.test.ts > OpenAPI contract completeness > documents the webhook signature headers and the analytics window 3ms
+ ✓ test/unit/contracts.test.ts > OpenAPI contract completeness > documents emitted payload-limit and provider-timeout responses 1ms
+ ✓ test/unit/contracts.test.ts > OpenAPI contract completeness > rejects malformed shapes in the contract schemas themselves 14ms
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"d47dc9c5-54e1-47b2-bf4b-49f139353ffa","method":"POST","route":"/api/v1/suppliers/:id/webhook-key/rotate","status":403,"elapsedMs":7}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > windows analytics, reports scrap and downtime reasons, and flags nothing as truncated
+{"requestId":"79c672c2-da45-43f0-9ea1-990893ac0ec3","method":"GET","route":"/api/v1/analytics","status":200,"elapsedMs":23}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events
+{"requestId":"f87ba593-0d7d-4b46-a206-1fd8be88a4b7","method":"POST","route":"/api/v1/suppliers/:id/webhook-key/rotate","status":404,"elapsedMs":14}
+
+ ✓ test/operations.test.ts > Project 15 PostgreSQL acceptance > validates CSV/EDI exchange and signs, scopes, and deduplicates supplier events 379ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > windows analytics, reports scrap and downtime reasons, and flags nothing as truncated
+{"requestId":"0878a216-83cd-4679-9620-68f0ecfbfeb0","method":"GET","route":"/api/v1/analytics","status":200,"elapsedMs":25}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > processes persisted jobs exactly once and serves documentation
+{"requestId":"d6121339-a54e-447f-adc4-4586ddc9d5c0","method":"GET","route":"/api/v1/openapi.json","status":200,"elapsedMs":9}
+
+stdout | test/operations.test.ts > Project 15 PostgreSQL acceptance > processes persisted jobs exactly once and serves documentation
+{"requestId":"3c7ae68b-87d8-4a90-ad3d-08573d5e97b3","method":"GET","route":"unmatched","status":200,"elapsedMs":3}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > windows analytics, reports scrap and downtime reasons, and flags nothing as truncated
+{"requestId":"b30dc263-e493-4656-8f67-22daec0202fc","method":"GET","route":"/api/v1/analytics","status":200,"elapsedMs":31}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > windows analytics, reports scrap and downtime reasons, and flags nothing as truncated
+{"requestId":"d4920dca-8754-4657-b044-9bcd2bf1b461","method":"GET","route":"/api/v1/analytics","status":422,"elapsedMs":6}
+
+ ✓ test/ui.workspaces.test.tsx > planner > plans with a need-by day and lists suggested orders from the result 322ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > windows analytics, reports scrap and downtime reasons, and flags nothing as truncated
+{"requestId":"b6b9df95-970f-4b6b-ba3a-7b79306d3b5e","method":"GET","route":"/api/v1/analytics","status":422,"elapsedMs":6}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > windows analytics, reports scrap and downtime reasons, and flags nothing as truncated
+{"requestId":"2ba04ffa-e8e9-4c81-b412-b0041878a354","method":"GET","route":"/api/v1/analytics","status":422,"elapsedMs":9}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > windows analytics, reports scrap and downtime reasons, and flags nothing as truncated
+{"requestId":"1f79b31b-70b9-4414-acb3-a2b00b29aa69","method":"GET","route":"/api/v1/analytics","status":403,"elapsedMs":7}
+
+stdout | test/hardening.test.ts > integration failures stay safe and distinguishable > reports an unreachable supplier API as 502 without leaking addresses
+{"requestId":"155b7ea9-3ab8-4884-9428-10e37efdf295","method":"GET","route":"/api/v1/integrations/supplier-mock/:id","status":502,"elapsedMs":306}
+
+ ✓ test/operations.test.ts > Project 15 PostgreSQL acceptance > processes persisted jobs exactly once and serves documentation 38ms
+ ✓ test/hardening.test.ts > append-only history > rejects edits to audit records and to a completed idempotency record 256ms
+ ✓ test/hardening.test.ts > append-only history > still lets the ledger refuse edits 15ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > holds, inspects, releases and dispatches, keeping inspection history append-only
+{"requestId":"08a9cc02-7131-4148-8d60-deb9c655ea4e","method":"POST","route":"/api/v1/batches/:id/inspections","status":200,"elapsedMs":42}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > holds, inspects, releases and dispatches, keeping inspection history append-only
+{"requestId":"a4c2ddf5-9092-4c04-a9a4-b51b0683336a","method":"POST","route":"/api/v1/batches/:id/inspections","status":200,"elapsedMs":28}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > windows analytics, reports scrap and downtime reasons, and flags nothing as truncated 133ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > holds, inspects, releases and dispatches, keeping inspection history append-only
+{"requestId":"b3b44a4f-20ad-4e19-a9cf-134d46e038eb","method":"POST","route":"/api/v1/batches/:id/hold","status":200,"elapsedMs":33}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > holds, inspects, releases and dispatches, keeping inspection history append-only
+{"requestId":"b697722f-6d70-4926-9e67-b510e5cbfbed","method":"POST","route":"/api/v1/batches/:id/release","status":409,"elapsedMs":18}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > holds, inspects, releases and dispatches, keeping inspection history append-only
+{"requestId":"b3971ef7-4743-48bf-92e8-29c8aef05d81","method":"POST","route":"/api/v1/batches/:id/inspections","status":200,"elapsedMs":22}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > holds, inspects, releases and dispatches, keeping inspection history append-only
+{"requestId":"ce262331-7339-44cf-a7df-1d6f8cc8ce6d","method":"POST","route":"/api/v1/batches/:id/release","status":200,"elapsedMs":26}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > holds, inspects, releases and dispatches, keeping inspection history append-only
+{"requestId":"726513cd-d1b2-4361-96ee-05727ca1a94c","method":"POST","route":"/api/v1/batches/:id/dispatch","status":200,"elapsedMs":29}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > holds, inspects, releases and dispatches, keeping inspection history append-only
+{"requestId":"2bd7cfd3-99f1-408e-9346-6993e5dd1413","method":"GET","route":"/api/v1/batches/:id/trace","status":200,"elapsedMs":14}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > holds, inspects, releases and dispatches, keeping inspection history append-only 253ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"2724ba2b-fd9b-43bd-a8c7-1662ef087332","method":"POST","route":"/api/v1/suppliers","status":200,"elapsedMs":17}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"49efdad0-577f-4ec1-ac48-1c298bd13110","method":"POST","route":"/api/v1/suppliers/:id/webhook-key/rotate","status":200,"elapsedMs":13}
+
+ ✓ test/ui.workspaces.test.tsx > planner > reserves material from the planning dashboard and returns it by canceling a reserved order 335ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"05bee4c6-f000-4628-8328-eb0a96ec472c","method":"POST","route":"/api/v1/integrations/suppliers/import","status":200,"elapsedMs":25}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"570e1c57-bec0-49ac-ae5f-4af40e9f61a8","method":"GET","route":"/api/v1/integrations/suppliers/export","status":200,"elapsedMs":6}
+
+stdout | test/hardening.test.ts > integration failures stay safe and distinguishable > reports a provider timeout as 504
+{"requestId":"35255005-d1f3-404a-8314-97328615df0c","method":"GET","route":"/api/v1/integrations/supplier-mock/:id","status":504,"elapsedMs":305}
+
+ ✓ test/hardening.test.ts > integration failures stay safe and distinguishable > reports an unreachable supplier API as 502 without leaking addresses 316ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"a0e9968a-ffd1-4f23-9e29-80ab2fb07cf5","method":"POST","route":"/api/v1/inventory/adjustments","status":200,"elapsedMs":21}
+
+stdout | test/hardening.test.ts > integration failures stay safe and distinguishable > rejects a malformed provider answer instead of trusting it
+{"requestId":"00592d45-3c83-4ad2-ae5b-96bb1ec3da6c","method":"GET","route":"/api/v1/integrations/supplier-mock/:id","status":502,"elapsedMs":19}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"6e189d80-6e01-4bf2-8488-fbe9f786b9e1","method":"GET","route":"/api/v1/integrations/scan","status":200,"elapsedMs":11}
+
+stdout | test/hardening.test.ts > integration failures stay safe and distinguishable > reports a planning outage as 503 and recovers when it returns
+{"requestId":"0093b05c-ab0c-4719-8d39-1e46598b29e7","method":"GET","route":"/api/v1/boms","status":200,"elapsedMs":17}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"4a2e5510-7dd5-4a8f-bc21-3304d356557f","method":"GET","route":"/api/v1/catalog","status":200,"elapsedMs":10}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"c5701d03-d2b2-46bc-9d35-35feba4f9b28","method":"GET","route":"/api/v1/items","status":200,"elapsedMs":11}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"cc9c18dd-0825-47c7-bceb-d82f4d6e19c6","method":"GET","route":"/api/v1/suppliers","status":200,"elapsedMs":5}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"63b21f29-ff5a-4940-b0a8-215bbad951b9","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":18}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"ea3dbf52-f665-417e-a247-669be72b080c","method":"GET","route":"/api/v1/receipts","status":200,"elapsedMs":14}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"b90a12b3-ccb2-42f8-af81-f0d4419d4e05","method":"GET","route":"/api/v1/inventory","status":200,"elapsedMs":12}
+
+ ✓ test/ui.workspaces.test.tsx > planner > rejects an out-of-range need-by day before calling the API 170ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"4334c708-1d3c-4780-8da5-60dbf5327d4b","method":"GET","route":"/api/v1/ledger","status":200,"elapsedMs":11}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"cd54aace-380a-41f9-a364-70dde39b1701","method":"GET","route":"/api/v1/boms","status":200,"elapsedMs":8}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"273311ff-b1c3-47fb-9b06-2471b15fdb19","method":"GET","route":"/api/v1/work-orders","status":200,"elapsedMs":15}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"8c19853b-23a0-40d5-9d23-e5ebf45b6026","method":"GET","route":"/api/v1/batches","status":200,"elapsedMs":15}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"eba3c9f1-4af2-46bb-bf46-11e733d068c5","method":"GET","route":"/api/v1/jobs","status":200,"elapsedMs":9}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"8c0ea9e7-8898-473f-802c-ac34fc54faaa","method":"GET","route":"/api/v1/health","status":200,"elapsedMs":1}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape
+{"requestId":"00c870eb-0c62-4f10-a8fb-4dc3ef0454ce","method":"GET","route":"/api/v1/ready","status":200,"elapsedMs":5}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > serves every list, lookup and exchange endpoint in its documented shape 319ms
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects every session-bound read without credentials
+{"requestId":"a3861bc1-a586-4e7c-bf04-0500cc9e3edd","method":"GET","route":"/api/v1/catalog","status":401,"elapsedMs":1}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects every session-bound read without credentials
+{"requestId":"c13575d8-cbd5-4e5e-8a94-bbb2e7c1a822","method":"GET","route":"/api/v1/suppliers","status":401,"elapsedMs":1}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects every session-bound read without credentials
+{"requestId":"dd0034c0-b5dd-4e55-94d4-ede8e8febf31","method":"GET","route":"/api/v1/inventory","status":401,"elapsedMs":1}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects every session-bound read without credentials
+{"requestId":"ac9110f1-5d84-4110-bffc-715808f2563b","method":"GET","route":"/api/v1/analytics","status":401,"elapsedMs":1}
+
+stdout | test/workflow.test.ts > typed contracts across the production chain > rejects every session-bound read without credentials
+{"requestId":"53a6ec92-2fc7-4e00-b242-6673d7fe1bf4","method":"GET","route":"/api/v1/work-orders","status":401,"elapsedMs":1}
+
+ ✓ test/workflow.test.ts > typed contracts across the production chain > rejects every session-bound read without credentials 17ms
+ ✓ test/ui.workspaces.test.tsx > planner > receives output with scrap, requiring a reason and the planned total 252ms
+ ✓ test/ui.workspaces.test.tsx > planner > shows downtime already logged against a work order 89ms
+stdout | test/hardening.test.ts > integration failures stay safe and distinguishable > reports a planning outage as 503 and recovers when it returns
+{"requestId":"5b164914-99cd-4267-8425-adfbfdb64a10","method":"POST","route":"/api/v1/planning","status":503,"elapsedMs":346}
+
+ ✓ test/unit/imports.test.ts > tooling can import the API modules without leaving sockets open > lets a script that imports auth and core exit even when Redis is configured 604ms
+stdout | test/hardening.test.ts > integration failures stay safe and distinguishable > reports a planning outage as 503 and recovers when it returns
+{"requestId":"2570c122-6b3b-4e5a-89fd-e75c86a00137","method":"POST","route":"/api/v1/planning","status":200,"elapsedMs":55}
+
+ ✓ test/hardening.test.ts > integration failures stay safe and distinguishable > reports a provider timeout as 504 309ms
+ ✓ test/hardening.test.ts > integration failures stay safe and distinguishable > rejects a malformed provider answer instead of trusting it 22ms
+stdout | test/hardening.test.ts > integration failures stay safe and distinguishable > rejects valid JSON with the wrong analytics response shape
+{"requestId":"3bdb9ccf-0069-456f-bc85-4fba19caec65","method":"GET","route":"/api/v1/analytics","status":502,"elapsedMs":25}
+
+stdout | test/hardening.test.ts > integration failures stay safe and distinguishable > treats a planning service rejection as a 502 service error
+{"requestId":"f35baa13-c51a-4c68-be64-673e79418b28","method":"GET","route":"/api/v1/boms","status":200,"elapsedMs":10}
+
+stdout | test/hardening.test.ts > integration failures stay safe and distinguishable > treats a planning service rejection as a 502 service error
+{"requestId":"1de0da74-c31c-4a74-9cb4-99ad6df76a0e","method":"POST","route":"/api/v1/planning","status":502,"elapsedMs":22}
+
+ ✓ test/hardening.test.ts > integration failures stay safe and distinguishable > reports a planning outage as 503 and recovers when it returns 428ms
+ ✓ test/hardening.test.ts > integration failures stay safe and distinguishable > rejects valid JSON with the wrong analytics response shape 29ms
+ ✓ test/hardening.test.ts > integration failures stay safe and distinguishable > treats a planning service rejection as a 502 service error 37ms
+ ✓ test/hardening.test.ts > gives the runtime login only the required table and column privileges 5ms
+ ✓ test/ui.workspaces.test.tsx > procurement > rejects a past receipt date and malformed lines with specific messages, then submits a valid order 220ms
+ ✓ test/ui.workspaces.test.tsx > procurement > rejects spreadsheet-formula supplier names 108ms
+stdout | test/hardening.test.ts > response hardening > sends no-store and nosniff on API responses and a scoped policy on Swagger
+{"requestId":"a93751f8-8565-4455-b649-018c92eafb03","method":"GET","route":"/api/v1/health","status":200,"elapsedMs":0}
+
+stdout | test/hardening.test.ts > response hardening > sends no-store and nosniff on API responses and a scoped policy on Swagger
+{"requestId":"1c031177-1c81-4a68-80ff-16a5e12a9de8","method":"GET","route":"unmatched","status":200,"elapsedMs":2}
+
+stdout | test/hardening.test.ts > response hardening > can switch Swagger off for production while keeping the API contract
+{"requestId":"743c64cf-ff42-4901-991a-27aed3c43949","method":"GET","route":"unmatched","status":404,"elapsedMs":1}
+
+stdout | test/hardening.test.ts > response hardening > can switch Swagger off for production while keeping the API contract
+{"requestId":"46564bbd-ad1d-49ba-ad07-7c196a3e6d6f","method":"GET","route":"/api/v1/openapi.json","status":200,"elapsedMs":4}
+
+stdout | test/hardening.test.ts > response hardening > returns the same safe envelope for unknown routes, bad JSON and oversized bodies
+{"requestId":"f081bf90-f97f-469d-8fb3-ffe83de4d823","method":"GET","route":"unmatched","status":404,"elapsedMs":0}
+
+stdout | test/hardening.test.ts > response hardening > returns the same safe envelope for unknown routes, bad JSON and oversized bodies
+{"requestId":"4d2cf729-6f5e-449e-84bc-aa950d8918c0","method":"POST","route":"unmatched","status":400,"elapsedMs":1}
+
+stdout | test/hardening.test.ts > response hardening > returns the same safe envelope for unknown routes, bad JSON and oversized bodies
+{"requestId":"09e658db-d247-4055-912a-5572fcb075cf","method":"POST","route":"unmatched","status":413,"elapsedMs":2}
+
+ ✓ test/ui.workspaces.test.tsx > procurement > shows a rotated webhook secret once, without an idempotency key 163ms
+stdout | test/hardening.test.ts > response hardening > echoes a safe caller request id and replaces an unsafe one
+{"requestId":"client-request-0001","method":"GET","route":"/api/v1/health","status":200,"elapsedMs":0}
+
+stdout | test/hardening.test.ts > response hardening > echoes a safe caller request id and replaces an unsafe one
+{"requestId":"d97b4d30-334e-49de-b91f-15426ece257b","method":"GET","route":"/api/v1/health","status":200,"elapsedMs":0}
+
+ ✓ test/hardening.test.ts > logs never carry credentials or business payloads > keeps passwords, tokens, signatures and request bodies out of every log line 339ms
+ ✓ test/hardening.test.ts > response hardening > sends no-store and nosniff on API responses and a scoped policy on Swagger 5ms
+ ✓ test/hardening.test.ts > response hardening > can switch Swagger off for production while keeping the API contract 72ms
+ ✓ test/hardening.test.ts > response hardening > returns the same safe envelope for unknown routes, bad JSON and oversized bodies 10ms
+ ✓ test/hardening.test.ts > response hardening > echoes a safe caller request id and replaces an unsafe one 5ms
+ ✓ test/ui.workspaces.test.tsx > finance > shows the reporting window and loads the executive overview 100ms
+stdout | test/hardening.test.ts > database access patterns > warehouse /inventory uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"8c720e31-b0c9-454b-8f2d-09594030da39","method":"GET","route":"/api/v1/inventory","status":200,"elapsedMs":9}
+
+stdout | test/hardening.test.ts > database access patterns > warehouse /inventory uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"269fb476-4e97-4732-ae45-8bcf419b6dbe","method":"GET","route":"/api/v1/inventory","status":200,"elapsedMs":13}
+
+stdout | test/hardening.test.ts > database access patterns > warehouse /inventory uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"5e47850e-4d79-436a-87e3-08a14d8047a7","method":"GET","route":"/api/v1/inventory","status":200,"elapsedMs":6}
+
+stdout | test/hardening.test.ts > database access patterns > warehouse /inventory uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"cbd9811a-856e-4fd2-8d8b-4af2d2f993d4","method":"GET","route":"/api/v1/inventory","status":200,"elapsedMs":9}
+
+stdout | test/hardening.test.ts > database access patterns > warehouse /ledger uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"4b3166c8-e344-40ed-be2e-53c2fa6c506a","method":"GET","route":"/api/v1/ledger","status":200,"elapsedMs":7}
+
+ ✓ test/hardening.test.ts > database access patterns > warehouse /inventory uses a small constant number of statements however many rows it returns (no N+1) 294ms
+stdout | test/hardening.test.ts > database access patterns > warehouse /ledger uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"6062d147-7827-40a9-8b05-27bf29f1c7c2","method":"GET","route":"/api/v1/ledger","status":200,"elapsedMs":6}
+
+stdout | test/hardening.test.ts > database access patterns > warehouse /ledger uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"9cc7e3cd-5372-4aee-a133-a9f679d7634d","method":"GET","route":"/api/v1/ledger","status":200,"elapsedMs":5}
+
+stdout | test/hardening.test.ts > database access patterns > warehouse /ledger uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"037fcd79-048b-4ff8-a7f3-a13d9ead1e29","method":"GET","route":"/api/v1/ledger","status":200,"elapsedMs":7}
+
+stdout | test/hardening.test.ts > database access patterns > warehouse /receipts uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"f5b95c41-51f4-41b8-b594-d2afe638afc2","method":"GET","route":"/api/v1/receipts","status":200,"elapsedMs":10}
+
+stdout | test/hardening.test.ts > database access patterns > warehouse /receipts uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"4ef288b7-73a7-4c1a-8fb8-22c041cd1051","method":"GET","route":"/api/v1/receipts","status":200,"elapsedMs":10}
+
+stdout | test/hardening.test.ts > database access patterns > warehouse /receipts uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"9894f0cd-c4c5-40d3-98ee-41273a19c9f0","method":"GET","route":"/api/v1/receipts","status":200,"elapsedMs":8}
+
+stdout | test/hardening.test.ts > database access patterns > warehouse /receipts uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"6d96128f-2e84-460c-82e9-cc43d8f47838","method":"GET","route":"/api/v1/receipts","status":200,"elapsedMs":11}
+
+ ✓ test/hardening.test.ts > database access patterns > warehouse /ledger uses a small constant number of statements however many rows it returns (no N+1) 280ms
+stdout | test/hardening.test.ts > database access patterns > finance /purchase-orders uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"9172f792-8915-41fe-9948-134f4dce9ad4","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":6}
+
+stdout | test/hardening.test.ts > database access patterns > finance /purchase-orders uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"47d08ef5-02c7-4722-aee3-13c70591f4f2","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":12}
+
+stdout | test/incidents.test.ts > worker exhausts retries for an invalid draft release and recovers after correction
+{"requestId":"adb3350b-035a-4876-bc2a-0a5656ba3cca","method":"GET","route":"/api/v1/jobs","status":200,"elapsedMs":6}
+
+stdout | test/incidents.test.ts > worker exhausts retries for an invalid draft release and recovers after correction
+{"requestId":"af467764-2669-4ad5-93fa-c48f82b1d5b4","method":"POST","route":"/api/v1/jobs/:id/retry","status":403,"elapsedMs":6}
+
+stdout | test/incidents.test.ts > worker exhausts retries for an invalid draft release and recovers after correction
+{"requestId":"cb0a746c-2c37-491f-992e-0e2242d88da9","method":"POST","route":"/api/v1/work-orders/:id/reserve","status":200,"elapsedMs":25}
+
+stdout | test/incidents.test.ts > worker exhausts retries for an invalid draft release and recovers after correction
+{"requestId":"6d84513a-d6e0-4ccb-b8ce-69fc2d88d456","method":"POST","route":"/api/v1/work-orders/:id/release","status":200,"elapsedMs":18}
+
+stdout | test/hardening.test.ts > database access patterns > finance /purchase-orders uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"7b81996d-5bae-4ee2-9141-7d8df3a0c6e7","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":7}
+
+stdout | test/incidents.test.ts > worker exhausts retries for an invalid draft release and recovers after correction
+{"requestId":"fcd78478-5e42-4bf6-b1b7-15ca0cb222db","method":"POST","route":"/api/v1/jobs/:id/retry","status":200,"elapsedMs":15}
+
+stdout | test/hardening.test.ts > database access patterns > finance /purchase-orders uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"9619676a-18bd-4974-bb2c-cc5f88dd064e","method":"GET","route":"/api/v1/purchase-orders","status":200,"elapsedMs":8}
+
+ ✓ test/hardening.test.ts > database access patterns > warehouse /receipts uses a small constant number of statements however many rows it returns (no N+1) 293ms
+stdout | test/hardening.test.ts > database access patterns > planner /work-orders uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"92e5477f-0464-4fd0-8086-392b2530f8f5","method":"GET","route":"/api/v1/work-orders","status":200,"elapsedMs":12}
+
+ ✓ test/hardening.test.ts > database access patterns > finance /purchase-orders uses a small constant number of statements however many rows it returns (no N+1) 287ms
+stdout | test/hardening.test.ts > database access patterns > planner /work-orders uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"b87f2feb-9bad-4759-a56a-8c1520de3ab7","method":"GET","route":"/api/v1/work-orders","status":200,"elapsedMs":12}
+
+stdout | test/hardening.test.ts > database access patterns > planner /work-orders uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"0a0dce67-c35a-4244-b4a5-a5809ff17294","method":"GET","route":"/api/v1/work-orders","status":200,"elapsedMs":7}
+
+stdout | test/hardening.test.ts > database access patterns > planner /work-orders uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"0ffc722e-428a-4a58-baa1-7364d8fae552","method":"GET","route":"/api/v1/work-orders","status":200,"elapsedMs":10}
+
+stdout | test/hardening.test.ts > database access patterns > planner /boms uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"832a2a26-3d54-4139-9a01-0bb609076aec","method":"GET","route":"/api/v1/boms","status":200,"elapsedMs":6}
+
+ ✓ test/hardening.test.ts > database access patterns > planner /work-orders uses a small constant number of statements however many rows it returns (no N+1) 295ms
+stdout | test/hardening.test.ts > database access patterns > planner /boms uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"ef5f7789-70f5-4875-8774-6e71acd1c69f","method":"GET","route":"/api/v1/boms","status":200,"elapsedMs":6}
+
+stdout | test/hardening.test.ts > database access patterns > planner /boms uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"a2f894be-42b6-4ed1-8c57-f50c0e6ebe66","method":"GET","route":"/api/v1/boms","status":200,"elapsedMs":7}
+
+stdout | test/hardening.test.ts > database access patterns > planner /boms uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"75c37d3c-e0e0-48a5-9ac4-2392c00fb3ba","method":"GET","route":"/api/v1/boms","status":200,"elapsedMs":7}
+
+stdout | test/hardening.test.ts > database access patterns > quality /batches uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"6b42edc4-3b90-4bd9-bab2-2648ffed3e1e","method":"GET","route":"/api/v1/batches","status":200,"elapsedMs":12}
+
+ ✓ test/unit/lifecycle.test.ts > graceful shutdown > lets an in-flight request finish before closing dependencies and exiting 0 3387ms
+ ✓ test/hardening.test.ts > database access patterns > planner /boms uses a small constant number of statements however many rows it returns (no N+1) 280ms
+stdout | test/hardening.test.ts > database access patterns > quality /batches uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"3ae63990-cfe8-4991-bf70-52ba5eb76601","method":"GET","route":"/api/v1/batches","status":200,"elapsedMs":10}
+
+ ✓ test/unit/lifecycle.test.ts > graceful shutdown > forces exit 1 when a closer hangs past the deadline 52ms
+ ✓ test/unit/lifecycle.test.ts > graceful shutdown > exits 1 when a closer throws 0ms
+stdout | test/hardening.test.ts > database access patterns > quality /batches uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"e9d84ea6-90f8-43b3-bbec-55bdf6a062ee","method":"GET","route":"/api/v1/batches","status":200,"elapsedMs":8}
+
+stdout | test/hardening.test.ts > database access patterns > quality /batches uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"a04bef5c-7e11-4ac8-b2e4-0548228d07fa","method":"GET","route":"/api/v1/batches","status":200,"elapsedMs":7}
+
+stdout | test/hardening.test.ts > database access patterns > finance /jobs uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"da58a4ea-4e3b-4dc0-ab7c-1cfcc868c1f5","method":"GET","route":"/api/v1/jobs","status":200,"elapsedMs":7}
+
+ ✓ test/hardening.test.ts > database access patterns > quality /batches uses a small constant number of statements however many rows it returns (no N+1) 291ms
+stdout | test/hardening.test.ts > database access patterns > finance /jobs uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"ab17e886-2654-4c10-a8e0-88e54360d9ed","method":"GET","route":"/api/v1/jobs","status":200,"elapsedMs":8}
+
+stdout | test/hardening.test.ts > database access patterns > finance /jobs uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"f1630ab4-e976-44e5-a1a9-fd59c2f1147c","method":"GET","route":"/api/v1/jobs","status":200,"elapsedMs":6}
+
+stdout | test/hardening.test.ts > database access patterns > finance /jobs uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"00da1733-e9c6-4d18-a690-576c617e41d2","method":"GET","route":"/api/v1/jobs","status":200,"elapsedMs":7}
+
+stdout | test/hardening.test.ts > database access patterns > procurement /suppliers uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"8256f7c7-0c93-4e1d-8a81-26143add8ce7","method":"GET","route":"/api/v1/suppliers","status":200,"elapsedMs":4}
+
+ ✓ test/hardening.test.ts > database access patterns > finance /jobs uses a small constant number of statements however many rows it returns (no N+1) 284ms
+stdout | test/hardening.test.ts > database access patterns > procurement /suppliers uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"1b8aed46-220d-42f7-b4f3-7917f0b03c95","method":"GET","route":"/api/v1/suppliers","status":200,"elapsedMs":6}
+
+stdout | test/hardening.test.ts > database access patterns > procurement /suppliers uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"c479428e-5a8c-4d39-acfe-5c74c846f520","method":"GET","route":"/api/v1/suppliers","status":200,"elapsedMs":4}
+
+stdout | test/hardening.test.ts > database access patterns > procurement /suppliers uses a small constant number of statements however many rows it returns (no N+1)
+{"requestId":"e74f56e9-f98f-4732-a0f2-a0a377fd1751","method":"GET","route":"/api/v1/suppliers","status":200,"elapsedMs":7}
+
+stdout | test/hardening.test.ts > database access patterns > bounds a page at 100 rows and rejects larger requests
+{"requestId":"6beb865f-5763-45d9-a34e-a98aa46bc88b","method":"GET","route":"/api/v1/inventory","status":422,"elapsedMs":3}
+
+stdout | test/hardening.test.ts > database access patterns > bounds a page at 100 rows and rejects larger requests
+{"requestId":"a04c3408-520f-4c77-8b62-00d25cccb6fa","method":"GET","route":"/api/v1/inventory","status":422,"elapsedMs":2}
+
+stdout | test/hardening.test.ts > database access patterns > bounds a page at 100 rows and rejects larger requests
+{"requestId":"264fe5a5-2aa6-4c7f-aad9-cbf48c427549","method":"GET","route":"/api/v1/inventory","status":422,"elapsedMs":4}
+
+stdout | test/hardening.test.ts > database access patterns > bounds a page at 100 rows and rejects larger requests
+{"requestId":"6bcc2fc0-0440-4206-92b6-3d32ef6dc378","method":"GET","route":"/api/v1/inventory","status":422,"elapsedMs":3}
+
+ ✓ test/hardening.test.ts > database access patterns > procurement /suppliers uses a small constant number of statements however many rows it returns (no N+1) 273ms
+ ✓ test/hardening.test.ts > database access patterns > bounds a page at 100 rows and rejects larger requests 19ms
+stdout | test/incidents.test.ts > worker exhausts retries for an invalid draft release and recovers after correction
+{"requestId":"19f87685-27a4-467a-a47c-79a53d25021c","method":"POST","route":"/api/v1/work-orders/:id/cancel","status":200,"elapsedMs":20}
+
+ ✓ test/incidents.test.ts > worker exhausts retries for an invalid draft release and recovers after correction 5782ms
+
+ Test Files  16 passed (16)
+      Tests  231 passed (231)
+   Start at  19:46:29
+   Duration  11.55s (transform 3.69s, setup 0ms, import 15.12s, tests 39.32s, environment 3.73s)
+
+ % Coverage report from v8
+
+=============================== Coverage summary ===============================
+Statements   : 86.91% ( 1329/1529 )
+Branches     : 81.49% ( 709/870 )
+Functions    : 79.11% ( 413/522 )
+Lines        : 90.28% ( 1050/1163 )
+================================================================================
+npm notice
+npm notice New major version of npm available! 10.9.9 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

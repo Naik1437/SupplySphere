@@ -56,8 +56,8 @@ async function seed(tx: Prisma.TransactionClient) {
     const { id,supplierId,warehouseId,departmentId,itemId,quantity,unitCostPaise,binId,age } = entry;
     const receivedAt = new Date(now - day*age);
     const order = await tx.purchaseOrder.create({ data: { id,supplierId,warehouseId,departmentId,createdAt:new Date(+receivedAt-7*day),dueAt:new Date(+receivedAt+(age===12?-2:1)*day),status:'RECEIVED',lines:{create:{itemId,quantity,received:quantity,unitCostPaise}} }, include: { lines: true } });
-    const receipt = await tx.receipt.create({ data: { orderId:id,lineId:order.lines[0].id,quantity,receivedAt } });
-    const lot = await tx.lot.create({ data: { id:'LOT-'+itemId+'-'+warehouseId,itemId,binId,onHand:quantity,receiptId:receipt.id,createdAt:receivedAt } });
+    const receipt = await tx.receipt.create({ data: { orderId:id,lineId:order.lines[0].id,quantity,receivedAt,deliveryReference:'DEMO-'+id.toUpperCase(),receivedBinId:binId } });
+    const lot = await tx.lot.create({ data: { id:'LOT-'+itemId+'-'+warehouseId,itemId,binId,onHand:0,receiptId:receipt.id,createdAt:receivedAt } });
     await tx.ledger.create({ data: { lotId:lot.id,type:'RECEIPT',quantityDelta:quantity,reservedDelta:0,ref:receipt.id,actorId:'demo-seed',createdAt:receivedAt } });
   }
   for (const [id,supplierId,status,itemId,unitCostPaise,quantity] of [

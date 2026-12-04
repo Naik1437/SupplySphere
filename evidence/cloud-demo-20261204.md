@@ -1,0 +1,30 @@
+# Hosted SupplySphere demonstration and recovery evidence — 4 December 2026
+
+Scope: synthetic portfolio demonstration only. No production claim, no release approval claim, no real supplier or customer records, no paid resources.
+
+## Managed-hosting observation
+- Render free web service `supplysphere-portfolio-demo`; source branch `deploy/free-cloud-demo-20261204` and deployed revision `d5ca5f97cd03df8543505fd9001ac7e696dc5969`.
+- [Application](https://supplysphere-portfolio-demo.onrender.com/) and [readiness/API base](https://supplysphere-portfolio-demo.onrender.com/api/v1/ready) observed in an independent HTTPS browser. Readiness returned `{"data":{"ok":true,"database":"ready"}}` with a request ID. Procurement demo sign-in rendered five purchase orders and two suppliers. Passwords are not committed.
+- Build and runtime logs show eight migrations applied, synthetic seed, Redis ready, both FastAPI health endpoints HTTP 200, API readiness HTTP 200, worker-readiness marker as startup gate, Caddy listening on public port 10000, and Render deployment status live at 05:17 UTC. Next.js, API, worker and Python processes bind loopback in the one-container demo; Render terminates public HTTPS. Neon is TLS authenticated with a restricted runtime role; network-private PostgreSQL has not been verified.
+- Render memory near 05:32 UTC: 319,922,180 bytes out of 536,870,900 (about 305/512 MiB). Provider logs and metrics are available. No uptime SLA or continuous external outage drill claimed.
+- Auto deploy disabled. This is not a GitHub Environment-approved staging or production release. Embedded ephemeral Redis resets on restart; PostgreSQL outbox persists. Free Render sleeps after inactivity; the shared workspace allowance applies.
+
+## Automated verification of the deployed source
+- [Verify SupplySphere](https://github.com/Naik1437/SupplySphere/actions/runs/47272349312): all 244 API/unit/UI tests, 20 Python tests, 4 browser journeys and 69 Newman assertions passed, including both image vulnerability scans and schema checks.
+- [CodeQL](https://github.com/Naik1437/SupplySphere/actions/runs/47272349408) and [512 MiB cloud smoke](https://github.com/Naik1437/SupplySphere/actions/runs/47272349327) passed. All six checks for the exact commit green.
+- PR #19 remains open; no independent reviews submitted. Existing protected branch and release-tag policies unchanged.
+
+## Real hosted database recovery drill
+- Source Neon branch: `portfolio-demo`. Independent read-write recovery branch `portfolio-restore-drill-20261204` created from source at LSN `0/1C70738`; no live database changes.
+- Source and recovery branch: 26 of 26 table comparisons matched (row counts; business-table checksums; User and Session counts only). Includes all eight migration records. A separate manual snapshot API attempt was rejected because the demo is a non-root branch; no snapshot or scheduled backup claimed.
+- Encrypted independent logical export: AES-256-GCM, random separate 256-bit key; 25 tables, 75 rows, eight migration SQL files and Prisma schema. Password hashes and session contents intentionally excluded. Copy retained privately off-provider. Ciphertext SHA-256: `2a50b52f6a09d0446236f727025abf5e773fb0f88f7d7dee75143bf114dec6a9`. Decryption verified byte-for-byte.
+- The decrypted business records were imported into an isolated `backup_rehearsal_20261204` schema on the recovery branch, using source table types/check constraints/indexes. Result: 25/25 checksums (including redacted User metadata) matched, 75 records restored, zero ledger balance mismatches, zero sessions restored. User password hashes use an unusable reset-required placeholder; no authentication from the rehearsal schema. This is a logical data-rehearsal and same-provider full branch recovery, not a full pg_dump/pg_restore on a new independently operated production server.
+- Production backup retention, off-site scheduled encrypted dumps, independent restore of full schema/constraints/triggers through standard pg_restore, forced provider failover and RPO/RTO measurement are not claimed. Keep the backup key separate; do not commit plaintext exports or secrets.
+
+## A08, A10, A11 and A14 remaining
+- A08: existing `scripts/verify-shipping-sandbox.ts --execute` validates authorized EasyPost test tracker creation/readback. Obtain an actual test key, use test mode only; no purchase or production shipping requests. [EasyPost test tracker docs](https://docs.easypost.com/docs/trackers). No account/test key is connected.
+- A10: an actual separate authorized code owner must review inventory and ledger changes; do not approve one's own PR, fabricate a review, weaken rules or use a second account controlled by the author as independent evidence.
+- A11: existing `release.yml` verifies exact main SHA and passes staging then production GitHub Environments. To promote the managed-hosting topology instead of the SSH-host topology, configure isolated staging and production service/database targets, independent environment reviewers with self-review blocked, and environment-scoped Render API credentials. Keep automatic branch deploy off; the approved job can trigger exact reviewed SHA via [Render Deploy API](https://api-docs.render.com/reference/create-deploy), wait for live and verify readiness. No such approved release has run.
+- A14: [Aiven Valkey Free](https://aiven.io/docs/products/valkey/concepts/valkey-free-tier) is a no-card option with 1 GB RAM, single node and backups, no SLA. Set a dedicated TLS `REDIS_URL` only after verifying noeviction and persistence; never reuse another project's Redis. An account/credential is required before connection and restart recovery tests. [BullMQ production guidance](https://docs.bullmq.io/guide/going-to-production) requires durable persistence and noeviction. Free-tier services can sleep; no artificial keepalive intended to circumvent limits.
+
+Evidence records observed facts; the previous 1,288/1,500 score is a historical estimate, not rescored after hosting.

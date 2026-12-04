@@ -1,0 +1,14 @@
+ preserved_legacy_receipts
+---------------------------
+                         4
+(1 row)
+
+ ledger_mismatches
+-------------------
+                 0
+(1 row)
+
+ runtime_can_update_on_hand
+----------------------------
+ f
+(1 row)

@@ -13,7 +13,7 @@
 
 Staging and production share no host name, environment file, database or volume. `compose.production.yaml` adds Caddy DNS and HTTPS, secure cookies, restart policies and certificate storage; `compose.staging.yaml` only changes the two flags above. All three overlays are checked with `docker compose config` in CI and in [`evidence/static-checks.txt`](../evidence/static-checks.txt). They have not been run on a host: no hosted environment exists yet.
 
-`ops/deploy-host.sh <sha> <staging|production>` runs on the host (installed as `/opt/supplysphere/bin/deploy`): it takes a lock, unpacks the release, validates configuration, builds before touching data, takes a `pg_dump` backup, runs migrations with the schema-owner credential, then starts the services and records the release. `ops/deploy-ci.sh` ships a `git archive` of the exact commit over SSH with a pinned host key and checks `/api/v1/ready` and `/` over HTTPS. `.github/workflows/release.yml` promotes an existing `vX.Y.Z` tag to staging and then to production; configure GitHub Environments so production requires an independent reviewer. The checked-in workflow does not grant or demonstrate that approval.
+`ops/deploy-host.sh <sha> <staging|production>` runs on the host (installed as `/opt/supplysphere/bin/deploy`): it takes a lock, unpacks the release, validates configuration, builds before touching data, takes a `pg_dump` backup, runs migrations with the schema-owner credential, then starts the services and updates `current` and `current-sha` under the deploy-owned environment directory. A failed migration or startup leaves the previous pointers in place. A failed migration may still require a documented operator recovery using the pre-release dump. `ops/deploy-ci.sh` ships a `git archive` of the exact commit over SSH with a pinned host key and checks `/api/v1/ready` and `/` over HTTPS. `.github/workflows/release.yml` promotes an existing `vX.Y.Z` tag to staging and then to production; configure GitHub Environments so production requires an independent reviewer. The checked-in workflow does not grant or demonstrate that approval.
 
 ## Configuration
 
@@ -34,13 +34,13 @@ On SIGTERM the API stops accepting connections, lets requests already accepted f
 
 PostgreSQL is private (no published port). Migrations use a separate schema-owner credential; runtime uses the DML account (select, insert, update). The ledger, audit log, inspections and downtime reject update and delete in the database itself. `scripts/check-migrations.mjs` enforces ordered, never-edited migrations; `ops/schema-drift.sh` fails when `schema.prisma` and the migrations disagree. `ops/query-plans.sh` reproduces the query-plan evidence on a throwaway copy.
 
-Keep the host environment file outside the source checkout, use strong credentials, and never seed demo accounts on production. Provision real scoped users through a controlled administrative import.
+Keep the host environment file outside the source checkout, use strong credentials, and never seed demo accounts on production. Provision real scoped users through a controlled administrative import. The demo profile uses the owner credential to seed the disposable dataset. The API and worker use the allowlisted runtime role. Use `compose.test.yaml` for database regressions so fixture writes have their own connection.
 
 ```powershell
 Get-Content -Raw ops/backup-restore.sh | docker compose exec -T db sh -s
 ```
 
-The drill restores into a separate database, compares aggregates, checks the ledger, and drops the copy. It prints totals and a mismatch count only. Schedule encrypted backups to storage authorized for the deployment and test restoration; publish no backup as evidence.
+The drill restores into a separate database, compares aggregates, checks the ledger, and drops the copy. Readiness covers PostgreSQL, Redis, planning, and analytics. Authorized internal metrics include outbox status counts. It prints totals and a mismatch count only. Schedule encrypted backups to storage authorized for the deployment and test restoration; publish no backup as evidence.
 
 ## Monitoring and response
 
@@ -50,7 +50,7 @@ Use `docker compose ps` and `GET /api/v1/ready` for startup and database health.
 
 The supplier endpoint is an intentional mock. A webhook needs the supplier ID, a timestamp within five minutes, an HMAC of the timestamp and the raw body using that supplier's secret, and a unique event UUID. CSV and EDI-like supplier exchange validates all rows before the transaction.
 
-The shipping module only reads existing EasyPost **test** trackers and checks that the provider reports test mode. It needs an authorized test key and an existing tracker, neither of which is configured, so the real sandbox has not been exercised. The adapter's timeout, retry, rate-limit, rejection and malformed-answer handling is verified against a fault-injected HTTP stub (`test/unit/integrations.test.ts`), which is not evidence about EasyPost itself. Production credentials and label purchases are out of scope. See [EasyPost authentication](https://docs.easypost.com/docs/authentication) and [tracker documentation](https://docs.easypost.com/docs/trackers).
+The shipping module only reads existing EasyPost **test** trackers and checks that the provider reports test mode. It needs an authorized test key. With that key securely set as EASYPOST_TEST_API_KEY in the operator environment, run `node --import tsx scripts/verify-shipping-sandbox.ts --execute` to create a documented synthetic test tracker and fetch it back. The command prints only the tracker ID, mode and status with a timestamp. Use that ID in the warehouse shipping sandbox panel to test the authenticated application route. No real provider success is claimed until the command and app route are exercised against the authorized account. The adapter's timeout, retry, rate-limit, rejection and malformed-answer handling is verified against a fault-injected HTTP stub (`test/unit/integrations.test.ts`), which is not evidence about EasyPost itself. Production credentials and label purchases are out of scope. See [EasyPost authentication](https://docs.easypost.com/docs/authentication) and [tracker documentation](https://docs.easypost.com/docs/trackers).
 
 ## Release gates
 

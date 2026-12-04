@@ -19,6 +19,7 @@ class Receipt(Input):
 class Lot(Input):
     createdAt: AwareDatetime
     onHand: Count
+    unit: Annotated[str, Field(min_length=1, max_length=100)]
 
 class Work(Input):
     quantity: Count
@@ -67,12 +68,12 @@ def suppliers(data: Receipts):
 
 @app.post("/v1/inventory-aging", dependencies=[Depends(internal)])
 def aging(data: Lots):
-    buckets = {"0–30": 0, "31–60": 0, "61–90": 0, "91+": 0}
+    groups = defaultdict(lambda: {"0–30": 0, "31–60": 0, "61–90": 0, "91+": 0})
     for row in data.rows:
         age = max(0, (data.asOf - row.createdAt).days)
         key = "0–30" if age <= 30 else "31–60" if age <= 60 else "61–90" if age <= 90 else "91+"
-        buckets[key] += row.onHand
-    return buckets
+        groups[row.unit][key] += row.onHand
+    return [{"unit": unit, "buckets": buckets} for unit, buckets in sorted(groups.items())]
 
 @app.post("/v1/production-yield", dependencies=[Depends(internal)])
 def production(data: WorkRows):

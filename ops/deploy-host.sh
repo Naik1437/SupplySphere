@@ -8,7 +8,7 @@ target=$2
 # Staging and production use separate directories, env files, Compose projects and volumes, even on one host.
 root=/opt/supplysphere
 env_root="$root/$target"
-exec 9>"$env_root.release.lock"
+exec 9>"$env_root/release.lock"
 flock -n 9
 release="$env_root/releases/$sha"
 mkdir -p "$release"
@@ -25,5 +25,5 @@ umask 077
 "${compose[@]}" exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$env_root/backups/pre-$sha-$(date +%s).dump"
 "${compose[@]}" run --rm --no-deps migrate
 "${compose[@]}" up -d --wait --no-build
-ln -sfn "$release" "$root/current"
-printf '%s\n' "$sha" > "$root/current-sha"
+ln -sfn "$release" "$env_root/current"
+printf '%s\n' "$sha" > "$env_root/current-sha"

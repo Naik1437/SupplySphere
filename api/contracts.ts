@@ -25,7 +25,7 @@ const LotDetail = Lot.extend({
   item: Item, bin: z.object({ id: z.string(), warehouseId: z.string(), name: z.string() }),
   batch: z.object({ id: z.string(), status: z.string() }).nullable()
 });
-export const Receipt = z.object({ id: z.string(), orderId: z.string(), lineId: z.string(), quantity: z.number().int(), accepted: z.boolean(), receivedAt: iso });
+export const Receipt = z.object({ id: z.string(), orderId: z.string(), lineId: z.string(), quantity: z.number().int(), accepted: z.boolean(), receivedAt: iso, deliveryReference: z.string().nullable(), receivedBinId: z.string().nullable() });
 const ReceiptWithLot = Receipt.extend({ lot: Lot.nullable() });
 export const LedgerRow = z.object({
   id: z.string(), lotId: z.string(), type: z.enum(['RECEIPT', 'ADJUSTMENT', 'RESERVE', 'UNRESERVE', 'CONSUME', 'OUTPUT', 'DISPATCH']),
@@ -34,7 +34,7 @@ export const LedgerRow = z.object({
 const BomLine = z.object({ bomId: z.string(), itemId: z.string(), quantity: decimal, unit: z.string(), basePerUnit: z.number().int() });
 export const BomVersion = z.object({ id: z.string(), itemId: z.string(), plantId: z.string(), departmentId: z.string(), version: z.number().int(), minutesPerUnit: z.number().int(), createdAt: iso });
 const WorkStatus = z.enum(['DRAFT', 'RESERVED', 'RELEASED', 'CONSUMED', 'COMPLETE', 'CANCELED']);
-const WorkOrderBase = z.object({ id: z.string(), bomId: z.string(), warehouseId: z.string(), departmentId: z.string(), quantity: z.number().int(), status: WorkStatus, downtimeMin: z.number().int(), createdAt: iso });
+const WorkOrderBase = z.object({ id: z.string(), bomId: z.string(), warehouseId: z.string(), departmentId: z.string(), quantity: z.number().int(), status: WorkStatus, canceledAt: iso.nullable(), downtimeMin: z.number().int(), createdAt: iso });
 const Reservation = z.object({ orderId: z.string(), lotId: z.string(), quantity: z.number().int(), consumed: z.number().int(), status: z.enum(['HELD', 'CONSUMED', 'CANCELED']) });
 const Inspection = z.object({ id: z.string(), batchId: z.string(), sequence: z.number().int(), actorId: z.string(), result: z.enum(['PASS', 'FAIL', 'HOLD']), notes: z.string(), createdAt: iso });
 const BatchBase = z.object({ id: z.string(), orderId: z.string(), quantity: z.number().int(), scrap: z.number().int(), scrapReason: z.string().nullable(), status: z.enum(['HOLD', 'RELEASED', 'DISPATCHED']), createdAt: iso });
@@ -42,20 +42,20 @@ const Shipment = z.object({ id: z.string(), batchId: z.string(), destination: z.
 const Session = z.object({ accessToken: z.string(), user: z.object({ id: z.string(), name: z.string(), role: Role, email: z.string() }) });
 const Outbox = z.object({ id: z.string(), kind: z.string(), ref: z.string(), status: z.enum(['PENDING', 'RETRY', 'DONE', 'FAILED']), createdAt: iso, processedAt: iso.nullable() });
 const PlanMaterial = z.object({
-  itemId: z.string(), gross: z.number(), available: z.number(), incoming: z.number(), shortage: z.number(), reorderPoint: z.number(),
+  itemId: z.string(), gross: z.number(), available: z.number(), incoming: z.number(), shortage: z.number(), needByShortage: z.number(), reorderPoint: z.number(),
   belowReorderPoint: z.boolean(), coverDays: z.number().nullable(), firstCoveredDay: z.number().int().nullable(),
   suggestedOrder: z.object({ quantity: z.number(), orderByDay: z.number().int(), lateByDays: z.number().int() }).nullable()
 });
-const Plan = z.object({
+export const Plan = z.object({
   materials: z.array(PlanMaterial), shortages: z.array(PlanMaterial),
   nextPeriodForecast: z.number().nullable(),
   forecast: z.object({ method: z.string(), value: z.number().nullable(), trendValue: z.number().nullable(), periodsUsed: z.number().int(), backtestMapePercent: z.number().nullable() }),
   requiredMinutes: z.number(), availableMinutes: z.number(), capacityShortfallMinutes: z.number(),
   capacityUtilizationPercent: z.number().nullable(), maxUnitsInCapacity: z.number().int(), needByDay: z.number().int(), assumptions: z.array(z.string())
 });
-const Analytics = z.object({
+export const Analytics = z.object({
   supplierPerformance: z.array(z.object({ supplierId: z.string(), receivedUnits: z.number(), onTimePercent: z.number().nullable(), acceptedPercent: z.number().nullable(), receipts: z.number().int(), averageDelayDays: z.number() })),
-  inventoryAging: z.record(z.string(), z.number()),
+  inventoryAging: z.array(z.object({ unit: z.string(), buckets: z.object({ '0–30': z.number(), '31–60': z.number(), '61–90': z.number(), '91+': z.number() }) })),
   productionYield: z.object({ planned: z.number(), output: z.number(), yieldPercent: z.number().nullable(), scrap: z.number(), scrapPercent: z.number().nullable() }),
   fulfillment: z.object({ orders: z.number().int(), shipped: z.number().int(), open: z.number().int(), fulfillmentPercent: z.number().nullable() }),
   downtime: z.object({ downtimeMinutes: z.number(), affectedOrders: z.number().int(), byReason: z.array(z.object({ reason: z.string(), minutes: z.number(), events: z.number().int() })) }),
@@ -74,6 +74,7 @@ export const responses: Record<string, z.ZodType> = {
     items: list(Item.extend({ conversions: list(z.object({ itemId: z.string(), unit: z.string(), multiplier: decimal })) })),
     plantId: z.string(), departmentId: z.string()
   }),
+  'get /items': list(Item.extend({ conversions: list(z.object({ unit: z.string(), multiplier: decimal })) })),
   'get /suppliers': list(Supplier),
   'post /suppliers': Supplier,
   'post /suppliers/:id/webhook-key/rotate': z.object({ supplierId: z.string(), version: z.number().int(), secret: z.string().length(64) }),
@@ -99,6 +100,7 @@ export const responses: Record<string, z.ZodType> = {
   'post /work-orders/:id/downtime': WorkOrderBase,
   'get /batches': list(BatchBase.extend({ order: WorkOrderBase.extend({ bom: BomVersion.extend({ item: Item }) }), inspections: list(Inspection), shipment: Shipment.nullable(), lot: Lot.nullable() })),
   'get /batches/:id/trace': BatchBase.extend({
+    tracePage:z.object({offset:z.number().int(),limit:z.number().int(),hasMore:z.boolean()}),
     inspections: list(Inspection), shipment: Shipment.nullable(), lot: Lot.nullable(),
     order: WorkOrderBase.extend({ bom: BomVersion, reservations: list(Reservation.extend({ lot: Lot.extend({ receipt: Receipt.extend({ order: z.object({ id: z.string(), supplierId: z.string() }) }).nullable() }) })) })
   }),

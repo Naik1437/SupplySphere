@@ -67,7 +67,7 @@ let store: CounterStore | undefined;
 function activeStore(): CounterStore {
   if (store) return store;
   if (!process.env.REDIS_URL || process.env.LIMITER_STORE === 'memory') return (store = new MemoryStore());
-  connection = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 1, enableOfflineQueue: false, connectTimeout: 1000 });
+  connection = new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 1, enableOfflineQueue: false, connectTimeout: 1000, commandTimeout: 1000 });
   connection.on('error', () => {});
   return (store = new ResilientStore(new RedisStore(connection)));
 }
@@ -76,6 +76,11 @@ export const limiterStore: CounterStore = {
   read: key => activeStore().read(key),
   clear: key => activeStore().clear(key)
 };
+export async function redisReady() {
+  activeStore();
+  if (!connection) return process.env.REDIS_URL === undefined || process.env.LIMITER_STORE === 'memory';
+  return await connection.ping().then(value => value === 'PONG', () => false);
+}
 export async function closeLimiter() { await connection?.quit().catch(() => connection?.disconnect()); }
 
 export type Rule = { name: string; key: string; max: number; windowSeconds: number };

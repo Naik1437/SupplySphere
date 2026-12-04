@@ -3,6 +3,9 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import request from 'supertest';
 import { app } from '../api/app';
 import { db } from '../api/core';
+import { fixtureClient } from './support';
+
+const fixtures = fixtureClient();
 
 const server=request(app);
 const api='/api/v1';
@@ -28,28 +31,28 @@ beforeAll(async()=>{
     tokens[role]=auth.body.data.accessToken;
   }
   raw='INC-RAW-'+suffix;finished='INC-FG-'+suffix;
-  await db.item.create({data:{id:raw,name:'Incident material',kind:'RAW',baseUnit:'ea',safetyStock:2,conversions:{create:{unit:'ea',multiplier:1}}}});
-  await db.item.create({data:{id:finished,name:'Incident output',kind:'FINISHED',baseUnit:'ea',safetyStock:0,conversions:{create:{unit:'ea',multiplier:1}}}});
+  await fixtures.item.create({data:{id:raw,name:'Incident material',kind:'RAW',baseUnit:'ea',safetyStock:2,conversions:{create:{unit:'ea',multiplier:1}}}});
+  await fixtures.item.create({data:{id:finished,name:'Incident output',kind:'FINISHED',baseUnit:'ea',safetyStock:0,conversions:{create:{unit:'ea',multiplier:1}}}});
   const created=await purchase(20);
   po=created.id;
-  const receipt=await post('warehouse','/receipts',{orderId:po,lineId:created.lines[0].id,binId:'RAW-A1',quantity:20}).expect(200);
+  const receipt=await post('warehouse','/receipts',{orderId:po,lineId:created.lines[0].id,binId:'RAW-A1',quantity:20,deliveryReference:'INCIDENT-OPEN'}).expect(200);
   lot=receipt.body.data.lot.id;
   const formula=await post('planner','/boms',{itemId:finished,version:1,minutesPerUnit:5,lines:[{itemId:raw,unit:'ea',quantity:2}]}).expect(200);
   bom=formula.body.data.id;
 });
-afterAll(async()=>{await db.$disconnect();});
+afterAll(async()=>{await Promise.all([db.$disconnect(),fixtures.$disconnect()]);});
 
-test.sequential('stock mismatch: detect a controlled balance-only error and restore ledger-supported count',async()=>{
-  await db.lot.update({where:{id:lot},data:{onHand:{increment:1}}});
-  try {
-    const diff=await get('warehouse','/inventory/reconciliation').expect(200);
-    expect(diff.body.data).toContainEqual({id:lot,onHand:21,reserved:0,ledgerQuantity:20,ledgerReserved:0});
-    console.log('Stock mismatch found through reconciliation: stored 21, ledger 20; source is intentional balance-only update.');
-  } finally {
-    await db.lot.update({where:{id:lot},data:{onHand:{decrement:1}}});
-  }
+test.sequential('stock mismatch: reject a balance-only write and reconcile a valid adjustment',async()=>{
+  expect((await db.$queryRaw<{role:string}[]>`SELECT current_user AS role`)[0].role).toBe('supply_app');
+  await expect(db.lot.update({where:{id:lot},data:{onHand:{increment:1}}})).rejects.toThrow(/denied|privilege/i);
+  const raised = await post('warehouse','/inventory/adjustments',{lotId:lot,quantityDelta:1,reason:'Cycle count'});
+  expect(raised.status).toBe(200);
+  expect(raised.body.data.onHand).toBe(21);
+  const reversed = await post('warehouse','/inventory/adjustments',{lotId:lot,quantityDelta:-1,reason:'Reverse synthetic cycle count'});
+  expect(reversed.status).toBe(200);
+  expect(reversed.body.data.onHand).toBe(20);
   expect((await get('warehouse','/inventory/reconciliation').expect(200)).body.data.some((row:{id:string})=>row.id===lot)).toBe(false);
-  console.log('Controlled balance-only update reverted; mismatch cleared.');
+  console.log('Runtime balance-only change rejected. Adjustments posted to the ledger and the lot reconciled.');
 });
 test.sequential('failed work order: inspect rolled-back shortage and recover after material receipt',async()=>{
   const created=await post('planner','/work-orders',{bomId:bom,warehouseId:'PUN-RAW',quantity:15}).expect(200);
@@ -60,7 +63,7 @@ test.sequential('failed work order: inspect rolled-back shortage and recover aft
   expect(await db.reservation.count({where:{orderId:work}})).toBe(0);
   expect((await db.workOrder.findUniqueOrThrow({where:{id:work}})).status).toBe('DRAFT');
   const replenishment=await purchase(12);
-  await post('warehouse','/receipts',{orderId:replenishment.id,lineId:replenishment.lines[0].id,binId:'RAW-A1',quantity:12}).expect(200);
+  await post('warehouse','/receipts',{orderId:replenishment.id,lineId:replenishment.lines[0].id,binId:'RAW-A1',quantity:12,deliveryReference:'INCIDENT-RESTOCK'}).expect(200);
   await post('planner',path+'/reserve').expect(200);
   expect((await db.reservation.findMany({where:{orderId:work}})).reduce((n,r)=>n+r.quantity,0)).toBe(30);
   await post('planner',path+'/release').expect(200);
@@ -78,25 +81,28 @@ test.sequential('incorrect BOM: reject a unit mismatch and preserve the previous
 });
 test.sequential('supplier delay: exclude an overdue promise from available inbound and recompute after confirmed date',async()=>{
   const pending=await purchase(40);
-  const parameters={bomId:bom,warehouseId:'PUN-RAW',units:25,availableMinutes:120};
+  const parameters={bomId:bom,warehouseId:'PUN-RAW',units:25,availableMinutes:120,needByDay:0};
   const data=async()=> (await post('planner','/planning',parameters).expect(200)).body.data.materials[0];
-  expect(await data()).toMatchObject({incoming:40,shortage:0});
-  await db.purchaseOrder.update({where:{id:pending.id},data:{dueAt:new Date(Date.now()-86400000)}});
+  expect(await data()).toMatchObject({incoming:40,shortage:0,needByShortage:18,firstCoveredDay:1});
+  await fixtures.purchaseOrder.update({where:{id:pending.id},data:{dueAt:new Date(Date.now()-86400000)}});
   expect(await data()).toMatchObject({incoming:0,shortage:18});
   expect((await get('procurement','/purchase-orders?status=ACKNOWLEDGED').expect(200)).body.data.find((r:{id:string})=>r.id===pending.id).dueAt).not.toBe(pending.dueAt);
-  await db.purchaseOrder.update({where:{id:pending.id},data:{dueAt:new Date(nextDay())}});
+  await fixtures.purchaseOrder.update({where:{id:pending.id},data:{dueAt:new Date(nextDay())}});
   expect(await data()).toMatchObject({incoming:40,shortage:0});
 });
 test.sequential('duplicate receipt: reject changed replay and preserve current lot and receipt totals',async()=>{
   const pending=await purchase(5);
-  const payload={orderId:pending.id,lineId:pending.lines[0].id,binId:'RAW-A1',quantity:5};
+  const payload={orderId:pending.id,lineId:pending.lines[0].id,binId:'RAW-A1',quantity:4,deliveryReference:'INCIDENT-DUPLICATE'};
   const key=randomUUID();
   const original=await post('warehouse','/receipts',payload,key).expect(200);
   const replay=await post('warehouse','/receipts',payload,key).expect(200);
   expect(replay.body.data).toEqual(original.body.data);
-  expect((await post('warehouse','/receipts',{...payload,quantity:4},key).expect(409)).body.error.code).toBe('IDEMPOTENCY_MISMATCH');
+  expect((await post('warehouse','/receipts',{...payload,quantity:5},key).expect(409)).body.error.code).toBe('IDEMPOTENCY_MISMATCH');
+  const freshKey = await post('warehouse','/receipts',{...payload,deliveryReference:'incident-duplicate'}).expect(200);
+  expect(freshKey.body.data.id).toBe(original.body.data.id);
+  expect((await post('warehouse','/receipts',{...payload,quantity:3}).expect(409)).body.error.code).toBe('DELIVERY_CONFLICT');
   expect(await db.receipt.count({where:{orderId:pending.id}})).toBe(1);
-  expect((await db.lot.findUniqueOrThrow({where:{receiptId:original.body.data.id}})).onHand).toBe(5);
+  expect((await db.lot.findUniqueOrThrow({where:{receiptId:original.body.data.id}})).onHand).toBe(4);
 });
 test.sequential('worker exhausts retries for an invalid draft release and recovers after correction',async()=>{
   const candidate=await post('planner','/work-orders',{bomId:bom,warehouseId:'PUN-RAW',quantity:1}).expect(200);

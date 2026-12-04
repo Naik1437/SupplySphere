@@ -142,12 +142,15 @@ model Receipt {
   id String @id @default(uuid())
   orderId String
   lineId String
+  deliveryReference String?
+  receivedBinId String?
   quantity Int
   accepted Boolean @default(true)
   receivedAt DateTime @default(now())
   order PurchaseOrder @relation(fields: [orderId], references: [id])
   line PurchaseLine @relation(fields: [lineId], references: [id])
   lot Lot?
+  @@unique([lineId, deliveryReference])
   @@index([orderId, receivedAt])
   @@index([receivedAt(sort: Desc), id(sort: Desc)])
 }
@@ -216,6 +219,7 @@ model WorkOrder {
   departmentId String
   quantity Int
   status String @default("DRAFT")
+  canceledAt DateTime?
   downtimeMin Int @default(0)
   createdAt DateTime @default(now())
   bom BomVersion @relation(fields: [bomId], references: [id])

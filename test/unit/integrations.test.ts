@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { callProvider, createShippingTestTracker, fetchShippingTestTracker, parseSuppliers, shippingSandbox, signatureMatches, signSupplierEvent, supplierWebhookKey, verifyCredential } from '../../api/integrations';
+import { callProvider, createShippingTestTracker, fetchShippingTestTracker, fetchShippoTestTracker, parseSuppliers, shippingSandbox, signatureMatches, signSupplierEvent, supplierWebhookKey, verifyCredential } from '../../api/integrations';
 
 const master = 'm'.repeat(40);
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers });
@@ -205,5 +205,61 @@ describe('operator sandbox fixture', () => {
     await expect(createShippingTestTracker()).rejects.toMatchObject({ code: 'INVALID_PROVIDER_MODE' });
     spy.mockImplementation(async () => json({ id: '../shipments', mode: 'test', status: 'pre_transit' }));
     await expect(createShippingTestTracker()).rejects.toMatchObject({ code: 'INTEGRATION_BAD_RESPONSE' });
+  });
+});
+
+describe('Shippo free test tracking adapter', () => {
+  const warehouse = { role: 'WAREHOUSE' } as never;
+  const response = (id = 'SHIPPO_TRANSIT', status = 'TRANSIT', test = true, carrier = 'shippo') =>
+    ({ carrier, tracking_number: id, test, tracking_status: { status } });
+  it('does authenticated read-only requests for documented fixtures, normalizing the response', async () => {
+    vi.stubEnv('SHIPPO_TEST_API_KEY', 'shippo_test_fixture');
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(response()));
+    expect(await shippingSandbox(warehouse, 'SHIPPO_TRANSIT')).toEqual({ id: 'SHIPPO_TRANSIT', status: 'in_transit', mode: 'test' });
+    expect(spy.mock.calls[0][0]).toBe('https://api.goshippo.com/tracks/shippo/SHIPPO_TRANSIT');
+    expect(spy.mock.calls[0][1]).toMatchObject({ method: 'GET', headers: { authorization: 'ShippoToken shippo_test_fixture' }, redirect: 'error' });
+    spy.mockImplementation(async () => json(response('SHIPPO_DELIVERED', 'DELIVERED')));
+    expect(await fetchShippoTestTracker('SHIPPO_DELIVERED')).toEqual({ id: 'SHIPPO_DELIVERED', status: 'delivered', mode: 'test' });
+  });
+  it('rejects missing, empty test and live keys before any request', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch');
+    for (const key of ['', 'shippo_test_', 'shippo_live_fixture']) {
+      vi.stubEnv('SHIPPO_TEST_API_KEY', key);
+      await expect(fetchShippoTestTracker('SHIPPO_TRANSIT')).rejects.toMatchObject({ code: 'SANDBOX_NOT_CONFIGURED' });
+    }
+    expect(spy).not.toHaveBeenCalled();
+  });
+  it('rejects non-fixture tracking numbers and non-warehouse access', async () => {
+    vi.stubEnv('SHIPPO_TEST_API_KEY', 'shippo_test_fixture');
+    const spy = vi.spyOn(globalThis, 'fetch');
+    for (const id of ['SHIPPO_REAL', 'SHIPPO_../x', '9205590164917312751089']) {
+      await expect(fetchShippoTestTracker(id)).rejects.toMatchObject({ code: 'INVALID_TRACKER' });
+    }
+    await expect(shippingSandbox({ role: 'SUPPLIER' } as never, 'SHIPPO_TRANSIT')).rejects.toMatchObject({ status: 403 });
+    expect(spy).not.toHaveBeenCalled();
+  });
+  it('rejects live, malformed, wrong fixture, wrong carrier and wrong status responses', async () => {
+    vi.stubEnv('SHIPPO_TEST_API_KEY', 'shippo_test_fixture');
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(response('SHIPPO_TRANSIT', 'TRANSIT', false)));
+    await expect(fetchShippoTestTracker('SHIPPO_TRANSIT')).rejects.toMatchObject({ code: 'INVALID_PROVIDER_MODE' });
+    for (const bad of [{}, response('SHIPPO_DELIVERED'), response('SHIPPO_TRANSIT', 'DELIVERED'), response('SHIPPO_TRANSIT', 'TRANSIT', true, 'usps')]) {
+      spy.mockImplementation(async () => json(bad));
+      await expect(fetchShippoTestTracker('SHIPPO_TRANSIT')).rejects.toMatchObject({ code: 'INTEGRATION_BAD_RESPONSE' });
+    }
+  });
+});
+
+describe('Shippo adapter outage and recovery', () => {
+  it('returns a bounded, redacted error when the upstream fails, then recovers on a fresh lookup', async () => {
+    vi.stubEnv('SHIPPO_TEST_API_KEY', 'shippo_test_fixture');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const request = vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ error: 'fictional confidential upstream detail' }, 503));
+    await expect(fetchShippoTestTracker('SHIPPO_TRANSIT')).rejects.toMatchObject({ status: 502, code: 'INTEGRATION_UNAVAILABLE', message: 'Shippo test provider is temporarily failing.' });
+    expect(request.mock.calls.length).toBeGreaterThan(1);
+    expect(request.mock.calls.length).toBeLessThanOrEqual(3);
+    request.mockClear();
+    request.mockResolvedValue(json({ carrier: 'shippo', tracking_number: 'SHIPPO_TRANSIT', test: true, tracking_status: { status: 'TRANSIT' } }));
+    await expect(fetchShippoTestTracker('SHIPPO_TRANSIT')).resolves.toEqual({ id: 'SHIPPO_TRANSIT', status: 'in_transit', mode: 'test' });
+    expect(request).toHaveBeenCalledTimes(1);
   });
 });

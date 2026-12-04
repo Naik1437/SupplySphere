@@ -15,6 +15,7 @@ x-api: &api
     PLANNING_URL: http://planning:8116
     ANALYTICS_URL: http://analytics:8117
     EASYPOST_TEST_API_KEY: ${EASYPOST_TEST_API_KEY:-}
+    SHIPPO_TEST_API_KEY: ${SHIPPO_TEST_API_KEY:-}
     SECURE_COOKIES: ${SECURE_COOKIES:-false}
   networks: [private]
   init: true

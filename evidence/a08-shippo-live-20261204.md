@@ -25,7 +25,7 @@ The server's `fetchShippoTestTracker` at the deployed commit calls the fixed ext
 - A08.002: VERIFIED RUNTIME — authorized external test-mode responses for two official synthetic IDs.
 - A08.015: VERIFIED LOCALLY — local tests reject missing/live keys and unauthorized roles; shared provider tests map 401/403 without retry; both live test-mode requests authenticated successfully.
 - A08.030: VERIFIED RUNTIME — the live UI displayed server-validated external responses, completing the previously outstanding provider scope alongside prior scanner/exchange evidence.
-- A08.019: PARTIAL — dependency failure and retry handling are tested with injected responses; no real Shippo outage/recovery drill was performed.
+- A08.019: VERIFIED LOCALLY — the subsequent explicit test injects persistent 503, verifies bounded retry/redacted 502 and then recovery on a fresh lookup. See [follow-up evidence](a14-valkey-live-20261204.md). A real provider outage was not performed.
 - A08.032, the learner demonstration/requested change, remains pending. No independent review, release approval, always-on uptime, or production deployment is claimed.
 
 Reproduce: log in to the live synthetic demo as warehouse; open Dispatch; enter `SHIPPO_TRANSIT` or `SHIPPO_DELIVERED`; select Check test tracker. A free Render instance may sleep after inactivity. Never use live credentials or actual customer tracking numbers.

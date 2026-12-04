@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { callProvider, parseSuppliers, shippingSandbox, signatureMatches, signSupplierEvent, supplierWebhookKey, verifyCredential } from '../../api/integrations';
+import { callProvider, createShippingTestTracker, fetchShippingTestTracker, parseSuppliers, shippingSandbox, signatureMatches, signSupplierEvent, supplierWebhookKey, verifyCredential } from '../../api/integrations';
 
 const master = 'm'.repeat(40);
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers });
@@ -167,5 +167,43 @@ describe('shipping sandbox adapter', () => {
   });
   it('only warehouse users may query the provider', async () => {
     await expect(shippingSandbox({ role: 'SUPPLIER' } as never, 'trk_abc')).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe('operator sandbox fixture', () => {
+  it('creates a documented synthetic tracker and retrieves the same test record', async () => {
+    vi.stubEnv('EASYPOST_TEST_API_KEY', 'EZTKfake');
+    const tracker = { id: 'trk_fixture', mode: 'test', status: 'pre_transit' };
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json(tracker));
+    const created = await createShippingTestTracker();
+    expect(created).toEqual(tracker);
+    expect(spy.mock.calls[0][0]).toBe('https://api.easypost.com/v2/trackers');
+    expect(spy.mock.calls[0][1]).toMatchObject({ method: 'POST', body: JSON.stringify({ tracker: { tracking_code: 'EZ1000000001', carrier: 'USPS' } }), redirect: 'error' });
+    expect(await fetchShippingTestTracker(created.id)).toEqual(tracker);
+    expect(spy.mock.calls[1][0]).toBe('https://api.easypost.com/v2/trackers/trk_fixture');
+    expect(spy.mock.calls[1][1]).toMatchObject({ method: 'GET' });
+  });
+  it('makes no provider request when a production or missing key is supplied', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch');
+    for (const key of ['', 'EZAK_not_a_test_key']) {
+      vi.stubEnv('EASYPOST_TEST_API_KEY', key);
+      await expect(createShippingTestTracker()).rejects.toMatchObject({ code: 'SANDBOX_NOT_CONFIGURED' });
+    }
+    expect(spy).not.toHaveBeenCalled();
+  });
+  it('does not retry tracker creation on a transient provider failure', async () => {
+    vi.stubEnv('EASYPOST_TEST_API_KEY', 'EZTKfake');
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({}, 503));
+    await expect(createShippingTestTracker()).rejects.toMatchObject({ code: 'INTEGRATION_UNAVAILABLE' });
+    expect(spy).toHaveBeenCalledOnce();
+  });
+  it('rejects malformed, production and mismatched tracker responses', async () => {
+    vi.stubEnv('EASYPOST_TEST_API_KEY', 'EZTKfake');
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json({ id: 'trk_other', mode: 'test', status: 'pre_transit' }));
+    await expect(fetchShippingTestTracker('trk_fixture')).rejects.toMatchObject({ code: 'INTEGRATION_BAD_RESPONSE' });
+    spy.mockImplementation(async () => json({ id: 'trk_fixture', mode: 'production', status: 'pre_transit' }));
+    await expect(createShippingTestTracker()).rejects.toMatchObject({ code: 'INVALID_PROVIDER_MODE' });
+    spy.mockImplementation(async () => json({ id: '../shipments', mode: 'test', status: 'pre_transit' }));
+    await expect(createShippingTestTracker()).rejects.toMatchObject({ code: 'INTEGRATION_BAD_RESPONSE' });
   });
 });

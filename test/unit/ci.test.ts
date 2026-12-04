@@ -1,4 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
@@ -53,8 +56,11 @@ describe('release workflow', () => {
     const script = commands(release.jobs['verified-commit']);
     expect(script).toContain('^v[0-9]+\\.[0-9]+\\.[0-9]+$');
     expect(script).toContain('merge-base --is-ancestor');
-    expect(script).toContain('--workflow verify.yml --branch main --event push');
-    expect(script).toContain('--status success');
+    expect(script).toContain('for workflow in verify.yml codeql.yml');
+    expect(script).toContain('--workflow "$workflow" --branch main --event push --commit "$sha" --limit 1');
+    expect(script).toContain('test "$result" = success');
+    expect(script).toContain('test "$GITHUB_REF" = refs/heads/main');
+    expect(release.on.push).toEqual({ tags: ['v*'] });
     expect(release.on).toHaveProperty('workflow_dispatch');
   });
   it('deploys to staging first and then production, each behind a named environment and the same verified commit', () => {
@@ -83,5 +89,40 @@ describe('static analysis and dependency updates', () => {
   it('updates npm, pip, Docker and GitHub Actions dependencies', () => {
     const config = parse(readFileSync('.github/dependabot.yml', 'utf8')) as { updates: { 'package-ecosystem': string }[] };
     expect(config.updates.map(u => u['package-ecosystem']).sort()).toEqual(['docker', 'github-actions', 'npm', 'pip']);
+  });
+});
+
+describe.skipIf(process.platform === 'win32')('release gate execution with synthetic Git and GitHub responses', () => {
+  const sha = 'a'.repeat(40);
+  function gate(env: Record<string, string | undefined> = {}) {
+    const dir = mkdtempSync(join(tmpdir(), 'release-gate-'));
+    try {
+      const output = join(dir, 'output');
+      const git = join(dir, 'git');
+      const gh = join(dir, 'gh');
+      writeFileSync(git, '#!/bin/sh\ncase "$1" in\nshow-ref) exit "${TAG_EXIT:-0}";;\nrev-parse) echo "${COMMIT_SHA}";;\nmerge-base) exit "${ANCESTOR_EXIT:-0}";;\n*) exit 42;;\nesac\n');
+      writeFileSync(gh, '#!/bin/sh\ncase "$*" in\n*"--workflow verify.yml"*) echo "${VERIFY_RESULT}";;\n*"--workflow codeql.yml"*) echo "${CODEQL_RESULT}";;\n*) exit 42;;\nesac\n');
+      chmodSync(git, 0o755); chmodSync(gh, 0o755);
+      const r = spawnSync('bash', ['-c', commands(release.jobs['verified-commit'])], {
+        encoding: 'utf8',
+        env: { ...process.env, PATH: dir + ':' + process.env.PATH, COMMIT_SHA: sha,
+          RELEASE_TAG: 'v1.2.3', GITHUB_EVENT_NAME: 'push', GITHUB_REF: 'refs/tags/v1.2.3',
+          GITHUB_OUTPUT: output, VERIFY_RESULT: 'success', CODEQL_RESULT: 'success', ...env }
+      });
+      return { status: r.status, output: existsSync(output) ? readFileSync(output, 'utf8') : '' };
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+  it('returns only the exact commit after both checks pass', () => {
+    expect(gate()).toEqual({ status: 0, output: 'commit=' + sha + '\n' });
+    expect(gate({ GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main' }).status).toBe(0);
+  });
+  it.each([
+    { VERIFY_RESULT: 'failure' }, { CODEQL_RESULT: 'failure' }, { CODEQL_RESULT: '' },
+    { ANCESTOR_EXIT: '1' }, { TAG_EXIT: '1' }, { RELEASE_TAG: 'invalid' },
+    { GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/unreviewed' }
+  ])('fails closed without a deployable commit for %j', env => {
+    const result = gate(env);
+    expect(result.status).not.toBe(0);
+    expect(result.output).toBe('');
   });
 });

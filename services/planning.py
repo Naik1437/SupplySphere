@@ -86,11 +86,15 @@ def material_row(plan: Plan, material: Material):
         if first_covered is None and undated and material.available + material.incoming >= gross:
             first_covered = HORIZON_DAYS
     shortage = max(0, gross - material.available - material.incoming)
+    on_time = sum(receipt.quantity for receipt in material.schedule if receipt.day <= plan.needByDay)
+    if not material.schedule and plan.needByDay == HORIZON_DAYS:
+        on_time = material.incoming
+    need_by_shortage = max(0, gross - material.available - on_time)
     reorder_point = material.leadDays * material.averageDailyDemand + material.safetyStock
     order_quantity = max(0, math.ceil(gross + material.safetyStock - material.available - material.incoming))
     row = {
         "itemId": material.itemId, "gross": gross, "available": material.available,
-        "incoming": material.incoming, "shortage": shortage, "reorderPoint": reorder_point,
+        "incoming": material.incoming, "shortage": shortage, "needByShortage": need_by_shortage, "reorderPoint": reorder_point,
         "belowReorderPoint": material.available + material.incoming < reorder_point,
         "coverDays": round(material.available / material.averageDailyDemand, 1) if material.averageDailyDemand else None,
         "firstCoveredDay": first_covered,
@@ -109,7 +113,7 @@ def calculate(plan: Plan):
     rows = [material_row(plan, material) for material in plan.materials]
     used = plan.units * plan.minutesPerUnit
     return {
-        "materials": rows, "shortages": [row for row in rows if row["shortage"]],
+        "materials": rows, "shortages": [row for row in rows if row["needByShortage"]],
         "nextPeriodForecast": forecast(plan.demandHistory)["value"],
         "forecast": forecast(plan.demandHistory),
         "requiredMinutes": used, "availableMinutes": plan.availableMinutes,
@@ -121,7 +125,8 @@ def calculate(plan: Plan):
             "Quantities use item base units and subtract existing reservations.",
             "Gross requirement is units times BOM quantity and falls due on the need-by day.",
             "Incoming counts approved or acknowledged outstanding quantities due within thirty days, on their due day.",
-            "Shortage is gross minus stock minus all incoming; covered-by day shows when receipts close it.",
+            "Need-by shortage counts on-time inbound only. Horizon shortage counts all inbound; "
+            "covered-by day shows when receipts close it.",
             "Suggested orders also restore safety stock and must be placed one lead time before the need-by day.",
             "Reorder point is observed thirty-day consumption per day times lead time plus safety stock.",
             "Forecast is the average of up to three completed weekly dispatch buckets; trend is a least-squares extension.",

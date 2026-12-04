@@ -1,0 +1,29 @@
+name: Uptime check
+# Free external monitoring: GitHub-hosted runners probe the public HTTPS origins and the run fails (and GitHub emails the
+# repository owner) when an origin is down. Set the repository variable UPTIME_URLS to space-separated https origins.
+# With no variable set the job reports that nothing is monitored and passes, so it never claims health it did not check.
+# GitHub pauses scheduled workflows after 60 days without repository activity; run it by hand to resume.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Probe readiness and the web page
+        env:
+          UPTIME_URLS: ${{ vars.UPTIME_URLS }}
+        run: |
+          set -eu
+          if [ -z "${UPTIME_URLS:-}" ]; then echo "::notice::UPTIME_URLS is not set, so nothing is monitored."; exit 0; fi
+          failed=0
+          for origin in $UPTIME_URLS; do
+            echo "$origin" | grep -Eq '^https://[a-zA-Z0-9.-]+$' || { echo "::error::Not an https origin: $origin"; failed=1; continue; }
+            curl --fail --silent --show-error --max-time 15 --retry 2 "$origin/api/v1/ready" >/dev/null && curl --fail --silent --show-error --max-time 15 "$origin/" >/dev/null \
+              && echo "OK $origin" || { echo "::error::DOWN $origin"; failed=1; }
+          done
+          exit "$failed"

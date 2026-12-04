@@ -5,6 +5,9 @@ import request from 'supertest';
 import { app } from '../api/app';
 import { db, queryStats } from '../api/core';
 import { RedisStore } from '../api/limits';
+import { fixtureClient } from './support';
+
+const fixtures = fixtureClient();
 
 // Behind the Caddy gateway the API trusts exactly one proxy hop; tests send the forwarded address the gateway would.
 app.set('trust proxy', 1);
@@ -28,7 +31,7 @@ beforeAll(async () => {
   }
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
-afterAll(async () => { await db.$disconnect(); });
+afterAll(async () => { await Promise.all([db.$disconnect(),fixtures.$disconnect()]); });
 
 describe('login protection', () => {
   it('locks an account after repeated failures from one address, even for the right password', async () => {
@@ -101,18 +104,18 @@ describe('append-only history', () => {
     const id = 'IMM-' + randomUUID().slice(0, 8).toUpperCase();
     expect((await post('procurement', '/suppliers', { id, name: 'Immutable history', leadDays: 3 })).status).toBe(200);
     const audit = await db.audit.findFirstOrThrow({ where: { target: id } });
-    await expect(db.$executeRaw`UPDATE "Audit" SET "action" = 'FORGED' WHERE "id" = ${audit.id}`).rejects.toThrow(/append only/);
+    await expect(fixtures.$executeRaw`UPDATE "Audit" SET "action" = 'FORGED' WHERE "id" = ${audit.id}`).rejects.toThrow(/append only/);
     await expect(db.$executeRaw`DELETE FROM "Audit" WHERE "id" = ${audit.id}`).rejects.toThrow();
-    await expect(db.$executeRaw`UPDATE "Audit" SET "details" = '{}'::jsonb WHERE "target" = ${id}`).rejects.toThrow(/append only/);
+    await expect(fixtures.$executeRaw`UPDATE "Audit" SET "details" = '{}'::jsonb WHERE "target" = ${id}`).rejects.toThrow(/append only/);
     expect(await db.audit.findUniqueOrThrow({ where: { id: audit.id } })).toMatchObject({ action: 'SUPPLIER_CREATED' });
     const done = await db.operation.findFirstOrThrow({ where: { key: { startsWith: audit.actorId + '.' }, result: { not: undefined } }, orderBy: { createdAt: 'desc' } });
     await expect(db.$executeRaw`UPDATE "Operation" SET "result" = '{"forged":true}'::jsonb WHERE "key" = ${done.key}`).rejects.toThrow(/write once/);
-    await expect(db.$executeRaw`UPDATE "Operation" SET "fingerprint" = 'x' WHERE "key" = ${done.key}`).rejects.toThrow(/write once/);
+    await expect(fixtures.$executeRaw`UPDATE "Operation" SET "fingerprint" = 'x' WHERE "key" = ${done.key}`).rejects.toThrow(/write once/);
     await expect(db.$executeRaw`DELETE FROM "Operation" WHERE "key" = ${done.key}`).rejects.toThrow();
   });
   it('still lets the ledger refuse edits', async () => {
     const row = await db.ledger.findFirstOrThrow();
-    await expect(db.$executeRaw`UPDATE "Ledger" SET "quantityDelta" = 1 WHERE "id" = ${row.id}`).rejects.toThrow(/append only/);
+    await expect(fixtures.$executeRaw`UPDATE "Ledger" SET "quantityDelta" = 1 WHERE "id" = ${row.id}`).rejects.toThrow(/append only/);
   });
 });
 describe('integration failures stay safe and distinguishable', () => {
@@ -149,6 +152,13 @@ describe('integration failures stay safe and distinguishable', () => {
     vi.unstubAllEnvs();
     expect((await post('planner', '/planning', plan)).status).toBe(200);
   });
+  it('rejects valid JSON with the wrong analytics response shape', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ invalid: true }));
+    const result = await get('finance','/analytics');
+    expect(result.status).toBe(502);
+    expect(result.body.error.code).toBe('SERVICE_ERROR');
+    expect(JSON.stringify(result.body)).not.toContain('invalid":true');
+  });
   it('treats a planning service rejection as a 502 service error', async () => {
     const boms = await get('planner', '/boms?limit=1');
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ detail: 'nope' }, { status: 422 }));
@@ -156,6 +166,20 @@ describe('integration failures stay safe and distinguishable', () => {
     expect(res.status).toBe(502);
     expect(res.body.error.code).toBe('SERVICE_ERROR');
   });
+});
+it('gives the runtime login only the required table and column privileges', async () => {
+  const [acl] = await db.$queryRaw<Record<string,string|boolean>[]>`
+    SELECT current_user AS role,
+      has_table_privilege(current_user, '"User"', 'INSERT') AS "canCreateUsers",
+      has_column_privilege(current_user, '"User"', 'role', 'UPDATE') AS "canChangeUserRole",
+      has_column_privilege(current_user, '"Lot"', 'onHand', 'UPDATE') AS "canSetStock",
+      has_column_privilege(current_user, '"PurchaseOrder"', 'status', 'UPDATE') AS "canAdvancePurchases",
+      has_column_privilege(current_user, '"PurchaseOrder"', 'dueAt', 'UPDATE') AS "canChangeDueDate",
+      has_table_privilege(current_user, '"Audit"', 'DELETE') AS "canDeleteAudit",
+      has_table_privilege(current_user, '"_prisma_migrations"', 'SELECT') AS "canReadMigrationHistory"`;
+  expect(acl).toEqual({role:'supply_app',canCreateUsers:false,canChangeUserRole:false,canSetStock:false,
+    canAdvancePurchases:true,canChangeDueDate:false,canDeleteAudit:false,canReadMigrationHistory:false});
+  await expect(db.$executeRaw`UPDATE "User" SET role='FINANCE' WHERE false`).rejects.toThrow(/denied|privilege/i);
 });
 describe('logs never carry credentials or business payloads', () => {
   it('keeps passwords, tokens, signatures and request bodies out of every log line', async () => {

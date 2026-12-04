@@ -11,7 +11,10 @@ export const orderInput = z.object({
   supplierId: id, warehouseId: id, dueAt: z.iso.datetime(),
   lines: z.array(z.object({ itemId: id, quantity: qty, unitCostPaise: qty }).strict()).min(1).max(30)
 }).strict().refine(input => new Set(input.lines.map(line => line.itemId)).size === input.lines.length, 'Each item may appear only once.');
-export const receiptInput = z.object({ orderId: id, lineId: id, binId: id, quantity: qty, accepted: z.boolean().default(true) }).strict();
+export const receiptInput = z.object({
+  orderId: id, lineId: id, binId: id, quantity: qty, accepted: z.boolean().default(true),
+  deliveryReference: z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9._/-]{0,79}$/, 'Enter the delivery note reference using letters, digits, . _ / or -.')
+}).strict();
 export const adjustmentInput = z.object({ lotId: id, quantityDelta: z.number().int().min(-1000000).max(1000000).refine(x => x !== 0), reason: text(500) }).strict();
 export async function replaceSupplier(tx: Tx, actor: Actor, input: z.infer<typeof supplierInput>) {
   allow(actor, 'PROCUREMENT');
@@ -25,6 +28,7 @@ export async function replaceSupplier(tx: Tx, actor: Actor, input: z.infer<typeo
 }
 export async function createOrder(tx: Tx, actor: Actor, input: z.infer<typeof orderInput>) {
   allow(actor, 'PROCUREMENT');
+  requireThat(input.dueAt.slice(0, 10) >= new Date().toISOString().slice(0, 10), 422, 'PAST_DUE_DATE', 'Expected receipt date must be today or later (UTC).');
   found(await tx.warehouse.findFirst({ where: { AND: [warehouseScope(actor), { id: input.warehouseId }] } }));
   found(await tx.supplier.findFirst({ where: { id: input.supplierId, plantId: actor.plantId, active: true } }));
   const items = await tx.item.count({ where: { id: { in: input.lines.map(l => l.itemId) }, kind: 'RAW' } });
@@ -51,11 +55,22 @@ export async function advanceOrder(tx: Tx, actor: Actor, orderId: string, action
 export async function receive(tx: Tx, actor: Actor, input: z.infer<typeof receiptInput>) {
   allow(actor, 'WAREHOUSE');
   const order = await lockedOrder(tx, actor, input.orderId);
-  requireThat(['ACKNOWLEDGED', 'PARTIAL'].includes(order.status), 409, 'ORDER_STATE', 'Only acknowledged or partially received orders can be received.');
   const line = found(order.lines.find(row => row.id === input.lineId));
+  const previous = await tx.receipt.findUnique({
+    where: { lineId_deliveryReference: { lineId: line.id, deliveryReference: input.deliveryReference } }, include: { lot: true }
+  });
+  if (previous) {
+    requireThat(previous.quantity === input.quantity && previous.accepted === input.accepted && previous.receivedBinId === input.binId,
+      409, 'DELIVERY_CONFLICT', 'This delivery reference is already recorded with different receipt details.');
+    return previous;
+  }
+  requireThat(['ACKNOWLEDGED', 'PARTIAL'].includes(order.status), 409, 'ORDER_STATE', 'Only acknowledged or partially received orders can be received.');
   found(await tx.bin.findFirst({ where: { id: input.binId, warehouseId: order.warehouseId } }));
   requireThat(input.quantity <= line.quantity - line.received, 409, 'OVER_RECEIPT', 'Quantity exceeds the outstanding purchase line.');
-  const receipt = await tx.receipt.create({ data: { orderId: order.id, lineId: line.id, quantity: input.quantity, accepted: input.accepted } });
+  const receipt = await tx.receipt.create({ data: {
+    orderId: order.id, lineId: line.id, quantity: input.quantity, accepted: input.accepted,
+    deliveryReference: input.deliveryReference, receivedBinId: input.binId
+  } });
   if (!input.accepted) {
     await audit(tx, actor, 'RECEIPT_REJECTED', receipt.id, { binId: input.binId });
     return { ...receipt, lot: null };
@@ -63,16 +78,17 @@ export async function receive(tx: Tx, actor: Actor, input: z.infer<typeof receip
   await tx.purchaseLine.update({ where: { id: line.id }, data: { received: { increment: input.quantity } } });
   const complete = order.lines.every(row => row.received + (row.id === line.id ? input.quantity : 0) === row.quantity);
   await tx.purchaseOrder.update({ where: { id: order.id }, data: { status: complete ? 'RECEIVED' : 'PARTIAL' } });
-  const lot = await tx.lot.create({ data: { itemId: line.itemId, binId: input.binId, receiptId: receipt.id, onHand: input.quantity } });
+  const lot = await tx.lot.create({ data: { itemId: line.itemId, binId: input.binId, receiptId: receipt.id, onHand: 0 } });
   await tx.ledger.create({ data: { lotId: lot.id, actorId: actor.id, ref: receipt.id, type: 'RECEIPT', quantityDelta: input.quantity, reservedDelta: 0 } });
   await tx.outbox.create({ data: { kind: 'receipt-recorded', ref: receipt.id } });
-  return { ...receipt, lot };
+  return { ...receipt, lot: await tx.lot.findUniqueOrThrow({ where: { id: lot.id } }) };
 }
 export async function adjust(tx: Tx, actor: Actor, input: z.infer<typeof adjustmentInput>) {
   allow(actor, 'WAREHOUSE');
   const lot = found(await tx.lot.findFirst({ where: { id: input.lotId, bin: { warehouse: warehouseScope(actor) }, item: { kind: 'RAW' } } }));
-  const changed = await tx.$executeRaw`UPDATE "Lot" SET "onHand" = "onHand" + ${input.quantityDelta} WHERE "id" = ${lot.id} AND "onHand" + ${input.quantityDelta} >= "reserved"`;
-  requireThat(changed === 1, 409, 'STOCK_RESERVED', 'Adjustment would consume reserved stock or make on-hand negative.');
+  const [balance] = await tx.$queryRaw<{onHand:number;reserved:number}[]>`
+    SELECT "onHand", reserved FROM "Lot" WHERE id=${lot.id} FOR UPDATE`;
+  requireThat(balance && balance.onHand + input.quantityDelta >= balance.reserved, 409, 'STOCK_RESERVED', 'Adjustment would consume reserved stock or make on-hand negative.');
   await tx.ledger.create({ data: { lotId: lot.id, actorId: actor.id, ref: lot.id, type: 'ADJUSTMENT', quantityDelta: input.quantityDelta, reservedDelta: 0, reason: input.reason } });
   await audit(tx, actor, 'STOCK_ADJUSTED', lot.id, { reason: input.reason, quantityDelta: input.quantityDelta });
   return tx.lot.findUniqueOrThrow({ where: { id: lot.id } });

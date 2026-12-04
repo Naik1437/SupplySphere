@@ -35,6 +35,8 @@ jobs:
       - name: Migration order and immutability
         run: node scripts/check-migrations.mjs "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}"
       - run: npm run check && npm run lint
+      - name: Check published API contracts
+        run: npx tsx scripts/make-contracts.ts --check
       - name: Node runtime dependency audit
         run: npm audit --omit=dev --audit-level=high
       - name: Python lint and dependency audit

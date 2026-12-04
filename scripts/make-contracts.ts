@@ -1,9 +1,15 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { openapi } from '../api/app';
 import { db } from '../api/core';
 
 const destination = 'docs/api';
-mkdirSync(destination, { recursive: true });
+const check = process.argv.includes('--check');
+if (!check) mkdirSync(destination, { recursive: true });
+function publish(file: string, value: unknown) {
+  const serialized = JSON.stringify(value, null, 2) + '\n';
+  if (!check) return writeFileSync(file, serialized);
+  if (readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== serialized) throw new Error('Regenerate ' + file);
+}
 const variables = (owner: string) => ({ email: owner + '@demo.supplysphere.test', password: '{{demoPassword}}' });
 const item = (name: string, method: string, path: string, body?: object, test: string[] = [], auth = true, mutation = false) => ({
   name,
@@ -40,7 +46,7 @@ const collection = {
     ] },
     login('finance'),post('Approve purchase order','/purchase-orders/{{purchaseId}}/approve',{}),
     login('supplier'),post('Acknowledge purchase order','/purchase-orders/{{purchaseId}}/acknowledge',{}),
-    login('warehouse'),post('Receive purchase line','/receipts',{orderId:'{{purchaseId}}',lineId:'{{lineId}}',binId:'RAW-A1',quantity:7}),
+    login('warehouse'),post('Receive purchase line','/receipts',{orderId:'{{purchaseId}}',lineId:'{{lineId}}',binId:'RAW-A1',quantity:7,deliveryReference:'POSTMAN-PACKING-NOTE'}),
     get('Inventory','/inventory'),get('Ledger','/ledger'),
     login('planner'),get('BOM revisions','/boms'),item('Run scoped MRP','POST','/planning',{bomId:'PUMP-BOM-2',warehouseId:'PUN-RAW',units:2,availableMinutes:480,needByDay:1},['pm.test("typed planning result", () => { const d = pm.response.json().data; pm.expect(d.materials).to.be.an("array"); pm.expect(d.forecast.method).to.equal("moving-average-3"); pm.expect(d.needByDay).to.equal(1); });']),
     post('Create work order','/work-orders',{bomId:'PUMP-BOM-2',warehouseId:'PUN-RAW',quantity:2},[output('workId','pm.response.json().data.id')]),
@@ -48,7 +54,7 @@ const collection = {
     post('Release work order','/work-orders/{{workId}}/release',{}),
     login('warehouse'),post('Issue raw material with actual quantities','/work-orders/{{workId}}/consume',{actuals:[{itemId:'AL-001',quantity:1590},{itemId:'BR-021',quantity:4}]},['pm.test("work order consumed", () => pm.expect(pm.response.json().data.status).to.equal("CONSUMED"));']),
     login('planner'),post('Log downtime with a reason','/work-orders/{{workId}}/downtime',{minutes:5,reason:'Postman changeover'},['pm.test("downtime recorded", () => pm.expect(pm.response.json().data.downtimeMin).to.be.at.least(5));']),
-    post('Receive finished batch','/work-orders/{{workId}}/output',{binId:'FG-B1',quantity:2,scrap:0},[output('batchId','pm.response.json().data.id'),'pm.test("new output starts on hold", () => pm.expect(pm.response.json().data.status).to.equal("HOLD"));']),
+    post('Receive finished batch','/work-orders/{{workId}}/output',{binId:'FG-B1',quantity:1,scrap:1,scrapReason:'Synthetic variance'},[output('batchId','pm.response.json().data.id'),'pm.test("new output starts on hold", () => pm.expect(pm.response.json().data.status).to.equal("HOLD"));']),
     login('quality'),post('Inspect batch','/batches/{{batchId}}/inspections',{result:'PASS',notes:'Synthetic dimensional check'}),
     post('Release batch','/batches/{{batchId}}/release',{reason:'Final inspection passed'}),
     login('warehouse'),post('Dispatch batch','/batches/{{batchId}}/dispatch',{destination:'Synthetic customer'}),get('Trace finished batch','/batches/{{batchId}}/trace'),
@@ -56,6 +62,6 @@ const collection = {
     get('Operations analytics for a window','/analytics?from=2020-01-01T00%3A00%3A00.000Z',['pm.test("window echoed", () => pm.expect(pm.response.json().data.scope.from).to.equal("2020-01-01T00:00:00.000Z"));'])
   ]
 };
-writeFileSync(destination+'/openapi.json',JSON.stringify(openapi,null,2)+'\n');
-writeFileSync(destination+'/SupplySphere.postman_collection.json',JSON.stringify(collection,null,2)+'\n');
+publish(destination+'/openapi.json',openapi);
+publish(destination+'/SupplySphere.postman_collection.json',collection);
 await db.$disconnect();

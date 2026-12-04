@@ -1,0 +1,76 @@
+ Container supplysphere-assessment-local-redis-1 Running
+ Container supplysphere-assessment-local-db-1 Running
+ Container supplysphere-assessment-local-web-1 Creating
+ Container supplysphere-assessment-local-analytics-1 Creating
+ Container supplysphere-assessment-local-planning-1 Creating
+ Container supplysphere-assessment-local-migrate-1 Creating
+ Container supplysphere-assessment-local-planning-1 Created
+ Container supplysphere-assessment-local-web-1 Created
+ Container supplysphere-assessment-local-migrate-1 Created
+ Container supplysphere-assessment-local-worker-1 Creating
+ Container supplysphere-assessment-local-analytics-1 Created
+ Container supplysphere-assessment-local-api-1 Creating
+ Container supplysphere-assessment-local-worker-1 Created
+ Container supplysphere-assessment-local-api-1 Created
+ Container supplysphere-assessment-local-gateway-1 Creating
+ Container supplysphere-assessment-local-gateway-1 Created
+ Container supplysphere-assessment-local-analytics-1 Starting
+ Container supplysphere-assessment-local-db-1 Waiting
+ Container supplysphere-assessment-local-planning-1 Starting
+ Container supplysphere-assessment-local-web-1 Starting
+ Container supplysphere-assessment-local-redis-1 Waiting
+ Container supplysphere-assessment-local-db-1 Healthy
+ Container supplysphere-assessment-local-migrate-1 Starting
+ Container supplysphere-assessment-local-redis-1 Healthy
+ Container supplysphere-assessment-local-analytics-1 Started
+ Container supplysphere-assessment-local-analytics-1 Waiting
+ Container supplysphere-assessment-local-planning-1 Started
+ Container supplysphere-assessment-local-planning-1 Waiting
+ Container supplysphere-assessment-local-web-1 Started
+ Container supplysphere-assessment-local-web-1 Waiting
+ Container supplysphere-assessment-local-migrate-1 Started
+ Container supplysphere-assessment-local-migrate-1 Waiting
+ Container supplysphere-assessment-local-migrate-1 Exited
+ Container supplysphere-assessment-local-worker-1 Starting
+ Container supplysphere-assessment-local-worker-1 Started
+ Container supplysphere-assessment-local-planning-1 Healthy
+ Container supplysphere-assessment-local-analytics-1 Healthy
+ Container supplysphere-assessment-local-api-1 Starting
+ Container supplysphere-assessment-local-api-1 Started
+ Container supplysphere-assessment-local-api-1 Waiting
+ Container supplysphere-assessment-local-web-1 Healthy
+ Container supplysphere-assessment-local-api-1 Healthy
+ Container supplysphere-assessment-local-gateway-1 Starting
+ Container supplysphere-assessment-local-gateway-1 Started
+ Container supplysphere-assessment-local-worker-1 Waiting
+ Container supplysphere-assessment-local-db-1 Waiting
+ Container supplysphere-assessment-local-web-1 Waiting
+ Container supplysphere-assessment-local-analytics-1 Waiting
+ Container supplysphere-assessment-local-planning-1 Waiting
+ Container supplysphere-assessment-local-redis-1 Waiting
+ Container supplysphere-assessment-local-migrate-1 Waiting
+ Container supplysphere-assessment-local-gateway-1 Waiting
+ Container supplysphere-assessment-local-api-1 Waiting
+ Container supplysphere-assessment-local-migrate-1 Exited
+ Container supplysphere-assessment-local-db-1 Healthy
+ Container supplysphere-assessment-local-api-1 Healthy
+ Container supplysphere-assessment-local-planning-1 Healthy
+ Container supplysphere-assessment-local-web-1 Healthy
+ Container supplysphere-assessment-local-redis-1 Healthy
+ Container supplysphere-assessment-local-analytics-1 Healthy
+ Container supplysphere-assessment-local-worker-1 Healthy
+ Container supplysphere-assessment-local-gateway-1 Healthy
+migrate-1  | Prisma schema loaded from prisma/schema.prisma
+migrate-1  | Datasource "db": PostgreSQL database "supplysphere", schema "public" at "db:5432"
+migrate-1  |
+migrate-1  | 7 migrations found in prisma/migrations
+migrate-1  |
+migrate-1  | Applying migration `202612040001_stock_posting_and_delivery_identity`
+migrate-1  |
+migrate-1  | The following migration(s) have been applied:
+migrate-1  |
+migrate-1  | migrations/
+migrate-1  |   └─ 202612040001_stock_posting_and_delivery_identity/
+migrate-1  |     └─ migration.sql
+migrate-1  |
+migrate-1  | All migrations have been successfully applied.

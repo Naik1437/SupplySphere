@@ -3,6 +3,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { app } from '../api/app';
 import { db } from '../api/core';
+import { fixtureClient } from './support';
+
+const fixtures = fixtureClient();
 
 const api = '/api/v1';
 const root = request(app);
@@ -25,10 +28,10 @@ beforeAll(async () => {
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     tokens[name] = res.body.data.accessToken;
   }
-  await db.item.create({ data: { id:metal,name:'Concurrency test raw material',baseUnit:'g',kind:'RAW',safetyStock:500,conversions:{create:[{unit:'g',multiplier:1},{unit:'kg',multiplier:1000}]}} });
-  await db.item.create({ data: { id:product,name:'Concurrency test output',baseUnit:'ea',kind:'FINISHED',safetyStock:0,conversions:{create:{unit:'ea',multiplier:1}}} });
+  await fixtures.item.create({ data: { id:metal,name:'Concurrency test raw material',baseUnit:'g',kind:'RAW',safetyStock:500,conversions:{create:[{unit:'g',multiplier:1},{unit:'kg',multiplier:1000}]}} });
+  await fixtures.item.create({ data: { id:product,name:'Concurrency test output',baseUnit:'ea',kind:'FINISHED',safetyStock:0,conversions:{create:{unit:'ea',multiplier:1}}} });
 });
-afterAll(async () => { await db.$disconnect(); });
+afterAll(async () => { await Promise.all([db.$disconnect(),fixtures.$disconnect()]); });
 
 describe.sequential('Project 15 PostgreSQL acceptance', () => {
   it('validates authentication and all six roles, with plant, warehouse and department scope', async () => {
@@ -77,11 +80,11 @@ describe.sequential('Project 15 PostgreSQL acceptance', () => {
   });
   it('replays concurrent receipt once with one lot, ledger and queue event', async () => {
     const order = await db.purchaseOrder.findUniqueOrThrow({where:{id:orderId},include:{lines:true}});
-    const input = { orderId,lineId:order.lines[0].id,binId:'RAW-A1',quantity:10000 };
+    const input = { orderId,lineId:order.lines[0].id,binId:'RAW-A1',quantity:10000,deliveryReference:'ASN-OPERATIONS' };
     expect((await post('warehouse','/receipts',{...input,quantity:10001})).body.error.code).toBe('OVER_RECEIPT');
     expect((await post('warehouse','/receipts',{...input,binId:'AUX-A1'})).status).toBe(404);
     const key=randomUUID();
-    const [one,two]=await Promise.all([post('warehouse','/receipts',input,key),post('warehouse','/receipts',input,key)]);
+    const [one,two]=await Promise.all([post('warehouse','/receipts',input,key),post('warehouse','/receipts',{...input,deliveryReference:'asn-operations'})]);
     expect([one.status,two.status], JSON.stringify([one.body,two.body])).toEqual([200,200]);
     expect(one.body.data).toEqual(two.body.data);
     receiptId=one.body.data.id; rawLot=one.body.data.lot.id;
@@ -131,7 +134,7 @@ describe.sequential('Project 15 PostgreSQL acceptance', () => {
   });
   it('rolls back a multi-component shortage and reverses a canceled reservation', async () => {
     const spare='TEST-EMPTY-'+suffix;
-    await db.item.create({data:{id:spare,name:'Unavailable component',kind:'RAW',baseUnit:'ea',safetyStock:0,conversions:{create:{unit:'ea',multiplier:1}}}});
+    await fixtures.item.create({data:{id:spare,name:'Unavailable component',kind:'RAW',baseUnit:'ea',safetyStock:0,conversions:{create:{unit:'ea',multiplier:1}}}});
     const bom=await post('planner','/boms',{itemId:product,version:2,minutesPerUnit:10,lines:[{itemId:metal,quantity:100,unit:'g'},{itemId:spare,quantity:1,unit:'ea'}]});
     expect(bom.status).toBe(200);
     const work=await post('planner','/work-orders',{bomId:bom.body.data.id,warehouseId:'PUN-RAW',quantity:5});

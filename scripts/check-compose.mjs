@@ -25,7 +25,7 @@ for (const n of ['api', 'worker', 'web', 'planning', 'analytics']) {
 }
 check(Object.values(local.services).every(s => !s.privileged && !s.volumes?.some(v => String(v.source).includes('docker.sock'))), 'local: no privileged container and no Docker socket mount');
 check(local.services.api.environment.TRUST_PROXY_HOPS === '1', 'local: the API trusts exactly the gateway hop');
-check(local.services.api.environment.DATABASE_URL.includes('supply_app:') && local.services.migrate.environment.DATABASE_URL.includes('supply_admin:'), 'local: runtime uses supply_app and only migrations use the schema owner');
+check(local.services.api.environment.DATABASE_URL.includes('supply_app:') && local.services.migrate.environment.DATABASE_URL.includes('supply_admin:'), 'local: runtime uses supply_app and migrations use the schema owner');
 check(local.services.api.stop_grace_period === '30s', 'local: the API gets 30 seconds to drain');
 
 const production = resolve(['compose.yaml', 'compose.production.yaml']);

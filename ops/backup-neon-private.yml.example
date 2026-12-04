@@ -1,0 +1,70 @@
+# Install ONLY in a dedicated private backup repository. Never activate in SupplySphere public repo.
+name: Encrypted demo backup and restore check
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: demo-db-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: github.event.repository.private == true && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PGDATABASE: ${{ secrets.DEMO_BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.DEMO_BACKUP_PASSPHRASE }}
+      PGSSLMODE: verify-full
+      PGSSLROOTCERT: /etc/ssl/certs/ca-certificates.crt
+      PGCONNECT_TIMEOUT: '15'
+    steps:
+      - name: Export, encrypt and test restore
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          umask 077
+          : "${PGDATABASE:?Missing read-only demo connection}" "${BACKUP_PASSPHRASE:?Missing encryption key}"
+          [[ ${#BACKUP_PASSPHRASE} -ge 32 ]] || exit 1
+          # Do not permit URL query parameters to override certificate verification.
+          [[ "$PGDATABASE" == postgresql://* && "$PGDATABASE" != *\?* ]] || exit 1
+          dir="$RUNNER_TEMP/supplysphere-backup"
+          mkdir -m 700 "$dir"
+          image=postgres:18-bookworm
+          container="ss-backup-restore-$GITHUB_RUN_ID"
+          cleanup() { docker rm -f "$container" >/dev/null 2>&1 || true; rm -rf "$dir"; }
+          trap cleanup EXIT
+          # Dump bytes go directly into GPG, never to an unencrypted upload or persistent file.
+          docker run --rm -e PGDATABASE -e PGSSLMODE -e PGSSLROOTCERT -e PGCONNECT_TIMEOUT "$image" \
+            pg_dump --format=custom --schema=public --no-owner --no-acl --no-comments \
+            | gpg --batch --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+              -o "$dir/demo.dump.gpg" 3<<<"$BACKUP_PASSPHRASE"
+          [[ -s "$dir/demo.dump.gpg" ]]
+          # At most 10 MB per day, seven-day retention; quota enforcement must also be enabled in GitHub Billing.
+          [[ $(stat -c %s "$dir/demo.dump.gpg") -le 10000000 ]]
+          # Disposable restore DB is not published and has no connection to the demo database.
+          docker run -d --name "$container" --network none -e POSTGRES_PASSWORD="$(openssl rand -hex 32)" -e POSTGRES_DB=restore "$image" >/dev/null
+          for i in $(seq 1 30); do
+            if docker exec "$container" pg_isready -U postgres -d restore >/dev/null 2>&1; then break; fi
+            sleep 2
+          done
+          gpg --batch --pinentry-mode loopback --passphrase-fd 3 --decrypt "$dir/demo.dump.gpg" 3<<<"$BACKUP_PASSPHRASE" \
+            | docker exec -i "$container" pg_restore -U postgres -d restore --exit-on-error --no-owner --no-acl
+          mismatches=$(docker exec "$container" psql -U postgres -d restore -XAt -v ON_ERROR_STOP=1 -c 'SELECT count(*) FROM (SELECT l.id FROM "Lot" l LEFT JOIN "Ledger" m ON l.id=m."lotId" GROUP BY l.id HAVING l."onHand"<>COALESCE(SUM(m."quantityDelta"),0) OR l.reserved<>COALESCE(SUM(m."reservedDelta"),0)) s;')
+          [[ "$mismatches" == 0 ]]
+          echo "Encrypted backup restored; ledger mismatches=0."
+          # Move only ciphertext out of the temporary directory for artifact upload.
+          mv "$dir/demo.dump.gpg" "$RUNNER_TEMP/supplysphere-demo.dump.gpg"
+      - name: Retain encrypted backup in private repository
+        uses: actions/upload-artifact@v4
+        with:
+          name: supplysphere-demo-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/supplysphere-demo.dump.gpg
+          if-no-files-found: error
+          retention-days: 7
+      - name: Remove runner copy
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/supplysphere-demo.dump.gpg"

@@ -8,6 +8,7 @@ set -euo pipefail
 # An external Redis-compatible server must use TLS. Local Redis is explicitly demo-only.
 if [[ -n "${REDIS_URL:-}" ]]; then
   [[ "$REDIS_URL" == rediss://* ]] || { echo 'External Redis requires a rediss:// TLS URL'; exit 1; }
+  [[ "${REDIS_NAMESPACE:-}" =~ ^[a-z0-9][a-z0-9-]{2,47}$ ]] || { echo 'External Redis requires an explicit isolated REDIS_NAMESPACE'; exit 1; }
   embedded_redis=false
 elif [[ "${ALLOW_EPHEMERAL_REDIS:-false}" == true ]]; then
   export REDIS_URL=redis://127.0.0.1:6379
@@ -20,6 +21,9 @@ export PLANNING_URL=http://127.0.0.1:8116 ANALYTICS_URL=http://127.0.0.1:8117
 export SECURE_COOKIES=true TRUST_PROXY_HOPS=2 ENABLE_DOCS=true BIND_HOST=127.0.0.1
 export PORT="${PORT:-10000}"
 export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=96}"
+if [[ "$embedded_redis" == false ]]; then
+  timeout 75s node_modules/.bin/tsx api/redis-host-check.ts
+fi
 # Idempotent schema deployment; application processes get only the runtime role.
 DATABASE_URL="$MIGRATION_DATABASE_URL" node_modules/.bin/prisma migrate deploy
 if [[ "${ALLOW_DEMO_SEED:-false}" == true ]]; then

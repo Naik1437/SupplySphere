@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import swaggerUi from 'swagger-ui-express';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
@@ -109,7 +110,31 @@ app.get(api + '/ready', async (_req, res) => {
   requireThat(redis && calculations.every(Boolean), 503, 'DEPENDENCIES_UNAVAILABLE', 'One or more services are not ready.');
   answer(res, { ok: true, database: 'ready' });
 });
-app.get('/internal/metrics', async (req, res) => {
+// Internal callers connect directly on the private network. Ignore forwarded headers here.
+// Cap each peer before expensive work, including failed service-token checks. Retain a
+// Redis-backed shared budget across replicas in addition to the local process limiter.
+const internalRateWindowSeconds = 60;
+const internalRateMax = 120;
+const internalPeer = (req: Request) => ipKeyGenerator(req.socket.remoteAddress ?? 'unknown');
+const internalLimiter = rateLimit({
+  windowMs: internalRateWindowSeconds * 1000,
+  limit: internalRateMax,
+  keyGenerator: internalPeer,
+  standardHeaders: false,
+  legacyHeaders: false,
+  handler: (_req, _res, next) => {
+    const problem = new Problem(429, 'RATE_LIMITED', 'Too many requests. Try again later.');
+    problem.retryAfter = internalRateWindowSeconds;
+    next(problem);
+  }
+});
+async function internalSharedLimit(req: Request, _res: Response, next: NextFunction) {
+  try {
+    await consume({ name: 'internal-ip', key: internalPeer(req), max: internalRateMax, windowSeconds: internalRateWindowSeconds });
+    next();
+  } catch (error) { next(error); }
+}
+app.get('/internal/metrics', internalLimiter, internalSharedLimit, async (req, res) => {
   requireThat(integrations.verifyCredential(process.env.SERVICE_TOKEN, req.get('x-service-token')), 401, 'AUTH_REQUIRED', 'Internal service credential required.');
   const jobs = await db.outbox.groupBy({ by:['status'], _count:true });
   const jobMetrics = ['PENDING', 'RETRY', 'FAILED', 'DONE'].map(status =>
@@ -117,7 +142,7 @@ app.get('/internal/metrics', async (req, res) => {
   const requests = Object.entries(counts).map(([code, total]) => 'supplysphere_requests_total{status="' + code + '"} ' + total);
   res.type('text/plain').send([...requests,...jobMetrics].join('\n') + '\n');
 });
-app.get('/internal/supplier-mock/:id', async (req, res) => {
+app.get('/internal/supplier-mock/:id', internalLimiter, internalSharedLimit, async (req, res) => {
   requireThat(integrations.verifyCredential(process.env.SERVICE_TOKEN, req.get('x-service-token')), 401, 'AUTH_REQUIRED', 'Internal service credential required.');
   const supplier = found(await db.supplier.findUnique({ where: { id: id.parse(req.params.id) }, select: { id: true, leadDays: true } }));
   res.json({ supplierId: supplier.id, leadDays: supplier.leadDays, mode: 'supplier-mock' });

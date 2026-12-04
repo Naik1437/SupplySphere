@@ -2,6 +2,10 @@
 
 Scope: synthetic portfolio demonstration only. No production claim, no release approval claim, no real supplier or customer records, no paid resources.
 
+## Current CD configuration (4 December 2026)
+
+The hosting observation below records the initial deployment, not the current source branch. PR #19 was merged to `main`; PR #21 updated the README. Render's GitHub App is authorized with the free service tracking `main` and the **After CI Checks Pass** trigger enabled. The [readiness endpoint](https://supplysphere-portfolio-demo.onrender.com/api/v1/ready) returned database ready via HTTPS on 4 December. Main revision `fec9ae58068b886e0f1b68c4ab837649843f2c4c` passed [Verify SupplySphere](https://github.com/Naik1437/SupplySphere/actions/runs/47281582297), [CodeQL](https://github.com/Naik1437/SupplySphere/actions/runs/47281582199), and [hosted demo build and smoke](https://github.com/Naik1437/SupplySphere/actions/runs/47281582249). The earlier live deployment was manual; this configuration is not itself proof of a successful automatic deployment. Production release and independent approval remain separate.
+
 ## Managed-hosting observation
 - Render free web service `supplysphere-portfolio-demo`; source branch `deploy/free-cloud-demo-20261204` and deployed revision `d5ca5f97cd03df8543505fd9001ac7e696dc5969`.
 - [Application](https://supplysphere-portfolio-demo.onrender.com/) and [readiness/API base](https://supplysphere-portfolio-demo.onrender.com/api/v1/ready) observed in an independent HTTPS browser. Readiness returned `{"data":{"ok":true,"database":"ready"}}` with a request ID. Procurement demo sign-in rendered five purchase orders and two suppliers. Passwords are not committed.

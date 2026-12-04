@@ -1,0 +1,11 @@
+
+Running 4 tests using 1 worker
+
+(node:23880) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 test\browser\workflows.spec.ts:31:1 › auth errors, keyboard, and mobile operations dashboard (2.2s)
+  ✓  2 test\browser\workflows.spec.ts:63:1 › all eight workspaces fit mobile and open through keyboard navigation (3.9s)
+  ✓  3 test\browser\workflows.spec.ts:92:1 › six role UI journeys from purchase order through released dispatch (5.9s)
+  ✓  4 test\browser\workflows.spec.ts:202:1 › supplier integration workspace and keyboard scanner resolve both formats (2.0s)
+
+  4 passed (17.1s)

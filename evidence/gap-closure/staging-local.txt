@@ -1,0 +1,142 @@
+Staging overlay on isolated Compose project supplysphere-assessment-staging using loopback ports and Caddy's local CA.
+ Network supplysphere-assessment-staging_private Creating
+ Volume supplysphere-assessment-staging_caddy_data Creating
+ Volume supplysphere-assessment-staging_pgdata Creating
+ Volume supplysphere-assessment-staging_caddy_config Creating
+ Volume supplysphere-assessment-staging_redisdata Creating
+ Volume supplysphere-assessment-staging_caddy_config Created
+ Volume supplysphere-assessment-staging_caddy_data Created
+ Volume supplysphere-assessment-staging_redisdata Created
+ Volume supplysphere-assessment-staging_pgdata Created
+ Network supplysphere-assessment-staging_private Created
+ Container supplysphere-assessment-staging-planning-1 Creating
+ Container supplysphere-assessment-staging-analytics-1 Creating
+ Container supplysphere-assessment-staging-db-1 Creating
+ Container supplysphere-assessment-staging-web-1 Creating
+ Container supplysphere-assessment-staging-redis-1 Creating
+ Container supplysphere-assessment-staging-analytics-1 Created
+ Container supplysphere-assessment-staging-web-1 Created
+ Container supplysphere-assessment-staging-db-1 Created
+ Container supplysphere-assessment-staging-migrate-1 Creating
+ Container supplysphere-assessment-staging-planning-1 Created
+ Container supplysphere-assessment-staging-redis-1 Created
+ Container supplysphere-assessment-staging-migrate-1 Created
+ Container supplysphere-assessment-staging-worker-1 Creating
+ Container supplysphere-assessment-staging-api-1 Creating
+ Container supplysphere-assessment-staging-api-1 Created
+ Container supplysphere-assessment-staging-gateway-1 Creating
+ Container supplysphere-assessment-staging-worker-1 Created
+ Container supplysphere-assessment-staging-gateway-1 Created
+ Container supplysphere-assessment-staging-analytics-1 Starting
+ Container supplysphere-assessment-staging-db-1 Starting
+ Container supplysphere-assessment-staging-planning-1 Starting
+ Container supplysphere-assessment-staging-redis-1 Starting
+ Container supplysphere-assessment-staging-web-1 Starting
+ Container supplysphere-assessment-staging-analytics-1 Started
+ Container supplysphere-assessment-staging-analytics-1 Waiting
+ Container supplysphere-assessment-staging-db-1 Started
+ Container supplysphere-assessment-staging-db-1 Waiting
+ Container supplysphere-assessment-staging-planning-1 Started
+ Container supplysphere-assessment-staging-planning-1 Waiting
+ Container supplysphere-assessment-staging-redis-1 Started
+ Container supplysphere-assessment-staging-redis-1 Waiting
+ Container supplysphere-assessment-staging-web-1 Started
+ Container supplysphere-assessment-staging-web-1 Waiting
+ Container supplysphere-assessment-staging-db-1 Healthy
+ Container supplysphere-assessment-staging-migrate-1 Starting
+ Container supplysphere-assessment-staging-migrate-1 Started
+ Container supplysphere-assessment-staging-migrate-1 Waiting
+ Container supplysphere-assessment-staging-redis-1 Healthy
+ Container supplysphere-assessment-staging-analytics-1 Healthy
+ Container supplysphere-assessment-staging-planning-1 Healthy
+ Container supplysphere-assessment-staging-web-1 Healthy
+ Container supplysphere-assessment-staging-migrate-1 Exited
+ Container supplysphere-assessment-staging-worker-1 Starting
+ Container supplysphere-assessment-staging-api-1 Starting
+ Container supplysphere-assessment-staging-worker-1 Started
+ Container supplysphere-assessment-staging-api-1 Started
+ Container supplysphere-assessment-staging-api-1 Waiting
+ Container supplysphere-assessment-staging-api-1 Healthy
+ Container supplysphere-assessment-staging-gateway-1 Starting
+ Container supplysphere-assessment-staging-gateway-1 Started
+ Container supplysphere-assessment-staging-analytics-1 Waiting
+ Container supplysphere-assessment-staging-api-1 Waiting
+ Container supplysphere-assessment-staging-web-1 Waiting
+ Container supplysphere-assessment-staging-worker-1 Waiting
+ Container supplysphere-assessment-staging-gateway-1 Waiting
+ Container supplysphere-assessment-staging-redis-1 Waiting
+ Container supplysphere-assessment-staging-db-1 Waiting
+ Container supplysphere-assessment-staging-planning-1 Waiting
+ Container supplysphere-assessment-staging-migrate-1 Waiting
+ Container supplysphere-assessment-staging-migrate-1 Exited
+ Container supplysphere-assessment-staging-worker-1 Healthy
+ Container supplysphere-assessment-staging-db-1 Healthy
+ Container supplysphere-assessment-staging-redis-1 Healthy
+ Container supplysphere-assessment-staging-planning-1 Healthy
+ Container supplysphere-assessment-staging-web-1 Healthy
+ Container supplysphere-assessment-staging-analytics-1 Healthy
+ Container supplysphere-assessment-staging-api-1 Healthy
+ Container supplysphere-assessment-staging-gateway-1 Healthy
+ Container supplysphere-assessment-staging-seed-run-20b0723f7368 Creating
+ Container supplysphere-assessment-staging-seed-run-20b0723f7368 Created
+Synthetic SupplySphere data seeded
+NAME                                          IMAGE                                            COMMAND                  SERVICE     CREATED          STATUS                    PORTS
+supplysphere-assessment-staging-analytics-1   supplysphere-assessment-local-analytics:latest   "uvicorn services.an…"   analytics   33 seconds ago   Up 32 seconds (healthy)
+supplysphere-assessment-staging-api-1         supplysphere-assessment-local-api:latest         "docker-entrypoint.s…"   api         33 seconds ago   Up 24 seconds (healthy)
+supplysphere-assessment-staging-db-1          postgres:16-alpine                               "docker-entrypoint.s…"   db          33 seconds ago   Up 32 seconds (healthy)   5432/tcp
+supplysphere-assessment-staging-gateway-1     caddy:2-alpine                                   "caddy run --config …"   gateway     33 seconds ago   Up 13 seconds (healthy)   127.0.0.1:18080->80/tcp, 127.0.0.1:18443->443/tcp
+supplysphere-assessment-staging-planning-1    supplysphere-assessment-local-planning:latest    "uvicorn services.pl…"   planning    33 seconds ago   Up 32 seconds (healthy)
+supplysphere-assessment-staging-redis-1       redis:7-alpine                                   "docker-entrypoint.s…"   redis       33 seconds ago   Up 31 seconds (healthy)   6379/tcp
+supplysphere-assessment-staging-web-1         supplysphere-assessment-local-web:latest         "docker-entrypoint.s…"   web         33 seconds ago   Up 31 seconds (healthy)
+supplysphere-assessment-staging-worker-1      supplysphere-assessment-local-worker:latest      "docker-entrypoint.s…"   worker      33 seconds ago   Up 24 seconds (healthy)
+migrate-1  | Prisma schema loaded from prisma/schema.prisma
+migrate-1  | Datasource "db": PostgreSQL database "supplysphere", schema "public" at "db:5432"
+migrate-1  |
+migrate-1  | 7 migrations found in prisma/migrations
+migrate-1  |
+migrate-1  | Applying migration `202612030001_initial`
+migrate-1  | Applying migration `202612030002_integrity`
+migrate-1  | Applying migration `202612030003_inspection_sequence`
+migrate-1  | Applying migration `202612030004_append_only_history`
+migrate-1  | Applying migration `202612030005_workflow_depth`
+migrate-1  | Applying migration `202612030006_list_order_indexes`
+migrate-1  | Applying migration `202612040001_stock_posting_and_delivery_identity`
+migrate-1  |
+migrate-1  | The following migration(s) have been applied:
+migrate-1  |
+migrate-1  | migrations/
+migrate-1  |   └─ 202612030001_initial/
+migrate-1  |     └─ migration.sql
+migrate-1  |   └─ 202612030002_integrity/
+migrate-1  |     └─ migration.sql
+migrate-1  |   └─ 202612030003_inspection_sequence/
+migrate-1  |     └─ migration.sql
+migrate-1  |   └─ 202612030004_append_only_history/
+migrate-1  |     └─ migration.sql
+migrate-1  |   └─ 202612030005_workflow_depth/
+migrate-1  |     └─ migration.sql
+migrate-1  |   └─ 202612030006_list_order_indexes/
+migrate-1  |     └─ migration.sql
+migrate-1  |   └─ 202612040001_stock_posting_and_delivery_identity/
+migrate-1  |     └─ migration.sql
+migrate-1  |
+migrate-1  | All migrations have been successfully applied.
+Readiness initial 200 {"data":{"ok":true,"database":"ready"},"meta":{"requestId":"23068a0a-83c7-42b9-94e8-4c508faa3883"}}
+Local-CA HTTPS frontend, synthetic finance login, and executive analytics returned 200.
+ Container supplysphere-assessment-staging-analytics-1 Stopping
+ Container supplysphere-assessment-staging-analytics-1 Stopped
+Readiness down 503 {"error":{"code":"DEPENDENCIES_UNAVAILABLE","message":"One or more services are not ready.","requestId":"f46189b4-7fa8-4781-acbd-ee25dabad908"}}
+ Container supplysphere-assessment-staging-analytics-1 Starting
+ Container supplysphere-assessment-staging-analytics-1 Started
+ Container supplysphere-assessment-staging-analytics-1 Waiting
+ Container supplysphere-assessment-staging-analytics-1 Healthy
+Readiness recovered 200 {"data":{"ok":true,"database":"ready"},"meta":{"requestId":"efac1629-7831-4d38-b01d-407c025b8044"}}
+Source lot count:on-hand:reserved = 4:82090:0
+Restored lot count:on-hand:reserved = 4:82090:0
+Restored ledger mismatches = 0
+supplysphere_requests_total{status="200"} 84
+supplysphere_requests_total{status="503"} 3
+supplysphere_outbox_jobs{status="PENDING"} 0
+supplysphere_outbox_jobs{status="RETRY"} 0
+supplysphere_outbox_jobs{status="FAILED"} 0
+supplysphere_outbox_jobs{status="DONE"} 0

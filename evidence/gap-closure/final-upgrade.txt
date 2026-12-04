@@ -1,0 +1,30 @@
+ Container supplysphere-assessment-local-migrate-run-56fe7a1807b1 Creating
+ Container supplysphere-assessment-local-migrate-run-56fe7a1807b1 Created
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": PostgreSQL database "supplysphere", schema "public" at "db:5432"
+
+8 migrations found in prisma/migrations
+
+Applying migration `202612040002_runtime_grants_and_cancellation`
+
+The following migration(s) have been applied:
+
+migrations/
+  └─ 202612040002_runtime_grants_and_cancellation/
+    └─ migration.sql
+
+All migrations have been successfully applied.
+ canceled_orders_with_migrated_timestamp
+-----------------------------------------
+                                      12
+(1 row)
+
+ ledger_mismatches
+-------------------
+                 0
+(1 row)
+
+ runtime_can_escalate_user | runtime_can_advance_purchase
+---------------------------+------------------------------
+ f                         | t
+(1 row)

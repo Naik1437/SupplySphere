@@ -1,0 +1,19 @@
+ARM64 image check (target for Oracle Ampere A1) | built under QEMU emulation on an x86-64 machine | source 198df13b4062+working tree | 2026-12-03T23:43:00+0530
+Builds: docker buildx build --platform linux/arm64 for the api, planning (shared by analytics) and web targets: all exit 0.
+
+api: arm64 linux 180206515 bytes
+planning: arm64 linux 55674594 bytes
+web: arm64 linux 104129577 bytes
+
+== API image: Node, Prisma client with the arm64 query engine, tsx
+arm64 v22.23.5
+prisma client constructed
+tsx loads
+== Planning image: Python and the pinned requirements import
+aarch64 0.165.1 1.10.0 2.11.7
+== Web image: standalone Next.js server starts and answers
+HTTP 200
+
+Limits: emulated, not native; no database was attached; the full stack was not run as ARM64. PostgreSQL, Redis and Caddy are published images and were not run as ARM64 here.
+
+Base image manifests (docker buildx imagetools inspect) list linux/arm64 for: caddy:2-alpine, postgres:16-alpine, redis:7-alpine, node:22-bookworm-slim, python:3.11-slim.

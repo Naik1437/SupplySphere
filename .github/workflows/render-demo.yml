@@ -20,13 +20,16 @@ jobs:
           node scripts/init-env.mjs
           docker compose up -d --wait db
           set -a; . ./.env; set +a
-          docker run -d --name supplysphere-render-ci --network supplysphere_private -p 127.0.0.1:10115:10000 \
+          docker run -d --name supplysphere-render-ci --memory=512m --memory-swap=512m --network supplysphere_private -p 127.0.0.1:10115:10000 \
             -e "DATABASE_URL=postgresql://supply_app:${APP_DB_PASSWORD}@db:5432/supplysphere" \
             -e "MIGRATION_DATABASE_URL=postgresql://supply_admin:${POSTGRES_PASSWORD}@db:5432/supplysphere" \
-            -e JWT_SECRET -e SERVICE_TOKEN -e SUPPLIER_WEBHOOK_SECRET -e DEMO_PASSWORD -e ALLOW_DEMO_SEED=true \
+            -e JWT_SECRET -e SERVICE_TOKEN -e SUPPLIER_WEBHOOK_SECRET -e DEMO_PASSWORD -e ALLOW_DEMO_SEED=true -e ALLOW_EPHEMERAL_REDIS=true \
             supplysphere-render-ci
           for i in $(seq 1 120); do
-            if curl --fail --silent --max-time 5 http://127.0.0.1:10115/api/v1/ready && curl --fail --silent --max-time 5 http://127.0.0.1:10115/ >/dev/null; then exit 0; fi
+            if curl --fail --silent --max-time 5 http://127.0.0.1:10115/api/v1/ready && curl --fail --silent --max-time 5 http://127.0.0.1:10115/ >/dev/null; then
+              node -e 'fetch("http://127.0.0.1:10115/api/v1/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"procurement@demo.supplysphere.test",password:process.env.DEMO_PASSWORD})}).then(async r=>{if(!r.ok) throw Error("Demo login failed: "+r.status);const j=await r.json();if(!j.data?.accessToken) throw Error("Missing session");console.log("Demo sign-in passed")}).catch(e=>{console.error(e.message);process.exitCode=1})'
+              exit 0
+            fi
             sleep 2
           done
           exit 1

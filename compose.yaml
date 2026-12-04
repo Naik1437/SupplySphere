@@ -112,6 +112,7 @@ services:
     profiles: [demo]
     environment:
       <<: *api-env
+      DATABASE_URL: postgresql://supply_admin:${POSTGRES_PASSWORD:?run scripts/init-env.mjs}@db:5432/supplysphere
       ALLOW_DEMO_SEED: 'true'
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
     command: ["node_modules/.bin/tsx","prisma/seed.ts"]

@@ -1,0 +1,74 @@
+ Image supplysphere-assessment-final-seed Building
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.05kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 3.48kB 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:22-bookworm-slim
+#3 DONE 1.7s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 174B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 2.02kB 0.0s done
+#5 DONE 0.0s
+
+#6 [dependencies 1/6] FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+#6 resolve docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb 0.0s done
+#6 DONE 0.0s
+
+#7 [dependencies 5/6] COPY prisma/schema.prisma ./prisma/schema.prisma
+#7 CACHED
+
+#8 [api 4/7] COPY --from=runtime-modules --chown=root:root /app/node_modules ./node_modules
+#8 CACHED
+
+#9 [api 6/7] COPY --chown=root:root api ./api
+#9 CACHED
+
+#10 [dependencies 3/6] RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+#10 CACHED
+
+#11 [dependencies 2/6] WORKDIR /app
+#11 CACHED
+
+#12 [dependencies 4/6] COPY package.json package-lock.json .npmrc ./
+#12 CACHED
+
+#13 [dependencies 6/6] RUN --mount=type=cache,id=supplysphere-npm,target=/root/.npm npm ci --prefer-offline --fetch-retries=4 --fetch-timeout=90000 --maxsockets=8 --no-audit --no-fund && npx prisma generate
+#13 CACHED
+
+#14 [api 3/7] RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/* \n && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+#14 CACHED
+
+#15 [api 5/7] COPY --chown=root:root package.json tsconfig.json ./
+#15 CACHED
+
+#16 [runtime-modules 1/1] RUN npm uninstall next react react-dom lucide-react @tanstack/react-query --no-audit --no-fund && npm prune --omit=dev --no-audit --no-fund && npx prisma generate
+#16 CACHED
+
+#17 [api 7/7] COPY --chown=root:root prisma ./prisma
+#17 CACHED
+
+#18 exporting to image
+#18 exporting layers done
+#18 exporting manifest sha256:e874ee410dad1e7ca5d8ce89417529a77f63acc1bffa10297c7d4b9d026714b7 0.0s done
+#18 exporting config sha256:eced644cb65b85e0762761c8ff501278509493535e254951570b60f2bb9d832e
+#18 exporting config sha256:eced644cb65b85e0762761c8ff501278509493535e254951570b60f2bb9d832e 0.0s done
+#18 exporting attestation manifest sha256:762abb6c3e9ba739c41981c477ed90e85e89d4e14f8fb9cc79921c8d2bf7f6dd 0.0s done
+#18 exporting manifest list sha256:843a528ccbfff7a05c7bc69a6cfd2300eecea0c45b7b53c7a9e45a75240de80a 0.0s done
+#18 naming to docker.io/library/supplysphere-assessment-final-seed:latest done
+#18 unpacking to docker.io/library/supplysphere-assessment-final-seed:latest done
+#18 DONE 0.2s
+
+#19 resolving provenance for metadata file
+#19 DONE 0.0s
+ Image supplysphere-assessment-final-seed Built
+ Container supplysphere-assessment-final-seed-run-714f5b4e0aa7 Creating
+ Container supplysphere-assessment-final-seed-run-714f5b4e0aa7 Created
+Synthetic SupplySphere data seeded

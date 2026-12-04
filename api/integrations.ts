@@ -114,14 +114,33 @@ async function attemptOnce(provider: string, url: string, headers: Record<string
   let text = '';
   try {
     response = await fetch(url, { method: o.method, headers, body: o.body, signal: AbortSignal.timeout(o.timeoutMs), redirect: 'error' });
-    if (response.ok) text = await response.text();
+    if (response.ok && response.body) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let bytes = 0;
+      try {
+        while (true) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          bytes += chunk.value.byteLength;
+          if (bytes > o.maxBytes) {
+            await reader.cancel().catch(() => undefined);
+            throw new Problem(502, 'INTEGRATION_BAD_RESPONSE', provider + ' returned an oversized response.');
+          }
+          text += decoder.decode(chunk.value, { stream: true });
+        }
+        text += decoder.decode();
+      } finally {
+        reader.releaseLock();
+      }
+    }
     else await response.body?.cancel();
   } catch (error) {
+    if (error instanceof Problem) throw error;
     const timedOut = error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError');
     return { transient: timedOut ? new Problem(504, 'INTEGRATION_TIMEOUT', provider + ' did not answer in time.') : new Problem(502, 'INTEGRATION_UNAVAILABLE', provider + ' could not be reached.') };
   }
   if (response.ok) {
-    requireThat(text.length <= o.maxBytes, 502, 'INTEGRATION_BAD_RESPONSE', provider + ' returned an oversized response.');
     try { return { value: JSON.parse(text) as unknown }; } catch { throw new Problem(502, 'INTEGRATION_BAD_RESPONSE', provider + ' returned an unreadable response.'); }
   }
   if (response.status === 404) throw new Problem(404, 'INTEGRATION_NOT_FOUND', provider + ' does not know this record.');
@@ -161,15 +180,38 @@ export async function mockSupplier(actor: Actor, supplierId: string, requestId: 
   requireThat(parsed.success, 502, 'INTEGRATION_BAD_RESPONSE', 'Supplier API returned an unexpected response.');
   return parsed.data;
 }
-export async function shippingSandbox(actor: Actor, trackerId: string) {
-  allow(actor, 'WAREHOUSE');
+const shippingProviderUrl = 'https://api.easypost.com/v2/trackers';
+const trackerIdPattern = /^trk_[a-zA-Z0-9]+$/;
+function shippingTestHeaders() {
   const key = process.env.EASYPOST_TEST_API_KEY;
   requireThat(key?.startsWith('EZTK'), 503, 'SANDBOX_NOT_CONFIGURED', 'An authorized EasyPost test key is required.');
-  requireThat(/^trk_[a-zA-Z0-9]+$/.test(trackerId), 422, 'INVALID_TRACKER', 'Enter an EasyPost test tracker ID.');
-  const result = z.object({ id: z.string(), status: z.string(), mode: z.string() }).safeParse(await callProvider('Shipping provider', 'https://api.easypost.com/v2/trackers/' + trackerId, { authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') }));
+  return { authorization: 'Basic ' + Buffer.from(key + ':').toString('base64') };
+}
+function parseTestTracker(value: unknown, expectedId?: string) {
+  const result = z.object({ id: z.string().regex(trackerIdPattern), status: z.string().min(1).max(100), mode: z.string() }).safeParse(value);
   requireThat(result.success, 502, 'INTEGRATION_BAD_RESPONSE', 'Shipping provider returned an unexpected tracker.');
   requireThat(result.data.mode === 'test', 502, 'INVALID_PROVIDER_MODE', 'Provider response was not in test mode.');
-  return { id: result.data.id, status: result.data.status, mode: 'test' };
+  requireThat(!expectedId || result.data.id === expectedId, 502, 'INTEGRATION_BAD_RESPONSE', 'Shipping provider returned a different tracker.');
+  return { id: result.data.id, status: result.data.status, mode: 'test' as const };
+}
+export async function fetchShippingTestTracker(trackerId: string) {
+  const headers = shippingTestHeaders();
+  requireThat(trackerId.length <= 100 && trackerIdPattern.test(trackerId), 422, 'INVALID_TRACKER', 'Enter an EasyPost test tracker ID.');
+  return parseTestTracker(await callProvider('Shipping provider', shippingProviderUrl + '/' + trackerId, headers), trackerId);
+}
+/** Operator-only sandbox fixture: never exposed by an HTTP route and never purchases labels. */
+export async function createShippingTestTracker() {
+  const headers = shippingTestHeaders();
+  const value = await callProvider('Shipping provider', shippingProviderUrl, { ...headers, 'content-type': 'application/json' }, {
+    method: 'POST',
+    body: JSON.stringify({ tracker: { tracking_code: 'EZ1000000001', carrier: 'USPS' } }),
+    attempts: 1, timeoutMs: 5000
+  });
+  return parseTestTracker(value);
+}
+export async function shippingSandbox(actor: Actor, trackerId: string) {
+  allow(actor, 'WAREHOUSE');
+  return fetchShippingTestTracker(trackerId);
 }
 export async function retryJob(tx: Tx, actor: Actor, jobId: string) {
   allow(actor, 'FINANCE');

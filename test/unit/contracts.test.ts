@@ -33,6 +33,12 @@ describe('OpenAPI contract completeness', () => {
     const analytics = (openapi.paths['/analytics'].get as { parameters: { name: string }[] }).parameters.map(p => p.name);
     expect(analytics).toEqual(expect.arrayContaining(['from', 'to']));
   });
+  it('documents emitted payload-limit and provider-timeout responses', () => {
+    const receipt = openapi.paths['/receipts'].post as {responses:Record<string,unknown>};
+    const shipping = openapi.paths['/integrations/shipping-sandbox/{id}'].get as {responses:Record<string,unknown>};
+    expect(receipt.responses['413']).toBeDefined();
+    expect(shipping.responses['504']).toBeDefined();
+  });
   it('rejects malformed shapes in the contract schemas themselves', () => {
     expect(responses['post /receipts'].safeParse({ id: 'x' }).success).toBe(false);
     expect(responses['get /suppliers'].safeParse([{ id: 'S', plantId: 'P', name: 'N', leadDays: 'five', active: true, webhookKeyVersion: 1 }]).success).toBe(false);

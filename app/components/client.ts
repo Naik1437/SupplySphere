@@ -13,7 +13,7 @@ export interface Bom { id: string; item: Item; version: number; minutesPerUnit: 
 export interface Work { id: string; bom: Bom; quantity: number; warehouseId: string; status: string; downtimeMin: number; reservations?: { lotId: string; quantity: number; consumed: number; status: string }[] }
 export interface Batch { id: string; order: Work; quantity: number; scrap: number; scrapReason?: string|null; status: string; inspections: {id: string; result: string; notes: string}[]; shipment?: {destination:string}; lot?: {id:string} }
 export interface Job { id:string; kind:string; status:string; createdAt:string }
-export interface PlanMaterial { itemId: string; gross: number; available: number; incoming: number; shortage: number; reorderPoint: number; belowReorderPoint: boolean; coverDays: number|null; firstCoveredDay: number|null; suggestedOrder: { quantity: number; orderByDay: number; lateByDays: number }|null }
+export interface PlanMaterial { itemId: string; gross: number; available: number; incoming: number; shortage: number; needByShortage: number; reorderPoint: number; belowReorderPoint: boolean; coverDays: number|null; firstCoveredDay: number|null; suggestedOrder: { quantity: number; orderByDay: number; lateByDays: number }|null }
 export interface Plan {
   materials: PlanMaterial[];
   nextPeriodForecast: number|null; forecast: { method: string; value: number|null; trendValue: number|null; periodsUsed: number; backtestMapePercent: number|null };
@@ -22,7 +22,7 @@ export interface Plan {
 }
 export interface Analytics {
   supplierPerformance: {supplierId:string;receivedUnits:number;onTimePercent:number|null;acceptedPercent:number|null;receipts:number;averageDelayDays:number}[];
-  inventoryAging: Record<string,number>;
+  inventoryAging: {unit:string;buckets:Record<string,number>}[];
   productionYield: {planned:number;output:number;yieldPercent:number|null;scrap:number;scrapPercent:number|null};
   fulfillment: {orders:number;shipped:number;open:number;fulfillmentPercent:number|null};
   downtime: {downtimeMinutes:number;affectedOrders:number;byReason:{reason:string;minutes:number;events:number}[]};

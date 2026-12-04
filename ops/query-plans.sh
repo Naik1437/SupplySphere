@@ -13,7 +13,7 @@ createdb -U "$POSTGRES_USER" "$copy"
 pg_restore -U "$POSTGRES_USER" --exit-on-error --dbname="$copy" "$dump"
 run() { psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$copy" "$@"; }
 run -q <<'SQL'
--- Synthetic volume. Ledger rows are appended without triggers firing (inserts only).
+-- Synthetic volume. The ledger posting trigger updates each new lot balance.
 INSERT INTO "PurchaseOrder" (id,"supplierId","warehouseId","departmentId",status,"dueAt","createdAt")
 SELECT 'vol-po-'||i, 'NORTHSTAR', 'PUN-RAW', 'OPS', (ARRAY['DRAFT','APPROVED','ACKNOWLEDGED','RECEIVED'])[1+i%4],
        now()-((i%700)||' days')::interval, now()-((i%700)||' days')::interval - (i||' seconds')::interval
@@ -23,7 +23,7 @@ SELECT 'vol-pl-'||i, 'vol-po-'||i, 'AL-001', 100, 100, 12 FROM generate_series(1
 INSERT INTO "Receipt" (id,"orderId","lineId",quantity,accepted,"receivedAt")
 SELECT 'vol-rc-'||i, 'vol-po-'||i, 'vol-pl-'||i, 100, true, now()-((i%700)||' days')::interval - (i||' seconds')::interval FROM generate_series(1,20000) i;
 INSERT INTO "Lot" (id,"itemId","binId","onHand",reserved,"createdAt","receiptId")
-SELECT 'vol-lot-'||i, 'AL-001', 'RAW-A1', 100, 0, now()-((i%700)||' days')::interval - (i||' seconds')::interval, 'vol-rc-'||i FROM generate_series(1,20000) i;
+SELECT 'vol-lot-'||i, 'AL-001', 'RAW-A1', 0, 0, now()-((i%700)||' days')::interval - (i||' seconds')::interval, 'vol-rc-'||i FROM generate_series(1,20000) i;
 INSERT INTO "Ledger" (id,"lotId",type,"quantityDelta","reservedDelta",ref,"actorId","createdAt")
 SELECT 'vol-lg-'||i||'-'||k, 'vol-lot-'||i, CASE k WHEN 1 THEN 'RECEIPT' ELSE 'ADJUSTMENT' END, CASE k WHEN 1 THEN 100 ELSE 0 END, 0, 'vol-rc-'||i, 'volume',
        now()-((i%700)||' days')::interval - (i||' seconds')::interval + (k||' minutes')::interval

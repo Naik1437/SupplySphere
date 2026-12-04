@@ -1,5 +1,7 @@
 # Verification evidence
 
+The [gap-closure verification](gap-closure/README.md) contains the current local runs. The table below retains earlier captures and their original source revisions.
+
 Every file below is output captured from the local SupplySphere project on synthetic data. Runtime code and tests were captured at commit `6086a5bd4ac8`, and the seed fix and production-overlay run at `a5a455d4e783` (the only change between them is `prisma/seed.ts`). The working tree was clean at capture; each file's header names its commit and time. Times use the workstation clock (UTC+05:30). Files overwritten from the first round of evidence are in Git history.
 
 | Check | Command | Result | Evidence |
@@ -15,7 +17,9 @@ Every file below is output captured from the local SupplySphere project on synth
 | Planner reservations UI test | `npx vitest run test/ui.workspaces.test.tsx` | 14 passed, including reserve and return material from the planning dashboard; type-check and lint clean | [ui-reservations-test.txt](ui-reservations-test.txt) |
 | End-to-end after restart | `npm run test:browser` | 3 passed on the stack rebuilt after the laptop restart, with the planner reserving from the planning dashboard | [browser-reservations.txt](browser-reservations.txt) |
 | Pre-publication secret and private-document scan | `node` scan of all history (see file) | 0 leaks, 0 private paths, 0 verbatim private lines across 14 commits | [publication-scan.txt](publication-scan.txt) |
-| Hosted CI on GitHub | GitHub Actions: Verify SupplySphere and CodeQL | Verify and CodeQL green on `7d8b164` after two real failures were fixed; release workflow not run | [hosted-ci.txt](hosted-ci.txt) |
+| Hosted CI on GitHub | GitHub Actions: Verify SupplySphere and CodeQL | Verify and CodeQL green on `7d8b164` after two real failures were fixed; release workflow not run; main and tag rulesets read back | [hosted-ci.txt](hosted-ci.txt) |
+| ARM64 images (Oracle Ampere A1 target) | `docker buildx build --platform linux/arm64`, then run each image | API, planning and web build and run under emulation; base image manifests list arm64 | [arm64-build.txt](arm64-build.txt) |
+| Demonstration rehearsal tour | `node scripts/demo-capture.mjs` | six roles and every workspace opened, one planning calculation; automated, not a learner demonstration | [demo/tour.webm](demo/tour.webm), [demo/shots](demo/shots) |
 | API collection | `node scripts/postman.mjs` | 32 requests, 69 assertions, 0 failures | [postman.txt](postman.txt) |
 | Query plans | `ops/query-plans.sh` with and without the list-order indexes | Inventory 7.3 to 0.19 ms, ledger 24.7 to 0.81 ms, receipts 12.2 to 0.14 ms at 20,000 rows | [query-plans.txt](query-plans.txt), [query-plans-before-list-indexes.txt](query-plans-before-list-indexes.txt) |
 | Graceful shutdown | `bash ops/shutdown-drill.sh` | API and worker log `shutdown_started` and `shutdown_complete` and exit 0 | [shutdown-drill.txt](shutdown-drill.txt) |
@@ -31,7 +35,7 @@ Screenshots: [executive mobile](screenshots/executive-mobile.png), [planning des
 
 ## What this evidence does not show
 
-- No GitHub repository exists (`Naik1437/SupplySphere` returned 404 and no origin is configured), so no workflow in `.github/` has run, no branch ruleset is applied, and no independent review has happened.
+- The [main CI run](https://github.com/Naik1437/SupplySphere/actions/runs/47165834116) and [PR #18 CI run](https://github.com/Naik1437/SupplySphere/actions/runs/47172347026) are prior GitHub verification. Active main and tag rulesets were read back. Independent code-owner review and hosted release evidence remain outstanding.
 - No hosted environment, public DNS, publicly trusted certificate or external monitor exists. The production overlay was run on this machine with a local CA; the staging overlay was only validated by `docker compose config` and the boundary check, not started.
 - No authorized EasyPost test key or tracker was available, so the shipping provider was never contacted. The adapter's failure handling is verified against a stub, not the provider.
 - The unrelated early diagnostics (`browser-tests.txt`, `docker-build*.txt`, `postgres-tests*.txt` and similar) are earlier failed attempts kept for transparency; the files above are their successful reruns.

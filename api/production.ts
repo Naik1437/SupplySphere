@@ -47,9 +47,6 @@ function state(actual: string, ...expected: string[]) {
   requireThat(expected.includes(actual), 409, 'INVALID_STATE', 'Current record state does not allow this action.');
 }
 async function movement(tx: Tx, actor: Actor, lotId: string, ref: string, type: string, quantityDelta: number, reservedDelta: number) {
-  const changed = await tx.$executeRaw`UPDATE "Lot" SET "onHand"="onHand"+${quantityDelta}, "reserved"="reserved"+${reservedDelta}
-    WHERE id=${lotId} AND "reserved"+${reservedDelta}>=0 AND "onHand"+${quantityDelta}>="reserved"+${reservedDelta}`;
-  requireThat(changed === 1, 409, 'STOCK_CONFLICT', 'Stock changed. Refresh and check available material.');
   await tx.ledger.create({ data: { lotId, actorId: actor.id, ref, type, quantityDelta, reservedDelta } });
 }
 export async function progressWork(tx: Tx, actor: Actor, orderId: string, action: 'reserve'|'release'|'consume'|'cancel', input: z.infer<typeof consumeInput> = {}) {
@@ -63,29 +60,35 @@ export async function progressWork(tx: Tx, actor: Actor, orderId: string, action
       SELECT l.id, l."itemId", l."onHand", l.reserved FROM "Lot" l JOIN "Bin" b ON b.id=l."binId"
       WHERE b."warehouseId"=${work.warehouseId} AND l."itemId"=ANY(${work.bom.lines.map(l=>l.itemId)}::text[])
       ORDER BY l.id FOR UPDATE OF l`;
+    const reservations: Prisma.ReservationCreateManyInput[] = [];
     for (const component of work.bom.lines) {
       const { allocations, shortfall } = allocateInOrder(component.basePerUnit * work.quantity,
         lots.filter(l => l.itemId === component.itemId).map(l => ({ id: l.id, available: l.onHand - l.reserved })));
-      for (const take of allocations) {
-        await movement(tx, actor, take.id, work.id, 'RESERVE', 0, take.quantity);
-        await tx.reservation.create({ data: { orderId: work.id, lotId: take.id, quantity: take.quantity } });
-      }
       requireThat(shortfall === 0, 409, 'MATERIAL_SHORTAGE', 'Insufficient available material: ' + component.itemId + '.');
+      reservations.push(...allocations.map(take => ({ orderId: work.id, lotId: take.id, quantity: take.quantity })));
     }
+    await tx.reservation.createMany({ data: reservations });
+    await tx.ledger.createMany({ data: reservations.map(row => ({
+      lotId: row.lotId, actorId: actor.id, ref: work.id, type: 'RESERVE', quantityDelta: 0, reservedDelta: row.quantity
+    })) });
     status = 'RESERVED';
   } else if (action === 'release') {
     state(work.status, 'RESERVED');
     status = 'RELEASED';
     await tx.outbox.create({ data: { kind: 'work-released', ref: work.id } });
   } else {
-    if (action === 'consume') state(work.status, 'RELEASED'); else state(work.status, 'DRAFT', 'RESERVED', 'RELEASED');
     const consuming = action === 'consume';
+    const zeroIssue = work.status === 'CONSUMED' && work.reservations.every(row => row.consumed === 0);
+    if (consuming) state(work.status, 'RELEASED');
+    else if (!zeroIssue) state(work.status, 'DRAFT', 'RESERVED', 'RELEASED');
     const held = work.reservations.filter(row => row.status === 'HELD');
     const requested = new Map((input.actuals ?? []).map(a => [a.itemId, a.quantity]));
     const components = new Set(work.bom.lines.map(l => l.itemId));
     requireThat(consuming || requested.size === 0, 422, 'VALIDATION_ERROR', 'Actual quantities apply only to material issue.');
     requireThat([...requested.keys()].every(item => components.has(item)), 422, 'INVALID_COMPONENT', 'Actual quantities must refer to components of this BOM.');
     const variance: { itemId: string; reserved: number; consumed: number }[] = [];
+    const postings: Prisma.LedgerCreateManyInput[] = [];
+    const updates: { lotId: string; consumed: number; status: string }[] = [];
     for (const itemId of components) {
       const rows = held.filter(r => r.lot.itemId === itemId);
       const reserved = rows.reduce((sum, r) => sum + r.quantity, 0);
@@ -93,17 +96,27 @@ export async function progressWork(tx: Tx, actor: Actor, orderId: string, action
       requireThat(actual <= reserved, 422, 'OVER_ISSUE', 'Cannot issue more than the reserved quantity for ' + itemId + '. Reserve more material first.');
       const split = splitConsumption(actual, rows.map(r => ({ id: r.lotId, reserved: r.quantity })));
       for (const { id: lotId, used, released } of split) {
-        if (used > 0) await movement(tx, actor, lotId, work.id, 'CONSUME', -used, -used);
-        if (released > 0) await movement(tx, actor, lotId, work.id, 'UNRESERVE', 0, -released);
-        await tx.reservation.update({ where: { orderId_lotId: { orderId, lotId } }, data: { status: used > 0 ? 'CONSUMED' : 'CANCELED', consumed: used } });
+        const posting = { lotId, actorId: actor.id, ref: work.id };
+        if (used > 0) postings.push({ ...posting, type: 'CONSUME', quantityDelta: -used, reservedDelta: -used });
+        if (released > 0) postings.push({ ...posting, type: 'UNRESERVE', quantityDelta: 0, reservedDelta: -released });
+        updates.push({ lotId, consumed: used, status: used > 0 ? 'CONSUMED' : 'CANCELED' });
       }
       if (consuming) variance.push({ itemId, reserved, consumed: actual });
+    }
+    if (updates.length) {
+      // Use the same lock order as reservation to avoid lock inversion across work orders.
+      await tx.$queryRaw`SELECT id FROM "Lot" WHERE id=ANY(${updates.map(row => row.lotId)}::text[]) ORDER BY id FOR UPDATE`;
+      await tx.ledger.createMany({ data: postings });
+      await tx.$executeRaw`
+        UPDATE "Reservation" r SET consumed = change.consumed, status = change.status
+        FROM jsonb_to_recordset(${JSON.stringify(updates)}::jsonb) AS change("lotId" text, consumed integer, status text)
+        WHERE r."orderId" = ${orderId} AND r."lotId" = change."lotId"`;
     }
     if (consuming) details = { variance };
     status = consuming ? 'CONSUMED' : 'CANCELED';
   }
   await audit(tx, actor, status, orderId, details);
-  return tx.workOrder.update({ where: { id: orderId }, data: { status } });
+  return tx.workOrder.update({ where: { id: orderId }, data: { status, ...(status === 'CANCELED' ? { canceledAt: new Date() } : {}) } });
 }
 export async function recordDowntime(tx: Tx, actor: Actor, orderId: string, input: z.infer<typeof downtimeInput>) {
   allow(actor, 'PLANNER');
@@ -118,18 +131,39 @@ export async function receiveOutput(tx: Tx, actor: Actor, orderId: string, input
   const work = await lockedWork(tx, actor, orderId);
   state(work.status, 'CONSUMED');
   requireThat(input.quantity + input.scrap <= work.quantity, 409, 'OVER_OUTPUT', 'Good output plus scrap cannot exceed the planned quantity.');
+  await requireTraceableIssue(tx, work.id, work.bom.lines, input.quantity);
   found(await tx.bin.findFirst({ where: { id: input.binId, warehouseId: work.warehouseId } }));
   const batch = await tx.batch.create({ data: { orderId, quantity: input.quantity, scrap: input.scrap, scrapReason: input.scrapReason ?? null } });
-  const lot = await tx.lot.create({ data: { itemId: work.bom.itemId, binId: input.binId, batchId: batch.id, onHand: input.quantity } });
+  const lot = await tx.lot.create({ data: { itemId: work.bom.itemId, binId: input.binId, batchId: batch.id, onHand: 0 } });
   await tx.ledger.create({ data: { lotId: lot.id, actorId: actor.id, ref: batch.id, type: 'OUTPUT', quantityDelta: input.quantity, reservedDelta: 0 } });
   await tx.workOrder.update({ where: { id: orderId }, data: { status: 'COMPLETE' } });
   await audit(tx, actor, 'OUTPUT_HELD', batch.id, { workOrder: orderId, scrap: input.scrap });
-  return { ...batch, lot };
+  return { ...batch, lot: await tx.lot.findUniqueOrThrow({ where: { id: lot.id } }) };
+}
+async function requireTraceableIssue(tx: Tx, orderId: string, components: {itemId:string;basePerUnit:number}[], quantity: number) {
+  const evidence = await tx.$queryRaw<{itemId:string;issued:bigint;verified:boolean}[]>`
+    WITH lots AS (
+      SELECT l."itemId", r.consumed, (receipt.id IS NOT NULL AND
+        COALESCE(-SUM(m."quantityDelta"),0) = r.consumed) AS verified
+      FROM "Reservation" r JOIN "Lot" l ON l.id = r."lotId"
+      LEFT JOIN "Receipt" receipt ON receipt.id = l."receiptId" AND receipt.accepted
+      LEFT JOIN "Ledger" m ON m."lotId" = l.id AND m.ref = r."orderId" AND m.type = 'CONSUME'
+        AND m."quantityDelta" < 0 AND m."reservedDelta" = m."quantityDelta"
+      WHERE r."orderId" = ${orderId} AND r.status = 'CONSUMED' AND r.consumed > 0
+      GROUP BY l."itemId", r."lotId", r.consumed, receipt.id
+    )
+    SELECT "itemId", SUM(consumed) AS issued, BOOL_AND(verified) AS verified FROM lots GROUP BY "itemId"`;
+  const issuedByItem = new Map(evidence.map(row => [row.itemId, Number(row.issued)]));
+  requireThat(components.length > 0 && evidence.every(row => row.verified) &&
+    components.every(line => (issuedByItem.get(line.itemId) ?? 0) >= quantity * line.basePerUnit),
+    409, 'INSUFFICIENT_ISSUE', 'Issued materials do not provide traceable evidence for this quantity of good output.');
 }
 async function lockedBatch(tx: Tx, actor: Actor, batchId: string) {
   found(await tx.batch.findFirst({ where: { id: batchId, order: workScope(actor) }, select: { id: true } }));
   await tx.$queryRaw`SELECT "id" FROM "Batch" WHERE id=${batchId} FOR UPDATE`;
-  return tx.batch.findUniqueOrThrow({ where: { id: batchId }, include: { lot: true } });
+  return tx.batch.findUniqueOrThrow({ where: { id: batchId }, include: {
+    lot: true, order: { select: { bom: { select: { lines: { select: { itemId:true, basePerUnit:true } } } } } }
+  } });
 }
 async function lastInspection(tx: Tx, batchId: string) {
   return tx.inspection.findFirst({ where: { batchId }, orderBy: { sequence: 'desc' } });
@@ -150,6 +184,7 @@ export async function disposition(tx: Tx, actor: Actor, batchId: string, action:
   const previous = await lastInspection(tx, batchId);
   if (action === 'release') {
     requireThat(previous?.result === 'PASS', 409, 'QUALITY_HOLD', 'A passing inspection is required before release.');
+    await requireTraceableIssue(tx, batch.orderId, batch.order.bom.lines, batch.quantity);
   } else {
     await tx.inspection.create({ data: { batchId, sequence: (previous?.sequence ?? 0) + 1, actorId: actor.id, result: 'HOLD', notes: reason } });
   }
@@ -161,6 +196,7 @@ export async function dispatch(tx: Tx, actor: Actor, batchId: string, destinatio
   allow(actor, 'WAREHOUSE');
   const batch = await lockedBatch(tx, actor, batchId);
   requireThat(batch.status === 'RELEASED', 409, 'DISPATCH_NOT_READY', 'Only a quality-released batch can be dispatched.');
+  await requireTraceableIssue(tx, batch.orderId, batch.order.bom.lines, batch.quantity);
   await movement(tx, actor, found(batch.lot).id, batch.id, 'DISPATCH', -batch.quantity, 0);
   const shipment = await tx.shipment.create({ data: { batchId, destination } });
   await tx.batch.update({ where: { id: batchId }, data: { status: 'DISPATCHED' } });

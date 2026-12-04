@@ -11,7 +11,7 @@ export function dueDate(input: string, now = new Date()) {
 }
 
 /** Parses "item,quantity,price in rupees" lines with the line number in every error. */
-export function parsePurchaseLines(raw: string, rawItems: string[]) {
+export function parsePurchaseLines(raw: string, rawItems?: string[]) {
   const rows = raw.trim().split(/\r?\n/).filter(line => line.trim());
   if (!rows.length) throw new Error('Add at least one purchase line.');
   if (rows.length > 30) throw new Error('A purchase order can have at most 30 lines.');
@@ -21,7 +21,7 @@ export function parsePurchaseLines(raw: string, rawItems: string[]) {
     const parts = line.split(',').map(s => s.trim());
     if (parts.length !== 3) throw new Error(label + 'use item code, quantity, unit price in ₹.');
     const [itemId, quantity, price] = parts;
-    if (!rawItems.includes(itemId)) throw new Error(label + itemId + ' is not a raw material code.');
+    if (rawItems && !rawItems.includes(itemId)) throw new Error(label + itemId + ' is not a raw material code.');
     if (seen.has(itemId)) throw new Error(label + itemId + ' appears more than once.');
     seen.add(itemId);
     const qty = z.coerce.number().int().positive().max(1_000_000).safeParse(quantity);
